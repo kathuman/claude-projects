@@ -1,11 +1,11 @@
 {
- "generated": "2026-11-03T12:57:29+00:00",
- "period": "2026-10",
+ "generated": "2026-12-04T06:09:11+00:00",
+ "period": "2026-11",
  "method": "Two- and three-word phrases in AI story titles (Hacker News) and AI paper titles (arXiv), last three months against the three before; kept when frequent and rising, and not already on the board.",
  "documents": {
   "hn": {
-   "now": 6762,
-   "before": 6884
+   "now": 6932,
+   "before": 6888
   },
   "arxiv": {
    "now": 1200,
@@ -15,7 +15,7 @@
  "candidates": [
   {
    "phrase": "decision models",
-   "score": 20.0,
+   "score": 50.5,
    "examples": [
     {
      "title": "Show HN: Jevman – AI decision models play Pac-Man",
@@ -35,9 +35,14 @@
    ],
    "sources": {
     "hn": {
-     "now": 24,
+     "now": 32,
      "before": 0,
-     "rise": 48.9
+     "rise": 63.6
+    },
+    "arxiv": {
+     "now": 7,
+     "before": 0,
+     "rise": 14.0
     }
    },
    "wikipedia": {
@@ -47,86 +52,13 @@
     "url": "https://en.wikipedia.org/wiki/Decision_model"
    },
    "seen": [
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "small language",
-   "score": 18.5,
-   "examples": [
-    {
-     "title": "EGT-KG: Evidence-Grounded Typed KG Retrieval for Practical Scientific QA with Small Language Models",
-     "url": "http://arxiv.org/abs/2609.00479v1",
-     "month": "2026-08"
-    },
-    {
-     "title": "Calibrating Small Language Models for Claim Check-Worthiness Detection",
-     "url": "http://arxiv.org/abs/2608.30731v2",
-     "month": "2026-08"
-    },
-    {
-     "title": "Geometry of Confabulation and Refusal in Small Language Models",
-     "url": "http://arxiv.org/abs/2611.01272v1",
-     "month": "2026-10"
-    }
-   ],
-   "sources": {
-    "arxiv": {
-     "now": 6,
-     "before": 0,
-     "rise": 12.0
-    }
-   },
-   "wikipedia": {
-    "title": "Small language model",
-    "extract": "Small language models (SLM) or compact language models are artificial intelligence language models designed for human natural language processing including language and text generation. Small language models typically have less than forty billion parameters. This make them feasible to train or host entirely on consumer electronics such as personal computers, laptops, or smart devices.",
-    "description": "Type of artificial intelligence model",
-    "url": "https://en.wikipedia.org/wiki/Small_language_model"
-   },
-   "seen": [
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "policy optimization",
-   "score": 12.7,
-   "examples": [
-    {
-     "title": "Group Adaptive Clipping Policy Optimization",
-     "url": "http://arxiv.org/abs/2609.00444v1",
-     "month": "2026-08"
-    },
-    {
-     "title": "Reconciling Process Supervision with Outcome-Based Credit in Agentic Policy Optimization",
-     "url": "http://arxiv.org/abs/2608.31077v2",
-     "month": "2026-08"
-    },
-    {
-     "title": "Semifactual Credit-Augmented Policy Optimization",
-     "url": "http://arxiv.org/abs/2609.40360v1",
-     "month": "2026-09"
-    }
-   ],
-   "sources": {
-    "arxiv": {
-     "now": 7,
-     "before": 2,
-     "rise": 3.5
-    }
-   },
-   "wikipedia": {
-    "title": "Proximal policy optimization",
-    "extract": "Proximal policy optimization (PPO) is a reinforcement learning (RL) algorithm for training an intelligent agent. Specifically, it is a policy gradient method, often used for deep RL when the policy network is very large.",
-    "description": "Model-free reinforcement learning algorithm",
-    "url": "https://en.wikipedia.org/wiki/Proximal_policy_optimization"
-   },
-   "seen": [
-    "2026-10"
+    "2026-10",
+    "2026-11"
    ]
   },
   {
    "phrase": "video generation",
-   "score": 10.6,
+   "score": 20.4,
    "examples": [
     {
      "title": "Video Generation Models: A Survey of Post-Training and Alignment",
@@ -146,57 +78,270 @@
    ],
    "sources": {
     "arxiv": {
-     "now": 8,
-     "before": 4,
-     "rise": 2.0
+     "now": 11,
+     "before": 3,
+     "rise": 3.7
     }
    },
    "wikipedia": null,
    "seen": [
-    "2026-10"
+    "2026-10",
+    "2026-11"
    ]
   },
   {
-   "phrase": "flow matching",
-   "score": 10.0,
+   "phrase": "reasoning models",
+   "score": 14.0,
    "examples": [
     {
-     "title": "A Lagrangian View of Flow Matching",
-     "url": "http://arxiv.org/abs/2609.00198v2",
-     "month": "2026-08"
+     "title": "What Limits Recursive Reasoning Models: Optimization, Architecture and Test-Time Scaling",
+     "url": "http://arxiv.org/abs/2609.39967v1",
+     "month": "2026-09"
     },
     {
-     "title": "Language-Informed Flow Matching for Trend-Guided Structure-Based 3D Molecular Generation",
-     "url": "http://arxiv.org/abs/2608.31009v1",
-     "month": "2026-08"
+     "title": "When a Kindergartener Solves Calculus: Measuring Capability Leakage in Role-Prompted Reasoning Models",
+     "url": "http://arxiv.org/abs/2609.39846v1",
+     "month": "2026-09"
     },
     {
-     "title": "PixelIR: Fidelity-Perception Decoupling via Pixel-Space Image-Residual Flow Matching for Efficient One-Step Real-World Super-Resolution",
-     "url": "http://arxiv.org/abs/2608.30782v1",
-     "month": "2026-08"
+     "title": "RATIO: Reasoning Analysis and Token-level Inference Optimization for Quantized Reasoning Models",
+     "url": "http://arxiv.org/abs/2609.39801v1",
+     "month": "2026-09"
     }
    ],
    "sources": {
     "arxiv": {
      "now": 6,
-     "before": 2,
-     "rise": 3.0
+     "before": 1,
+     "rise": 6.0
     }
    },
    "wikipedia": {
-    "title": "Flow-based generative model",
-    "extract": "A flow-based generative model is a generative model used in machine learning that explicitly models a probability distribution by leveraging normalizing flow, which is a statistical method using the change-of-variable law of probabilities to transform a simple distribution into a complex one.",
-    "description": "Statistical model used in machine learning",
-    "url": "https://en.wikipedia.org/wiki/Flow-based_generative_model"
+    "title": "Reasoning model",
+    "extract": "Reasoning language models (RLMs) or large reasoning models (LRMs) are large language models that are trained to solve tasks that require several steps of reasoning. They tend to do better on logic, math, and programming tasks than standard LLMs, can revisit and revise earlier steps, make use of extra computations, and enhance performance when increasing the number of parameters, training examples, and training computations.",
+    "description": "Large language model designed for reasoning tasks",
+    "url": "https://en.wikipedia.org/wiki/Reasoning_model"
    },
    "seen": [
-    "2026-09",
-    "2026-10"
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "streaming video",
+   "score": 14.0,
+   "examples": [
+    {
+     "title": "StreamClarify: Proactive Clarification for Grounded Streaming Video Question Answering",
+     "url": "http://arxiv.org/abs/2611.01263v1",
+     "month": "2026-10"
+    },
+    {
+     "title": "Wave Forcing: Towards Speed-of-Light Streaming Video Generation",
+     "url": "http://arxiv.org/abs/2611.00859v1",
+     "month": "2026-10"
+    },
+    {
+     "title": "From Overhead to Memory: Consolidating Visual Evidence into Timestamps for Temporal-Aware Token Compression in Streaming Video LLMs",
+     "url": "http://arxiv.org/abs/2611.41777v1",
+     "month": "2026-11"
+    }
+   ],
+   "sources": {
+    "arxiv": {
+     "now": 6,
+     "before": 1,
+     "rise": 6.0
+    }
+   },
+   "wikipedia": {
+    "title": "Video on demand",
+    "extract": "Video on demand (VOD) is a media distribution system that allows users to access television shows, films, and videos digitally on request. These multimedia are accessed without a traditional video playback device and a typical static broadcasting schedule, which was popular under traditional broadcast programming, instead involving newer modes of content consumption that have risen as Internet and IPTV technologies have become prominent, and culminated in the arrival of VOD and over-the-top (OTT) media services on televisions and personal computers.",
+    "description": "Media distribution system",
+    "url": "https://en.wikipedia.org/wiki/Video_on_demand"
+   },
+   "seen": [
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "generative models",
+   "score": 10.1,
+   "examples": [
+    {
+     "title": "Benchmarking Generative Models for Near-Surface Data Assimilation on Real Station Observations",
+     "url": "http://arxiv.org/abs/2610.00728v2",
+     "month": "2026-09"
+    },
+    {
+     "title": "Fenchel Tilting: Weighted Correction for Efficient Finetuning of Generative Models",
+     "url": "http://arxiv.org/abs/2609.40030v2",
+     "month": "2026-09"
+    },
+    {
+     "title": "DriftingPlanner: Drifting Generative Models for One-Step Trajectory Planning in End-to-End Autonomous Driving",
+     "url": "http://arxiv.org/abs/2611.01283v1",
+     "month": "2026-10"
+    }
+   ],
+   "sources": {
+    "arxiv": {
+     "now": 7,
+     "before": 3,
+     "rise": 2.3
+    }
+   },
+   "wikipedia": {
+    "title": "Generative model",
+    "extract": "Generative models are a class of computational models frequently used for classification. In machine learning, it typically models the joint distribution of inputs and outputs, such as P(X,Y), or it models how inputs are distributed within each class, such as P(X∣Y) together with a class prior P(Y). Because it describes a full data-generating process, a generative model can be used to draw new samples that resemble the observed data, a process often referred to as synthetic data generation. Generative models are used for density estimation, simulation, and learning with missing or partially labeled data. In classification, they can predict labels by combining P(X∣Y) and P(Y) and applying Bayes' rule. Generative models are often contrasted with discriminative models, which focus on predicting outputs from inputs directly.",
+    "description": "Model for generating observable data in probability and statistics",
+    "url": "https://en.wikipedia.org/wiki/Generative_model"
+   },
+   "seen": [
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "inference engine",
+   "score": 8.0,
+   "examples": [
+    {
+     "title": "WebLLM: high-performance in-browser LLM inference engine",
+     "url": "https://news.ycombinator.com/item?id=49536411",
+     "month": "2026-09"
+    },
+    {
+     "title": "Show HN: TrnRT – An open-source LLM inference engine for AWS Trainium",
+     "url": "https://news.ycombinator.com/item?id=50533270",
+     "month": "2026-11"
+    },
+    {
+     "title": "Three-LLM: Three.js-based WebGPU LLM inference engine",
+     "url": "https://news.ycombinator.com/item?id=49555712",
+     "month": "2026-09"
+    }
+   ],
+   "sources": {
+    "hn": {
+     "now": 37,
+     "before": 20,
+     "rise": 1.8
+    }
+   },
+   "wikipedia": {
+    "title": "Inference engine",
+    "extract": "In the field of artificial intelligence, an inference engine is a software component of an intelligent system that applies logical rules to the knowledge base to deduce new information. The first inference engines were components of expert systems. The typical expert system consisted of a knowledge base and an inference engine. The knowledge base stored facts about the world. The inference engine applied logical rules to the knowledge base and deduced new knowledge. This process would iterate as each new fact in the knowledge base could trigger additional rules in the inference engine. Inference engines work primarily in one of two modes either special rule or facts: forward chaining and backward chaining. Forward chaining starts with the known facts and asserts new facts. Backward chaining starts with goals, and works backward to determine what facts must be asserted so that the goals can be achieved.",
+    "description": "Component of artificial intelligence systems",
+    "url": "https://en.wikipedia.org/wiki/Inference_engine"
+   },
+   "seen": [
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "in-context learning",
+   "score": 7.9,
+   "examples": [
+    {
+     "title": "Rules Amortize, Pairings Don't: Linguistic Structure Determines What Latent Task Representations Can Replace In-Context Learning",
+     "url": "http://arxiv.org/abs/2610.00526v1",
+     "month": "2026-09"
+    },
+    {
+     "title": "MCD: Causal Distillation of Multimodal In-Context Learning in Large Vision-Language Models",
+     "url": "http://arxiv.org/abs/2609.39920v1",
+     "month": "2026-09"
+    },
+    {
+     "title": "Solvable dynamical model of in-context learning",
+     "url": "http://arxiv.org/abs/2611.00921v2",
+     "month": "2026-10"
+    }
+   ],
+   "sources": {
+    "arxiv": {
+     "now": 6,
+     "before": 3,
+     "rise": 2.0
+    }
+   },
+   "wikipedia": {
+    "title": "Prompt engineering",
+    "extract": "Prompt engineering is the process of structuring natural language inputs to produce specified outputs from a generative AI model. Context engineering is the related area of software engineering that focuses on the management of non-prompt and prompt contexts supplied to the GenAI model, such as system instructions, metadata, API tools and tokens.",
+    "description": "Structuring text as input to generative artificial intelligence",
+    "url": "https://en.wikipedia.org/wiki/Prompt_engineering"
+   },
+   "seen": [
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "game where",
+   "score": 5.7,
+   "examples": [
+    {
+     "title": "Show HN: I built a game where you are an LLM's subagent",
+     "url": "https://news.ycombinator.com/item?id=50599762",
+     "month": "2026-11"
+    },
+    {
+     "title": "Show HN: Uncracked City, detective game where you question LLM suspects that lie",
+     "url": "https://news.ycombinator.com/item?id=50358352",
+     "month": "2026-11"
+    },
+    {
+     "title": "Show HN: A daily game where four LLMs try to predict your answer",
+     "url": "https://news.ycombinator.com/item?id=50682670",
+     "month": "2026-11"
+    }
+   ],
+   "sources": {
+    "hn": {
+     "now": 11,
+     "before": 1,
+     "rise": 10.9
+    }
+   },
+   "wikipedia": null,
+   "seen": [
+    "2026-11"
+   ]
+  },
+  {
+   "phrase": "muse ai",
+   "score": 5.5,
+   "examples": [
+    {
+     "title": "Unsurprisingly, Meta's new Muse AI agent blatantly ignores users permissions",
+     "url": "https://news.ycombinator.com/item?id=49893709",
+     "month": "2026-09"
+    },
+    {
+     "title": "Amazon blocks Meta’s new Muse AI agent from shopping on amazon.com",
+     "url": "https://news.ycombinator.com/item?id=49789982",
+     "month": "2026-09"
+    },
+    {
+     "title": "Muse AI agent is a commercial surveillance network disguised as an AI assistant",
+     "url": "https://news.ycombinator.com/item?id=50328293",
+     "month": "2026-11"
+    }
+   ],
+   "sources": {
+    "hn": {
+     "now": 9,
+     "before": 0,
+     "rise": 17.9
+    }
+   },
+   "wikipedia": null,
+   "seen": [
+    "2026-10",
+    "2026-11"
    ]
   },
   {
    "phrase": "personal ai",
-   "score": 9.2,
+   "score": 4.8,
    "examples": [
     {
      "title": "Muse – Meta’s personal AI agent",
@@ -216,52 +361,52 @@
    ],
    "sources": {
     "hn": {
-     "now": 13,
-     "before": 0,
-     "rise": 26.5
+     "now": 12,
+     "before": 2,
+     "rise": 6.0
     }
    },
    "wikipedia": null,
    "seen": [
-    "2026-10"
+    "2026-10",
+    "2026-11"
    ]
   },
   {
-   "phrase": "neural rendering",
-   "score": 4.9,
+   "phrase": "amd gpus",
+   "score": 4.3,
    "examples": [
     {
-     "title": "OpenDLSS: A Vulkan Reimplementation of Nvidia's DLSS 5 Neural Rendering Network",
-     "url": "https://news.ycombinator.com/item?id=49906100",
+     "title": "The work by Valve's Timur Kristóf on improving old AMD GPUs on Linux",
+     "url": "https://news.ycombinator.com/item?id=49946895",
+     "month": "2026-10"
+    },
+    {
+     "title": "Speculative Decoding in vLLM on AMD GPUs",
+     "url": "https://news.ycombinator.com/item?id=49596054",
      "month": "2026-09"
     },
     {
-     "title": "DLSS 5: Generative Neural Rendering",
-     "url": "https://news.ycombinator.com/item?id=49615920",
-     "month": "2026-09"
-    },
-    {
-     "title": "Renderformer V2 (Full neural rendering)",
-     "url": "https://news.ycombinator.com/item?id=49495484",
-     "month": "2026-08"
+     "title": "Claude Mythos slashed software work to onboard AMD GPUs to around three days",
+     "url": "https://news.ycombinator.com/item?id=50526264",
+     "month": "2026-11"
     }
    ],
    "sources": {
     "hn": {
-     "now": 8,
-     "before": 0,
-     "rise": 16.3
+     "now": 15,
+     "before": 5,
+     "rise": 3.0
     }
    },
    "wikipedia": null,
    "seen": [
-    "2026-09",
-    "2026-10"
+    "2026-11"
    ]
   },
   {
    "phrase": "ai safety",
-   "score": 4.4,
+   "score": 4.3,
    "examples": [
     {
      "title": "AI safety is mostly a sex cult",
@@ -283,151 +428,18 @@
     "hn": {
      "now": 11,
      "before": 2,
-     "rise": 5.6
+     "rise": 5.5
     }
    },
    "wikipedia": {
     "title": "AI safety",
-    "extract": "AI safety is an interdisciplinary field focused on preventing accidents, misuse, or other harmful consequences arising from artificial intelligence systems. It encompasses AI alignment as well as monitoring AI systems for risks and enhancing their robustness. The field is particularly concerned with existential risks posed by advanced AI models.",
+    "extract": "AI safety is an interdisciplinary field focused on preventing accidents, misuse, or other harmful consequences arising from artificial intelligence (AI) systems. It encompasses AI alignment, which aims to ensure AI systems behave as intended, as well as monitoring AI systems for risks and enhancing their robustness. The field is particularly concerned with existential risks posed by advanced AI models.",
     "description": "Artificial intelligence field of study",
     "url": "https://en.wikipedia.org/wiki/AI_safety"
    },
    "seen": [
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "software development",
-   "score": 4.1,
-   "examples": [
-    {
-     "title": "Software development with AI is starting to feel like cooking steak",
-     "url": "https://news.ycombinator.com/item?id=49198069",
-     "month": "2026-08"
-    },
-    {
-     "title": "Show HN: Sprocket – The Best AI Agent for Hardware and Software Development",
-     "url": "https://news.ycombinator.com/item?id=49145934",
-     "month": "2026-08"
-    },
-    {
-     "title": "JetBrains Air: A System of Products for Agentic Software Development",
-     "url": "https://news.ycombinator.com/item?id=49799287",
-     "month": "2026-09"
-    }
-   ],
-   "sources": {
-    "hn": {
-     "now": 7,
-     "before": 0,
-     "rise": 14.3
-    }
-   },
-   "wikipedia": {
-    "title": "Software development",
-    "extract": "Software development is the process of designing, creating, testing, and maintaining software applications to meet specific user needs or business objectives. The process is more encompassing than programming, writing code, because it includes conceiving the goal, evaluating feasibility, analyzing requirements, design, testing and release. The process is part of software engineering which also includes organizational management, project management, configuration management and other aspects.",
-    "description": "Creation and maintenance of software",
-    "url": "https://en.wikipedia.org/wiki/Software_development"
-   },
-   "seen": [
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "muse ai",
-   "score": 4.1,
-   "examples": [
-    {
-     "title": "Unsurprisingly, Meta's new Muse AI agent blatantly ignores users permissions",
-     "url": "https://news.ycombinator.com/item?id=49893709",
-     "month": "2026-09"
-    },
-    {
-     "title": "Amazon blocks Meta’s new Muse AI agent from shopping on amazon.com",
-     "url": "https://news.ycombinator.com/item?id=49789982",
-     "month": "2026-09"
-    },
-    {
-     "title": "Meta's Muse AI agent is building a dossier on you",
-     "url": "https://news.ycombinator.com/item?id=49983579",
-     "month": "2026-10"
-    }
-   ],
-   "sources": {
-    "hn": {
-     "now": 7,
-     "before": 0,
-     "rise": 14.3
-    }
-   },
-   "wikipedia": null,
-   "seen": [
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "astra model",
-   "score": 4.1,
-   "examples": [
-    {
-     "title": "An internal OpenAI Astra model solved 10 major open math and CS problems",
-     "url": "https://news.ycombinator.com/item?id=49143688",
-     "month": "2026-08"
-    },
-    {
-     "title": "OpenAI to Restrict Astra Model After Rating It 'Critical' Cyber Risk",
-     "url": "https://news.ycombinator.com/item?id=49528347",
-     "month": "2026-09"
-    },
-    {
-     "title": "OpenAI slows release of Astra model, citing cyber capabilities",
-     "url": "https://news.ycombinator.com/item?id=49214610",
-     "month": "2026-08"
-    }
-   ],
-   "sources": {
-    "hn": {
-     "now": 7,
-     "before": 0,
-     "rise": 14.3
-    }
-   },
-   "wikipedia": null,
-   "seen": [
-    "2026-09",
-    "2026-10"
-   ]
-  },
-  {
-   "phrase": "gpu cloud",
-   "score": 4.1,
-   "examples": [
-    {
-     "title": "A Dynamic and Distributed Virtual GPU Cloud Built on Idle Apple Silicon Devices",
-     "url": "https://news.ycombinator.com/item?id=50070593",
-     "month": "2026-10"
-    },
-    {
-     "title": "Show HN: The cheapest GPU cloud – H100s at $2.04/HR, H200s at $3/HR",
-     "url": "https://news.ycombinator.com/item?id=49545411",
-     "month": "2026-09"
-    },
-    {
-     "title": "Best Free GPU Cloud Options for AI Startups and Researchers",
-     "url": "https://news.ycombinator.com/item?id=50137325",
-     "month": "2026-10"
-    }
-   ],
-   "sources": {
-    "hn": {
-     "now": 7,
-     "before": 0,
-     "rise": 14.3
-    }
-   },
-   "wikipedia": null,
-   "seen": [
-    "2026-10"
+    "2026-10",
+    "2026-11"
    ]
   }
  ],
@@ -472,7 +484,8 @@
    "2026-09"
   ],
   "decision models": [
-   "2026-10"
+   "2026-10",
+   "2026-11"
   ],
   "small language": [
    "2026-10"
@@ -481,22 +494,47 @@
    "2026-10"
   ],
   "video generation": [
-   "2026-10"
+   "2026-10",
+   "2026-11"
   ],
   "personal ai": [
-   "2026-10"
+   "2026-10",
+   "2026-11"
   ],
   "ai safety": [
-   "2026-10"
+   "2026-10",
+   "2026-11"
   ],
   "software development": [
    "2026-10"
   ],
   "muse ai": [
-   "2026-10"
+   "2026-10",
+   "2026-11"
   ],
   "gpu cloud": [
    "2026-10"
+  ],
+  "reasoning models": [
+   "2026-11"
+  ],
+  "streaming video": [
+   "2026-11"
+  ],
+  "generative models": [
+   "2026-11"
+  ],
+  "inference engine": [
+   "2026-11"
+  ],
+  "in-context learning": [
+   "2026-11"
+  ],
+  "game where": [
+   "2026-11"
+  ],
+  "amd gpus": [
+   "2026-11"
   ]
  },
  "errors": []
