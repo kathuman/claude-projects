@@ -225,6 +225,119 @@
      "evidence_index": 19.7
     }
    }
+  },
+  {
+   "period": "2026-11",
+   "technologies": {
+    "ai-observability": {
+     "expectations_index": 18.8,
+     "evidence_index": 85.9
+    },
+    "ai-factories": {
+     "expectations_index": 32.5,
+     "evidence_index": null
+    },
+    "quantum-for-ai": {
+     "expectations_index": 24.6,
+     "evidence_index": 26.1
+    },
+    "agentic-commerce": {
+     "expectations_index": 18.5,
+     "evidence_index": null
+    },
+    "first-principles-ai": {
+     "expectations_index": 33.4,
+     "evidence_index": 0.0
+    },
+    "ai-cybersecurity-governance": {
+     "expectations_index": 50.1,
+     "evidence_index": null
+    },
+    "causal-ai": {
+     "expectations_index": 16.8,
+     "evidence_index": 36.8
+    },
+    "physical-ai": {
+     "expectations_index": 46.9,
+     "evidence_index": 33.3
+    },
+    "ai-agent-identity": {
+     "expectations_index": 20.7,
+     "evidence_index": null
+    },
+    "ai-simulation": {
+     "expectations_index": 13.2,
+     "evidence_index": null
+    },
+    "ai-governance-technologies": {
+     "expectations_index": 35.3,
+     "evidence_index": null
+    },
+    "ai-native-software-engineering": {
+     "expectations_index": 75.9,
+     "evidence_index": 31.2
+    },
+    "agi": {
+     "expectations_index": 73.5,
+     "evidence_index": null
+    },
+    "composite-ai": {
+     "expectations_index": 34.9,
+     "evidence_index": null
+    },
+    "decision-intelligence": {
+     "expectations_index": 21.5,
+     "evidence_index": null
+    },
+    "finops-for-ai": {
+     "expectations_index": 20.4,
+     "evidence_index": 84.3
+    },
+    "sovereign-ai": {
+     "expectations_index": 35.8,
+     "evidence_index": null
+    },
+    "ai-engineering": {
+     "expectations_index": 27.5,
+     "evidence_index": 70.4
+    },
+    "ai-agents": {
+     "expectations_index": 82.3,
+     "evidence_index": 79.4
+    },
+    "multimodal-ai": {
+     "expectations_index": 42.0,
+     "evidence_index": null
+    },
+    "world-models": {
+     "expectations_index": 43.6,
+     "evidence_index": null
+    },
+    "ai-ready-data": {
+     "expectations_index": 28.9,
+     "evidence_index": 68.2
+    },
+    "foundation-models": {
+     "expectations_index": 84.6,
+     "evidence_index": 100.0
+    },
+    "synthetic-data": {
+     "expectations_index": 37.4,
+     "evidence_index": 19.0
+    },
+    "edge-ai": {
+     "expectations_index": 39.3,
+     "evidence_index": null
+    },
+    "generative-ai": {
+     "expectations_index": 41.9,
+     "evidence_index": null
+    },
+    "knowledge-graphs": {
+     "expectations_index": 39.7,
+     "evidence_index": 11.5
+    }
+   }
   }
  ]
 }
