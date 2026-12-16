@@ -2,14 +2,14 @@
 
 Chess in the browser, against a friend or Stockfish, with a coach, game review, puzzles, a course and a kids' mode.
 
-**Live:** https://kathuman.github.io/claude-projects/chess/ · version 1.10.0
+**Live:** https://kathuman.github.io/claude-projects/chess/ · version 1.10.1
 
 ## The pages
 
 | Page | What it is | Version |
 |---|---|---|
-| [Play](https://kathuman.github.io/claude-projects/chess/) (this folder) | the game: friend or Stockfish, coach, review, analysis | 1.10.0 |
-| [My games](games/) | your saved and imported games, analysed, and the training they call for | 1.0.0 |
+| [Play](https://kathuman.github.io/claude-projects/chess/) (this folder) | the game: friend or Stockfish, coach, review, analysis | 1.10.1 |
+| [My games](games/) | your saved and imported games, analysed, and the training they call for | 1.0.1 |
 | [Learn chess](course/) | a course in eight levels, 54 lessons, six languages | 1.6.0 |
 | [Puzzles](puzzles/) | 44,943 Lichess puzzles with a personal Glicko-2 rating | 1.2.0 |
 | [My training](train/) | the learner's dashboard and weekly plan | 1.2.0 |

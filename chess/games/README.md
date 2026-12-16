@@ -1,7 +1,7 @@
 # My games
 
 Your chess games in one place, and the training they call for. Part of the [Chess](../) app.
-Live: https://kathuman.github.io/claude-projects/chess/games/ · version 1.0.0
+Live: https://kathuman.github.io/claude-projects/chess/games/ · version 1.0.1
 
 ## What it does
 

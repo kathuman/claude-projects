@@ -7,7 +7,9 @@
 (function () {
   "use strict";
   // 1.0.0 launch: library, imports, batch analysis, insights, focus list feeding the weekly plan
-  var VERSION = "1.0.0";
+  // 1.0.1 games against Stockfish saved with the wrong side (play page 1.10.0, a reopened game saved again) are
+  //       repaired from the training profile; your side can be corrected on games played here too
+  var VERSION = "1.0.1";
   var R = window.ChessRules, V = window.ChessReview, M = window.ChessMotifs, F = window.ChessProfile, L = window.ChessLibrary, S = window.ChessGameStore;
   var EN = (window.CHESS_I18N || {}).en || {};
   var ENGINE_URL = "../engine/stockfish-18-lite-single.js", NAMES_KEY = "chess-games-names", LIB_CARDS = 40, PAGE = 30;
@@ -59,9 +61,29 @@
 
   // ================================================================ loading and saving
   function load() {
-    return S.all().then(function (all) { games = all; refresh(); }, function (e) {
+    return S.all().then(function (all) { games = all; return repair(); }).then(refresh, function (e) {
       $("focusSub").textContent = "Games can't be stored in this browser: " + (e && e.message || e);
     });
+  }
+  // Play page 1.10.0 could save a reopened game against Stockfish with the sides swapped (the side to move at
+  // the end taken for "you"), so a win showed as a loss. The training profile logged the game when it was
+  // reviewed, with the right side: use it to put such records right.
+  function repair() {
+    var logged = {}, fixed = [];
+    F.load(localStorage).games.forEach(function (g) { if (g.key && g.side) logged[g.key] = g.side; });
+    games.forEach(function (g) {
+      var side = g.src === "played" && logged[g.startFen + "|" + g.moves];
+      if (side && side !== g.side) { setSide(g, side); fixed.push(g); }
+    });
+    if (fixed.length) anMsg("Put right " + fixed.length + (fixed.length === 1 ? " game" : " games") + " against Stockfish that had been stored with the sides swapped.", "good");
+    return fixed.length ? S.putMany(fixed, true) : Promise.resolve();
+  }
+  // your side in a game; in a game played here the names "You" and Stockfish follow it
+  function setSide(g, side) {
+    if (g.src === "played" && g.side && side && side !== g.side && (g.white === "You" || g.black === "You")) { var w = g.white; g.white = g.black; g.black = w; }
+    g.side = side || null;
+    g.sideBy = g.src === "played" ? "played" : "manual";
+    L.refreshMistakes(deps, g);
   }
   function refresh() {
     ins = L.insights(deps, games, { now: Date.now() });
@@ -463,7 +485,7 @@
       var players = esc(g.white || "?") + (g.welo ? ' <span class="muted">' + g.welo + "</span>" : "") + " – " + esc(g.black || "?") + (g.belo ? ' <span class="muted">' + g.belo + "</span>" : "");
       var meta = [g.date, g.opening || (g.startFen !== R.START_FEN ? "set position" : ""), n + " moves", L.speed(g.tc) !== "unknown" ? L.speed(g.tc) : "",
         acc != null ? Math.round(acc) + "% accuracy" : "", g.an && g.side ? g.an.mis.length + (g.an.mis.length === 1 ? " mistake" : " mistakes") : ""].filter(Boolean).join(" · ");
-      var sideSel = g.src === "played" && g.side ? "" : '<select class="in" data-side="' + esc(g.id) + '" aria-label="Which side were you?" title="Which side were you?"><option value=""' + (g.side ? "" : " selected") + '>not me</option><option value="w"' + (g.side === "w" ? " selected" : "") + '>I was White</option><option value="b"' + (g.side === "b" ? " selected" : "") + ">I was Black</option></select>";
+      var sideSel = '<select class="in" data-side="' + esc(g.id) + '" aria-label="Which side were you?" title="Which side were you?"><option value=""' + (g.side ? "" : " selected") + '>not me</option><option value="w"' + (g.side === "w" ? " selected" : "") + '>I was White</option><option value="b"' + (g.side === "b" ? " selected" : "") + ">I was Black</option></select>";
       return '<li><span class="res ' + (o === "win" || o === "loss" ? o : "") + '">' + esc(res) + "</span>" +
         '<div style="min-width:0"><div class="pl">' + players + '<span class="tag">' + esc(SRC[g.src] || g.src) + '</span></div><div class="meta" title="' + esc(meta) + '">' + esc(meta) + "</div></div>" +
         '<div class="acts"><a class="btn mini" href="../?lib=' + encodeURIComponent(g.id) + '">Open</a>' + sideSel + '<button class="x" type="button" data-del="' + esc(g.id) + '" title="Delete this game" aria-label="Delete this game">×</button></div></li>';
@@ -472,8 +494,7 @@
       sel.addEventListener("change", function () {
         var g = games.filter(function (x) { return x.id === sel.getAttribute("data-side"); })[0];
         if (!g) return;
-        g.side = sel.value || null; g.sideBy = "manual";
-        L.refreshMistakes(deps, g);
+        setSide(g, sel.value || null);
         S.put(g).then(refresh);
       });
     });

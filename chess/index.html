@@ -1097,7 +1097,9 @@
     //   1.9.2  the Kids link shows on phones too; on narrow screens the header links wrap below the title
     //   1.10.0 My games: every finished game is saved (with its review), Save to My games for an unfinished one,
     //          ?lib=<id> opens a stored game with its stored analysis
-    var APP_VERSION = "1.10.0";
+    //   1.10.1 a game reopened from My games keeps its own players and side: saving it again no longer turns a win
+    //          against Stockfish into a loss (the side to move at the end was taken for "you")
+    var APP_VERSION = "1.10.1";
     document.getElementById("verBadge").textContent = "v" + APP_VERSION;
     document.getElementById("verFooter").textContent = "v" + APP_VERSION;
 
@@ -2688,9 +2690,12 @@
     function profileFromReview(rv) {
       rv.motifs = themesFor(rv);
       if (state.opponent !== "engine") return;
+      // a game opened from My games counts only if it was played here against Stockfish, and with its own side
+      var libRec = state.lib && state.lib.opened && state.lib.moves === state.uciMoves.join(" ") ? state.lib.rec : null;
+      if (libRec && (libRec.src !== "played" || !libRec.level || !libRec.side)) return;
       var key = gameKey();
       if (prof.games.some(function (g) { return g.key === key; })) return;
-      var now = Date.now(), side = state.humanColor, mine = [];
+      var now = Date.now(), side = libRec ? libRec.side : state.humanColor, mine = [];
       Object.keys(rv.motifs).forEach(function (k) { if (rv.positions[+k].turn === side) mine.push(rv.motifs[k]); });
       F.logGame(prof, { t: now, key: key, side: side, result: state.result, accuracy: rv.result[side].accuracy, startFen: state.startFen,
         moves: state.uciMoves.join(" "), opening: rv.opening ? rv.opening.name : null, level: state.level,
@@ -2722,17 +2727,26 @@
     function libDeps() { return { R: R, V: V, M: M, F: F, book: openings }; }
     function saveToLibrary() {
       if (!L || !GS || !plyCount()) return Promise.resolve(null);
-      var moves = state.uciMoves.join(" ");
+      var moves = state.uciMoves.join(" "), old = state.lib && state.lib.rec;
       // opened from the library and not played on: it is stored already
       if (state.lib && state.lib.src !== "played" && state.lib.moves === moves) return Promise.resolve(state.lib.id);
-      if (state.lib && state.lib.src !== "played") state.lib = null;
+      // a stored game is the same game while its moves only grow; taken back and played differently, it's a new one
+      var same = old && old.startFen === state.startFen && (moves + " ").indexOf(old.moves + " ") === 0;
+      if (!same || state.lib.src !== "played") { state.lib = null; old = null; }
       var rec = libRecord();
+      if (old) {
+        // the record keeps who played whom: the page's settings now (opponent, your colour) may differ from the
+        // game's — a game reopened from My games against Stockfish makes the side to move "you", and that turned
+        // wins into losses (1.10.1)
+        ["white", "black", "side", "sideBy", "level", "event", "date", "tc", "added", "src"].forEach(function (k) { rec[k] = old[k]; });
+        if (!state.over) rec.result = old.result !== "*" && old.moves === moves ? old.result : rec.result;
+        if (!state.over && old.moves === moves) rec.termination = old.termination;
+      }
       rec.id = state.lib ? state.lib.id : "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-      if (state.lib && state.lib.rec) rec.added = state.lib.rec.added;
       if (openings && standardStart()) L.nameOpening(R, openings, rec);
       var rv = currentReview();
       if (rv) rec.an = L.buildAnalysis(libDeps(), rec, rv.positions, state.uciMoves.slice(0, rv.n), rv.evals, rv.best, REVIEW_DEPTH, Date.now());
-      state.lib = { id: rec.id, src: "played", moves: moves, rec: rec };
+      state.lib = { id: rec.id, src: "played", moves: moves, rec: rec, opened: !!(old && state.lib && state.lib.opened) };
       return GS.put(rec).then(function () { return rec.id; }, function () { return null; });
     }
     // a finished review goes with the stored game
@@ -2749,7 +2763,9 @@
         if (!rec) { setNotice("That game isn't in My games on this device."); render(); return; }
         var err = loadGame(rec.startFen, rec.moves.split(" "));
         if (err) { setNotice(err); render(); return; }
-        state.lib = { id: rec.id, src: rec.src, moves: rec.moves, rec: rec };
+        state.lib = { id: rec.id, src: rec.src, moves: rec.moves, rec: rec, opened: true };
+        // you are the side you played in the game, not the side to move now
+        if (rec.side) state.humanColor = rec.side;
         if (rec.side && state.flipped !== (rec.side === "b")) { state.flipped = rec.side === "b"; buildGrid(); }
         var note = document.getElementById("libNote");
         note.hidden = false;
@@ -2763,6 +2779,7 @@
           ensureOpenings().then(finishReview, finishReview);
         }
         render();
+        maybeEngineMove();   // an unfinished game against Stockfish, with Stockfish to move
       }, function () { setNotice("My games can't be opened in this browser."); render(); });
     }
     document.getElementById("saveLib").addEventListener("click", function () {
