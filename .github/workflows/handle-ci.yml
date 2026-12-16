@@ -1,0 +1,30 @@
+name: Handle tests
+
+# The gesture engine (poses from a synthetic hand at any size and tilt, pinch hysteresis, rotate/zoom/roll/move/reset
+# amounts, a lost hand held without a jump, the jitter filter), the FreeCAD reader (zip, which shapes of a Body or a
+# Cut are drawn, GUI visibility and colours) and the release checks (cache-busting versions, pinned CDN code).
+on:
+  push:
+    paths:
+      - 'handle/**'
+      - '.github/workflows/handle-ci.yml'
+  pull_request:
+    paths:
+      - 'handle/**'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node handle/tests/gestures.test.js
+      - run: node handle/tests/fcstd.test.js
+      - run: node handle/tests/release.test.js
+      - name: Syntax-check the page scripts
+        run: for f in handle/src/*.js handle/app.js; do node --check "$f"; done
+        shell: bash

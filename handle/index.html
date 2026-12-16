@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handle — Turn a CAD Model With Your Hands</title>
+  <meta name="description" content="Open a FreeCAD model (FCStd, STEP, STL, OBJ, glTF) and turn, zoom and move it with your bare hands in front of a webcam: pinch and drag to rotate, pinch with both hands to zoom, make a fist to move. Hand tracking runs on your device." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M30 88 V44 a7 7 0 0 1 14 0 V18 a7 7 0 0 1 14 0 v26 V24 a7 7 0 0 1 14 0 v24 a7 7 0 0 1 12 4 v14 c0 14-10 22-24 22 z%22 fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%227%22 stroke-linejoin=%22round%22/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=1.0.0">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">Han<span>dle</span></div>
+      <span class="ver" id="ver"></span>
+      <span class="sub">turn a CAD model with your hands</span>
+    </div>
+    <div class="topnav">
+      <a class="back-link" href="../">← All projects</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail">
+      <h2>Model</h2>
+      <div class="row-btns">
+        <button class="btn primary" id="openBtn">Open file…</button>
+        <input type="file" id="fileIn" multiple accept=".fcstd,.FCStd,.step,.stp,.iges,.igs,.brep,.brp,.stl,.obj,.glb,.gltf,.bin,.png,.jpg,.jpeg" hidden>
+      </div>
+      <p class="hint">FreeCAD <b>.FCStd</b>, <b>STEP</b>, IGES, BREP, <b>STL</b>, OBJ or glTF/GLB, or drop it on the view. From FreeCAD: <i>File → Export</i>, or just open the saved .FCStd.</p>
+      <label class="field">Sample
+        <select id="sampleSel">
+          <option value="models/pillow-block.glb">Pillow block — glTF (.glb)</option>
+          <option value="models/pillow-block.FCStd">Pillow block — FreeCAD (.FCStd)</option>
+          <option value="models/pillow-block.step">Pillow block — STEP</option>
+          <option value="models/pillow-block.stl">Pillow block — STL</option>
+        </select>
+      </label>
+      <ul class="parts" id="parts"></ul>
+
+      <h2>Hands</h2>
+      <button class="btn primary wide" id="camBtn">Start hand control</button>
+      <p class="hint" id="camStatus"></p>
+      <p class="privacy">Your camera stays on this device: the hand tracker runs in this browser, and no picture is sent anywhere.</p>
+      <table class="gestures" aria-label="Gestures">
+        <tr><th><span class="g">✋→</span></th><td><b>Rotate</b> — pinch thumb and index together, then move the hand</td></tr>
+        <tr><th><span class="g">✋ ✋</span></th><td><b>Zoom</b> — pinch with both hands; pull them apart to zoom in, together to zoom out; twist to roll</td></tr>
+        <tr><th><span class="g">✊</span></th><td><b>Move</b> — make a fist and move it</td></tr>
+        <tr><th><span class="g">🖐 🖐</span></th><td><b>Reset</b> — hold both hands open for a second</td></tr>
+      </table>
+      <div class="ctl"><div class="row"><span>Rotation speed</span><output id="rotOut"></output></div><input type="range" id="rotGain" min="0.4" max="2.5" step="0.1" value="1"></div>
+      <div class="ctl"><div class="row"><span>Zoom speed</span><output id="zoomOut"></output></div><input type="range" id="zoomGain" min="0.4" max="2.5" step="0.1" value="1"></div>
+      <div class="ctl"><div class="row"><span>Pinch sensitivity</span><output id="pinchOut"></output></div><input type="range" id="pinchGain" min="0.6" max="1.6" step="0.05" value="1"></div>
+      <label class="check"><input type="checkbox" id="rollChk" checked> Twist both hands to roll</label>
+      <label class="check"><input type="checkbox" id="spinChk" checked> Keep spinning after a flick</label>
+      <label class="check"><input type="checkbox" id="previewChk" checked> Show the camera</label>
+      <label class="check"><input type="checkbox" id="debugChk"> Show tracking numbers</label>
+
+      <h2>View</h2>
+      <div class="seg" id="views">
+        <button data-v="front">Front</button><button data-v="top">Top</button><button data-v="right">Right</button><button data-v="iso">Iso</button>
+      </div>
+      <div class="row-btns" style="margin-top:8px">
+        <button class="btn" id="fitBtn">Reset view</button>
+      </div>
+      <label class="check"><input type="checkbox" id="edgesChk" checked> Edges</label>
+      <label class="check"><input type="checkbox" id="wireChk"> Wireframe</label>
+      <label class="field">Up axis
+        <select id="upSel"><option value="auto">From the file</option><option value="z">Z up (CAD)</option><option value="y">Y up</option></select>
+      </label>
+      <p class="hint">Mouse: drag to rotate, right-drag or Shift-drag to move, wheel to zoom. Touch: one finger rotates, two pinch and move.
+        Keys: <kbd>H</kbd> hands, <kbd>R</kbd> reset, <kbd>F</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>I</kbd> views, <kbd>E</kbd> edges, <kbd>W</kbd> wireframe.</p>
+    </aside>
+
+    <main class="main">
+      <div class="stage" id="stage">
+        <canvas id="view" aria-label="3D model"></canvas>
+        <div class="loading" id="loading">Loading…</div>
+        <div class="chip" id="modeChip" hidden></div>
+        <svg class="ring" id="ring" viewBox="0 0 60 60" hidden><circle cx="30" cy="30" r="24" class="ring-bg"/><circle cx="30" cy="30" r="24" class="ring-fg" id="ringFg"/></svg>
+        <div class="cam" id="camBox" hidden>
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="cam-debug" id="debug" hidden></div>
+        </div>
+        <div class="drop" id="drop" hidden>Drop the model here</div>
+      </div>
+      <div class="info" id="info"></div>
+    </main>
+  </div>
+
+  <footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude · Hand tracking: MediaPipe Hand Landmarker · CAD reading: OpenCascade (occt-import-js) · 3D: three.js</footer>
+</div>
+<script type="module" src="app.js?v=1.0.0"></script>
+</body>
+</html>

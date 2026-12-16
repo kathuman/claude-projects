@@ -1,5 +1,15 @@
 [
   {
+    "title": "Handle",
+    "discipline": "mechanical",
+    "thumb": "assets/thumbs/handle.webp",
+    "description": "Turn a CAD model with your bare hands. Open a FreeCAD model (the .FCStd itself, or STEP, IGES, BREP, STL, OBJ or glTF) and hold your hands up to the webcam: pinch thumb and index and move the hand to rotate the part as if you held it, pinch with both hands and pull them apart or together to zoom (twist them to roll), make a fist to move it, and hold both hands open to reset the view. Hand tracking (MediaPipe Hand Landmarker) runs in the browser, so no picture leaves the device. A tested gesture engine measures each hand in palm lengths, so it works near or far from the camera, with pinch hysteresis, debouncing and a One Euro filter against jitter, and holds a gesture through a brief loss of tracking instead of jumping. FreeCAD files are read directly: OpenCascade compiled to WebAssembly triangulates the B-reps, and only the finished objects are drawn, a Body and not its Pad and Pocket, a Cut and not the shapes it cut. Mouse and touch work too.",
+    "date": "2026-12-16",
+    "tags": ["javascript", "web", "3d", "three.js", "freecad", "computer-vision", "mediapipe", "cad"],
+    "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/handle",
+    "demoUrl": "https://kathuman.github.io/claude-projects/handle/"
+  },
+  {
     "title": "Global Disruption Atlas",
     "discipline": "supply-chain",
     "flagship": 1,
