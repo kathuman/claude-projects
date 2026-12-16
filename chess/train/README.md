@@ -6,15 +6,18 @@ The learner's dashboard for the [Chess](../) app. Live: https://kathuman.github.
   - puzzles for your three weakest themes;
   - the course lesson behind the weakest;
   - the spaced-repetition reviews due;
-  - three games against Stockfish with the coach.
+  - three games against Stockfish with the coach;
+  - once [My games](../games/) has analysed your own games: an opening that costs you points, to play against
+    Stockfish; winning positions you didn't win, to play out; and the course lessons for your weakest phase.
 
   A plan is made on the first visit each week, or on request, and its progress counts this week's clean solves,
   finished lessons and reviewed games. A new learner gets a starter plan.
-- **Strengths and weaknesses by theme** come from two sources: puzzle results, and your reviewed games against
-  Stockfish. In those games, each mistake is checked for the tactic it allowed and the tactic it missed.
+- **Strengths and weaknesses by theme** come from three sources: puzzle results, your reviewed games against
+  Stockfish, and your analysed games in My games (how often per game a tactic is behind your mistakes). In those games, each mistake is checked for the tactic it allowed and the tactic it missed.
 - **Spaced repetition:** puzzles you missed, and your own game mistakes turned into puzzles, come back after 1, 3,
   7, 16 and 35 days. They're solved in the puzzles page's Review mode.
 - **Recent games**, with what each mistake allowed or missed, and a link to replay the game.
+- **From your games:** what My games found, with a link to it.
 - **The coach** and its level.
 
 Everything stays in the browser:

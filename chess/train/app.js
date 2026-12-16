@@ -7,7 +7,9 @@
   "use strict";
   // 1.0.0 launch: weekly plan, spaced repetition, themes from puzzles and reviewed games, recent games, coach
   // 1.1.0 Cobot Lab blueprint theme (../theme.css)
-  var VERSION = "1.1.0";
+  // 1.2.0 My games: the plan draws on your stored games (an opening that costs you, winning positions to play
+  //       out, your weakest phase), themes count your imported games too, and a "From your games" panel
+  var VERSION = "1.2.0";
   var F = window.ChessProfile, EN = (window.CHESS_I18N || {}).en || {};
   function $(id) { return document.getElementById(id); }
   $("ver").textContent = "v" + VERSION; $("verFoot").textContent = "v" + VERSION;
@@ -54,6 +56,12 @@
       else if (it.kind === "daily") { what = "The daily puzzle, " + it.target + " days"; href = "../puzzles/?mode=daily"; }
       else if (it.kind === "review") { what = "Review " + it.target + (it.target === 1 ? " puzzle" : " puzzles"); href = "../puzzles/?mode=review"; }
       else if (it.kind === "lesson") { what = "Lesson: " + lessonName(it.lesson); href = "../course/?lesson=" + encodeURIComponent(it.lesson); }
+      else if (it.kind === "opening") { what = "Play the " + it.name + " as " + (it.side === "w" ? "White" : "Black") + ", " + it.target + " games"; href = "../?" + new URLSearchParams({ moves: it.line, opponent: "engine", side: it.side }).toString(); }
+      else if (it.kind === "convert") {
+        var nx = it.positions[Math.min(n, it.positions.length - 1)];
+        what = "Win " + it.target + (it.target === 1 ? " position" : " positions") + " you didn't win in your games";
+        href = "../?" + new URLSearchParams({ fen: nx.fen, opponent: "engine", side: nx.side }).toString();
+      }
       else { what = it.target + " games against Stockfish"; href = "../?opponent=engine"; }
       return '<li class="' + (full ? "done" : "") + '"><span class="tick">' + (full ? "✓" : "") + "</span>" +
         '<div><div class="what">' + esc(what) + '</div><div class="why">' + esc(it.why || "") + "</div></div>" +
@@ -83,14 +91,14 @@
 
   // ---- strengths and weaknesses
   function renderThemes() {
-    var st = F.themeStats(prof, puzzles, now).filter(function (e) { return e.n >= 2 || e.allowed || e.missed; });
+    var st = F.themeStats(prof, puzzles, now).filter(function (e) { return e.n >= 2 || e.allowed || e.missed || e.libRate >= 0.05; });
     if (!st.length) { $("themes").innerHTML = '<p class="empty">Solve some <a href="../puzzles/">puzzles</a> and review a game against Stockfish — your strong and weak themes will appear here.</p>'; return; }
     var weak = st.filter(function (e) { return e.score >= 0.12; }), strong = st.filter(function (e) { return e.strong; });
     var rows = weak.concat(st.filter(function (e) { return e.score < 0.12 && !e.strong; }).slice(0, 4)).concat(strong.slice(0, 5)).slice(0, 14);
     $("themes").innerHTML = '<table class="th"><thead><tr><th>Theme</th><th>Puzzles</th><th>In your games</th><th></th></tr></thead><tbody>' +
       rows.map(function (e) {
         var v = e.score >= 0.12 ? ["weak", "Practise"] : e.strong ? ["strong", "Strong"] : ["ok", "OK"];
-        var games = [e.allowed ? "allowed " + e.allowed : "", e.missed ? "missed " + e.missed : ""].filter(Boolean).join(", ") || "—";
+        var games = [e.allowed ? "allowed " + e.allowed : "", e.missed ? "missed " + e.missed : "", e.libRate >= 0.05 ? "1 in " + Math.max(1, Math.round(1 / e.libRate)) + " of your games" : ""].filter(Boolean).join(", ") || "—";
         return "<tr><td><a href=\"../puzzles/?theme=" + encodeURIComponent(e.theme) + '">' + esc(themeName(e.theme)) + "</a></td>" +
           "<td>" + (e.n ? '<span class="meter"><i style="width:' + Math.round(100 * e.ok / e.n) + '%"></i></span>' + e.ok + "/" + e.n : "—") + "</td>" +
           "<td>" + games + '</td><td><span class="verdict ' + v[0] + '">' + v[1] + "</span></td></tr>";
@@ -120,6 +128,23 @@
     }).join("");
   }
 
+  // ---- from your games (the My games page writes prof.library)
+  function renderLibrary() {
+    var lib = prof.library, box = $("libText");
+    if (!lib || !lib.games) { box.innerHTML = 'Save and import your games in <a href="../games/">My games</a> — Lichess, Chess.com or PGN files. Once Stockfish has analysed them, your plan is built from your own mistakes, openings and endgames.'; return; }
+    var f = (lib.focus || []).slice(0, 3).map(function (x) {
+      if (x.kind === "theme") return themeName(x.theme).toLowerCase();
+      if (x.kind === "opening") return "the " + x.name + " as " + (x.side === "w" ? "White" : "Black");
+      if (x.kind === "phase") return { o: "the opening", m: "the middlegame", e: "the endgame" }[x.phase];
+      if (x.kind === "convert") return "converting winning positions";
+      if (x.kind === "time") return "time trouble";
+      return "";
+    }).filter(Boolean);
+    box.innerHTML = esc(lib.games + " games stored, " + lib.mine + " yours, " + lib.analysed + " analysed. ") +
+      (f.length ? "Most to gain from: " + esc(f.join(", ")) + ". " : lib.analysed < 5 ? "Analyse at least five of your games to see what to work on. " : "") +
+      '<a href="../games/">Open My games</a>';
+  }
+
   function renderCoach() {
     var c = prof.coach, h = c.history.slice(-3);
     var text = { full: "The coach is on: it warns before mistakes and gives hints.", light: "The coach is on Light: it warns only before blunders, with 3 hints a game.", off: "The coach is off." }[c.level];
@@ -133,6 +158,6 @@
     prof = F.fresh(); F.save(localStorage, prof); location.reload();
   });
 
-  renderPlan(); renderSRS(); renderThemes(); renderGames(); renderCoach();
+  renderPlan(); renderSRS(); renderThemes(); renderGames(); renderLibrary(); renderCoach();
   window.chessTrain = { version: VERSION, profile: function () { return prof; } };
 })();

@@ -2,16 +2,17 @@
 
 Chess in the browser, against a friend or Stockfish, with a coach, game review, puzzles, a course and a kids' mode.
 
-**Live:** https://kathuman.github.io/claude-projects/chess/ · version 1.9.2
+**Live:** https://kathuman.github.io/claude-projects/chess/ · version 1.10.0
 
 ## The pages
 
 | Page | What it is | Version |
 |---|---|---|
-| [Play](https://kathuman.github.io/claude-projects/chess/) (this folder) | the game: friend or Stockfish, coach, review, analysis | 1.9.2 |
+| [Play](https://kathuman.github.io/claude-projects/chess/) (this folder) | the game: friend or Stockfish, coach, review, analysis | 1.10.0 |
+| [My games](games/) | your saved and imported games, analysed, and the training they call for | 1.0.0 |
 | [Learn chess](course/) | a course in eight levels, 54 lessons, six languages | 1.6.0 |
 | [Puzzles](puzzles/) | 44,943 Lichess puzzles with a personal Glicko-2 rating | 1.2.0 |
-| [My training](train/) | the learner's dashboard and weekly plan | 1.1.0 |
+| [My training](train/) | the learner's dashboard and weekly plan | 1.2.0 |
 | [Chess for kids](kids/) | eight little worlds for young children, read aloud | 1.1.0 |
 
 Each sub-page has its own README.
@@ -40,6 +41,8 @@ Each sub-page has its own README.
   [Lichess tablebase](https://tablebase.lichess.ovh) result with perfect play.
 - **Your training profile.** Reviewed games feed it: every mistake is labelled with the tactic it allowed or missed
   and comes back as a puzzle in spaced repetition.
+- **My games:** every finished game is saved with its review (Save to My games keeps an unfinished one); `?lib=<id>`
+  opens a stored game with its stored analysis.
 - **Save and share:** copy or download PGN, copy FEN, copy a link that replays the game. Load a pasted PGN or FEN.
   Links accept `?fen=`, `?moves=`, `?pgn=` and `&opponent=engine`; the course uses them for its "Play this position
   against Stockfish" buttons.
@@ -62,6 +65,9 @@ The page's own "How to play" and "How the code is built" sections explain each f
 - **Review grading** (`src/review.js`) follows Lichess: a move's grade depends on how much it lowers the mover's
   winning chances, and accuracy uses Lichess's per-move formula.
 - **Tactic names** (`src/motifs.js`) are tuned against Lichess-labelled puzzles.
+- **The game library** (`src/library.js`): reading PGN files with any number of games (a fast SAN reader, about
+  1.5 ms a game), clock times, the stored record and its analysis, and the insights over a collection; the records
+  live in IndexedDB (`src/gamestore.js`).
 - **The learner profile** (`src/profile.js`) is kept in the browser: results, themes, spaced repetition and the
   weekly plan.
 - **Opening names** come from the CC0 [Lichess opening catalogue](https://github.com/lichess-org/chess-openings),
@@ -76,7 +82,7 @@ The page began as a port of a Python/Tkinter two-player game, kept here as `ches
 index.html          the play page
 theme.css           the shared look (dark by default), linked by every chess page
 src/                rules, review grading, tactic motifs, openings, puzzles, learner profile, kids' helpers
-course/  puzzles/  train/  kids/   the other pages (each with a README)
+course/  puzzles/  train/  games/  kids/   the other pages (each with a README)
 engine/             Stockfish 18 lite single-threaded WASM (GPL v3, see engine/README.md)
 pieces/cburnett/    Staunton piece SVGs (Cburnett, Wikimedia Commons)
 vendor/three.min.js three.js, for the modelled 3D pieces (MIT, see vendor/THREE-LICENSE)
@@ -93,9 +99,10 @@ node chess/tests/review.test.js     # 21 checks: grading and accuracy
 node chess/tests/puzzles.test.js    # 24 checks: the puzzle data and Glicko-2 ratings
 node chess/tests/profile.test.js    # 34 checks: the learner profile and weekly plan
 node chess/tests/kids.test.js       # 88 checks: every kids' level is solvable, the kids' computer players
+node chess/tests/library.test.js    # 46 checks: PGN import, clocks, analysis records, insights, the plan from your games
 ```
 
-498 checks in all, run on every change by the `chess-ci.yml` workflow. With `CHROME` set, the course test also checks
+544 checks in all, run on every change by the `chess-ci.yml` workflow. With `CHROME` set, the course test also checks
 its puzzles against Stockfish.
 
 ## Credits

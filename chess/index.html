@@ -230,6 +230,7 @@
     .fieldnote { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
 
     .banner { min-height: 22px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); text-align: center; }
+    .lib-note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
     .banner.win { color: var(--accent); font-size: 15px; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -481,7 +482,8 @@
     </div>
     <div class="hactions">
       <a class="lnk" href="puzzles/" title="45,000 puzzles at your level, with a puzzle rating">Puzzles</a>
-      <a class="lnk" href="train/" title="Your strengths, weaknesses and a weekly plan">My training</a>
+      <a class="lnk" href="games/" title="Your saved and imported games, analysed, and what they say about your play"><span class="hide-sm">My </span>games</a>
+      <a class="lnk" href="train/" title="Your strengths, weaknesses and a weekly plan"><span class="hide-sm">My </span>training</a>
       <a class="lnk" href="kids/" title="Chess for kids: learn the pieces, collect stars, play a gentle computer">Kids</a>
       <a class="lnk" href="course/" title="A course in eight levels: the rules, tactics, openings, middlegame plans and endgames">Learn<span class="hide-sm"> chess</span></a>
       <a class="lnk hide-md" href="../index.html">&larr; All projects</a>
@@ -522,6 +524,7 @@
         </div>
 
         <div class="banner" id="banner">White to move</div>
+        <div class="lib-note" id="libNote" hidden></div>
         <div class="coachbar" id="coachBar" hidden>
           <span class="tag">Coach</span>
           <button class="btn mini" id="coachHint" type="button">Hint</button>
@@ -673,6 +676,8 @@
             <button class="btn" id="copyFen" type="button">Copy FEN</button>
             <button class="btn" id="copyLink" type="button" title="A link that opens this game, move by move">Copy link</button>
           </div>
+          <div class="btn-row"><button class="btn" id="saveLib" type="button" title="Keep this game in My games, finished or not">Save to My games</button><a class="btn" href="games/" style="text-align:center;text-decoration:none">Open My games</a></div>
+          <p class="move-msg" id="saveMsg" hidden></p>
           <details class="load">
             <summary>Load a game or position</summary>
             <textarea id="loadText" rows="4" spellcheck="false" placeholder="Paste a PGN (a whole game) or a FEN (a position)"></textarea>
@@ -822,6 +827,13 @@
         puzzle database. It gives you a personal puzzle rating (Glicko-2) and puzzles near it, and covers 73 themes;
         the course's tactics and endgame lessons link to their own theme. There's also a daily puzzle and timed runs.
         A solved puzzle opens here for analysis.
+      </p>
+      <p>
+        <b>My games.</b> Every game you finish is saved in <a href="games/">My games</a> (in this browser), with its
+        review once Stockfish has been through it; <b>Save to My games</b> keeps an unfinished one. There you can also
+        import your games from Lichess, Chess.com or PGN files, have Stockfish analyse them all, and see what they say
+        about your play: the tactics behind your mistakes, the openings that cost you points, your weakest phase,
+        winning positions you didn't win. Your weekly plan in My training is built from the same list.
       </p>
       <p>
         <b>Save and share.</b> Copy or download the game as PGN, the standard format every chess program
@@ -1058,6 +1070,8 @@
   <script src="src/review.js"></script>
   <script src="src/motifs.js"></script>
   <script src="src/profile.js"></script>
+  <script src="src/library.js"></script>
+  <script src="src/gamestore.js"></script>
   <script>
   (function () {
     "use strict";
@@ -1081,7 +1095,9 @@
     //   1.9.1  iPhone/Safari: the board stays square (columns may shrink below a glyph's width) and the black pawn
     //          no longer turns into a purple emoji (text-presentation selector + a chess-symbol font subset)
     //   1.9.2  the Kids link shows on phones too; on narrow screens the header links wrap below the title
-    var APP_VERSION = "1.9.2";
+    //   1.10.0 My games: every finished game is saved (with its review), Save to My games for an unfinished one,
+    //          ?lib=<id> opens a stored game with its stored analysis
+    var APP_VERSION = "1.10.0";
     document.getElementById("verBadge").textContent = "v" + APP_VERSION;
     document.getElementById("verFooter").textContent = "v" + APP_VERSION;
 
@@ -1629,6 +1645,7 @@
       state.drawOffer = null; state.notice = null;
       stopClock();
       coachGameOver();
+      if (!loadingGame && plyCount() >= 2) saveToLibrary();
       // the review starts by itself once the board has settled (it's what turns a game into a lesson)
       if (autoReview && plyCount() >= 4 && !loadingGame) setTimeout(function () { if (state.over && !currentReview()) startReview(); }, 700);
     }
@@ -1736,6 +1753,8 @@
       coachReset();
       if (review && !review.done) { review = null; stopAnalysis(); }
       state.gameId++;
+      state.lib = null;            // My games: the stored record this game belongs to
+      document.getElementById("libNote").hidden = true;
       setPosition(pos);
       state.startFen = startFen;
       state.positionKeys = [R.positionKey(state)];
@@ -1849,6 +1868,7 @@
         state.flipped = side === "b";
         buildGrid();
       }
+      if (q.has("lib")) openFromLibrary(q.get("lib"));
       applyOpponentUI();
       if (err) setNotice(err);
       if (state.opponent === "engine" && engine.status === "off") ensureEngine(function () {});
@@ -2219,6 +2239,7 @@
       rv.opening = openings && standardStart() ? openings.opening(rv.positions) : null;
       rv.done = true;
       profileFromReview(rv);
+      libAnalysis(rv);
       announce("Review ready: White " + fmtAcc(rv.result.w.accuracy) + ", Black " + fmtAcc(rv.result.b.accuracy) + " accuracy.");
       render();
     }
@@ -2683,6 +2704,76 @@
       F.save(localStorage, prof);
       rv.logged = mine.length;
     }
+
+    // ========================================================== MY GAMES (src/library.js records in IndexedDB, games/)
+    // A finished game is saved by itself; Save to My games keeps an unfinished one. A game keeps one record
+    // while it is played (state.lib.id), and its review is stored with it. ?lib=<id> opens a stored game.
+    var L = window.ChessLibrary, GS = window.ChessGameStore;
+    function libRecord() {
+      var vs = state.opponent === "engine", d = new Date(), sf = "Stockfish 18 (level " + state.level + ")";
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      return { white: vs ? (state.humanColor === "w" ? "You" : sf) : "White", black: vs ? (state.humanColor === "b" ? "You" : sf) : "Black",
+        welo: null, belo: null, date: d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()), event: vs ? "Game against Stockfish" : "Casual game",
+        site: "", result: state.result, tc: clock.tc !== "none" ? (clock.base / 1000) + "+" + (clock.inc / 1000) : "",
+        termination: state.over ? (state.overReason === "time" ? "Time forfeit" : state.overReason || "") : "", eco: "", opening: "",
+        startFen: state.startFen, moves: state.uciMoves.join(" "), clocks: null, src: "played", added: Date.now(),
+        side: vs ? state.humanColor : null, sideBy: vs ? "played" : null, level: vs ? state.level : null, an: null };
+    }
+    function libDeps() { return { R: R, V: V, M: M, F: F, book: openings }; }
+    function saveToLibrary() {
+      if (!L || !GS || !plyCount()) return Promise.resolve(null);
+      var moves = state.uciMoves.join(" ");
+      // opened from the library and not played on: it is stored already
+      if (state.lib && state.lib.src !== "played" && state.lib.moves === moves) return Promise.resolve(state.lib.id);
+      if (state.lib && state.lib.src !== "played") state.lib = null;
+      var rec = libRecord();
+      rec.id = state.lib ? state.lib.id : "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      if (state.lib && state.lib.rec) rec.added = state.lib.rec.added;
+      if (openings && standardStart()) L.nameOpening(R, openings, rec);
+      var rv = currentReview();
+      if (rv) rec.an = L.buildAnalysis(libDeps(), rec, rv.positions, state.uciMoves.slice(0, rv.n), rv.evals, rv.best, REVIEW_DEPTH, Date.now());
+      state.lib = { id: rec.id, src: "played", moves: moves, rec: rec };
+      return GS.put(rec).then(function () { return rec.id; }, function () { return null; });
+    }
+    // a finished review goes with the stored game
+    function libAnalysis(rv) {
+      if (!L || !GS || !state.lib || state.lib.moves !== state.uciMoves.join(" ") || rv.stored) return;
+      var rec = state.lib.rec;
+      if (!rec) return;
+      rec.an = L.buildAnalysis(libDeps(), rec, rv.positions, state.uciMoves.slice(0, rv.n), rv.evals, rv.best, REVIEW_DEPTH, Date.now());
+      GS.put(rec).catch(function () {});
+    }
+    function openFromLibrary(id) {
+      if (!L || !GS) return;
+      GS.get(id).then(function (rec) {
+        if (!rec) { setNotice("That game isn't in My games on this device."); render(); return; }
+        var err = loadGame(rec.startFen, rec.moves.split(" "));
+        if (err) { setNotice(err); render(); return; }
+        state.lib = { id: rec.id, src: rec.src, moves: rec.moves, rec: rec };
+        if (rec.side && state.flipped !== (rec.side === "b")) { state.flipped = rec.side === "b"; buildGrid(); }
+        var note = document.getElementById("libNote");
+        note.hidden = false;
+        note.innerHTML = 'From <a href="games/">My games</a>: ' + esc((rec.white || "?") + " – " + (rec.black || "?") + (rec.date ? ", " + rec.date : "") + (rec.result !== "*" ? " (" + rec.result + ")" : "") + (rec.opening ? " · " + rec.opening : ""));
+        // its stored analysis is the review: no need to run Stockfish again
+        var n = plyCount();
+        if (rec.an && rec.an.ev.length === n + 1) {
+          var positions = [];
+          for (var k = 0; k <= n; k++) positions.push(R.clonePos(positionAt(k)));
+          review = { key: gameKey(), n: n, positions: positions, evals: rec.an.ev.map(L.unpackEval), best: rec.an.best.slice(), done: false, at: n + 1, stored: true };
+          ensureOpenings().then(finishReview, finishReview);
+        }
+        render();
+      }, function () { setNotice("My games can't be opened in this browser."); render(); });
+    }
+    document.getElementById("saveLib").addEventListener("click", function () {
+      var msg = document.getElementById("saveMsg");
+      msg.hidden = false; msg.classList.remove("bad");
+      if (!plyCount()) { msg.textContent = "Make a move first."; return; }
+      saveToLibrary().then(function (id) {
+        msg.classList.toggle("bad", !id);
+        msg.innerHTML = id ? 'Saved — it\u2019s in <a href="games/">My games</a>' + (state.over ? "." : ". Saving again later updates it.") : "Couldn't save here (this browser has no storage for games).";
+      });
+    });
 
     // ========================================================== CONTROLS
     document.getElementById("newBtn").addEventListener("click", newGame);

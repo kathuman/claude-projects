@@ -8,6 +8,9 @@
  *   srs      spaced repetition: puzzles you missed and your own game mistakes, by id { p, box, due, own }
  *   coach    the coach's level and how often it had to step in
  *   plan     this week's plan            { week, items[], made }
+ *   library  what your stored games say (written by the My games page, src/library.js summary): tactics
+ *            weighted per game, and a focus list (an opening that costs you, winning positions you didn't
+ *            win, your weakest phase) that the weekly plan draws on
  *
  * Spaced repetition is a Leitner system: a card you solve moves up a box and comes back after 1, 3, 7, 16
  * and 35 days; one you miss goes back to box 0 (tomorrow); solved from the last box, it's learned.
@@ -117,11 +120,19 @@
         m.missed.forEach(function (t) { if (IDEAS.test(t)) get(t).missed++; });
       });
     });
+    // your other games (My games): how often per game the theme is in your mistakes, recent games weigh more
+    var lib = prof.library;
+    if (lib && lib.W >= 3) Object.keys(lib.themes || {}).forEach(function (t) {
+      if (!IDEAS.test(t)) return;
+      var e = get(t), v = lib.themes[t];
+      e.libAllowed = v[0]; e.libMissed = v[1]; e.libRate = (v[0] + v[1]) / lib.W;
+    });
     return Object.keys(st).map(function (t) {
       var e = st[t], rate = (e.ok + 1.5) / (e.n + 2);
       e.rate = e.n ? e.ok / e.n : null;
-      e.score = Math.max(0, 0.8 - rate) * Math.min(1, e.n / 4) + 0.15 * Math.min(4, e.allowed + e.missed);
-      e.strong = e.n >= 5 && rate >= 0.8 && !e.allowed && !e.missed;
+      e.libRate = e.libRate || 0;
+      e.score = Math.max(0, 0.8 - rate) * Math.min(1, e.n / 4) + 0.15 * Math.min(4, e.allowed + e.missed) + 0.15 * Math.min(4, 10 * e.libRate);
+      e.strong = e.n >= 5 && rate >= 0.8 && !e.allowed && !e.missed && e.libRate < 0.05;
       return e;
     }).sort(function (a, b) { return b.score - a.score; });
   }
@@ -130,6 +141,18 @@
   var LESSON_FOR = { fork: "forks", pin: "pins", skewer: "skewers", discoveredAttack: "discovered", discoveredCheck: "discovered",
     backRankMate: "backrank", mateIn1: "mates", mateIn2: "mates", smotheredMate: "mates", hangingPiece: "values", capturingDefender: "defender",
     promotion: "promotion", pawnEndgame: "kingpawn", rookEndgame: "lucena", enPassant: "enpassant" };
+  // course lessons for an opening (by the family name in the Lichess catalogue) and for each phase
+  var OPENING_LESSONS = [[/^Sicilian/, "sicilian"], [/^French/, "french"], [/^Caro-Kann/, "carokann"], [/^King's Indian/, "kingsindian"],
+    [/^Italian|^Giuoco|^Two Knights/, "italian"], [/^Ruy Lopez/, "ruylopez"], [/^Queen's Gambit/, "queensgambit"], [/^London/, "london"]];
+  function lessonForOpening(name) { for (var i = 0; i < OPENING_LESSONS.length; i++) if (OPENING_LESSONS[i][0].test(name || "")) return OPENING_LESSONS[i][1]; return null; }
+  var PHASE_LESSONS = { o: ["opening"], m: ["plan", "prophylaxis", "outposts", "calculation", "converting"],
+    e: ["kingpawn", "square", "lucena", "philidor", "playkp", "defendkp", "playkr", "playlucena", "holdphilidor"] };
+  var PHASE_NAMES = { o: "opening", m: "middlegame", e: "endgame" };
+  function fenKey(fen) { return String(fen || "").split(" ").slice(0, 4).join(" "); }
+  function playsLine(g, it) {
+    var start = it.line.split(" ").slice(0, 4).join(" ");
+    return (g.opening && g.opening.split(":")[0].trim() === it.name) || (!!start && String(g.moves || "").indexOf(start) === 0);
+  }
   function weekKey(t) {
     var d = new Date(t), day = (d.getUTCDay() + 6) % 7;            // Monday = 0
     d.setUTCDate(d.getUTCDate() - day + 3);                        // the week's Thursday decides its year
@@ -145,13 +168,33 @@
       var why = [];
       if (e.allowed) why.push("you allowed " + e.allowed + " in your games");
       if (e.missed) why.push("you missed " + e.missed + " in your games");
+      if (e.libRate >= 0.05) why.push("it's behind your mistakes in about " + (e.libRate >= 0.5 ? "every other game" : "1 in " + Math.round(1 / e.libRate) + " of your games"));
       if (e.n) why.push("you solve " + Math.round(100 * e.ok / e.n) + "% of these puzzles");
       items.push({ kind: "puzzles", theme: e.theme, target: 10, why: why.join("; ") });
     });
-    var lesson = null;
-    stats.some(function (e) { var l = LESSON_FOR[e.theme]; if (l && !done[l]) { lesson = l; return true; } return false; });
+    // from your games (My games): an opening that costs you, winning positions to play out, a weak phase
+    var focus = (prof.library && prof.library.focus) || [], lesson = null;
+    focus.filter(function (f) { return f.kind === "opening"; }).slice(0, 1).forEach(function (f) {
+      var lid = lessonForOpening(f.name);
+      if (lid && !done[lid]) lesson = lid;
+      items.push({ kind: "opening", side: f.side, name: f.name, line: f.line, target: 2,
+        why: "your " + f.n + " games with " + (f.side === "w" ? "White" : "Black") + (f.score != null ? " score " + Math.round(100 * f.score) + "%" : "") + " — play its main line against Stockfish" });
+    });
+    focus.filter(function (f) { return f.kind === "convert"; }).slice(0, 1).forEach(function (f) {
+      items.push({ kind: "convert", positions: f.positions.slice(0, 3), target: Math.min(3, f.positions.length),
+        why: "you were winning and didn't win — you converted " + Math.round(100 * f.rate) + "% of your winning positions" });
+    });
+    focus.filter(function (f) { return f.kind === "phase"; }).slice(0, 1).forEach(function (f) {
+      var pick = (PHASE_LESSONS[f.phase] || []).filter(function (l) { return !done[l]; })[0];
+      if (pick && !lesson) lesson = pick;
+    });
+    stats.some(function (e) { var l = LESSON_FOR[e.theme]; if (!lesson && l && !done[l]) { lesson = l; return true; } return false; });
     if (!lesson) lesson = (lessons || []).filter(function (l) { return !done[l]; })[0] || null;
-    if (lesson) items.push({ kind: "lesson", lesson: lesson, target: 1, why: stats.length && LESSON_FOR[stats[0].theme] === lesson ? "the lesson behind your weakest theme" : "the next lesson in the course" });
+    var phaseF = focus.filter(function (f) { return f.kind === "phase"; })[0], openF = focus.filter(function (f) { return f.kind === "opening"; })[0];
+    if (lesson) items.push({ kind: "lesson", lesson: lesson, target: 1, why:
+      openF && lessonForOpening(openF.name) === lesson ? "the course's lesson on the opening that costs you points" :
+      phaseF && (PHASE_LESSONS[phaseF.phase] || []).indexOf(lesson) >= 0 ? "you make the most mistakes in the " + PHASE_NAMES[phaseF.phase] + " (" + phaseF.errPer100 + " per 100 moves, " + phaseF.others + " elsewhere)" :
+      stats.length && LESSON_FOR[stats[0].theme] === lesson ? "the lesson behind your weakest theme" : "the next lesson in the course" });
     var cards = Object.keys(prof.srs).length;
     if (cards) items.push({ kind: "review", target: Math.min(15, cards), why: "puzzles and game mistakes due again" });
     if (!stats.length) {
@@ -172,6 +215,11 @@
       else if (it.kind === "review") n = week.filter(function (r) { return r.src === "review"; }).length;
       else if (it.kind === "games") n = prof.games.filter(function (g) { return g.t >= from; }).length;
       else if (it.kind === "lesson") n = done[it.lesson] ? 1 : 0;
+      else if (it.kind === "opening") n = prof.games.filter(function (g) { return g.t >= from && g.side === it.side && playsLine(g, it); }).length;
+      else if (it.kind === "convert") {
+        var fens = it.positions.map(function (p) { return fenKey(p.fen); });
+        n = prof.games.filter(function (g) { return g.t >= from && fens.indexOf(fenKey(g.startFen)) >= 0; }).length;
+      }
       return Math.min(it.target, n);
     });
   }
@@ -192,5 +240,6 @@
     srsAdd: srsAdd, srsResult: srsResult, srsDue: srsDue, srsUpcoming: srsUpcoming, INTERVALS: INTERVALS,
     gameMistakes: gameMistakes, mistakePuzzle: mistakePuzzle, themeStats: themeStats,
     weekKey: weekKey, weekStart: weekStart, makePlan: makePlan, planProgress: planProgress, LESSON_FOR: LESSON_FOR,
+    lessonForOpening: lessonForOpening, PHASE_LESSONS: PHASE_LESSONS, fenKey: fenKey,
     coachAfterGame: coachAfterGame, LEVELS: LEVELS, DAY: DAY };
 });
