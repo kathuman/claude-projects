@@ -3,11 +3,11 @@
 // zooming moves the camera along Z, moving shifts the camera sideways. All model units are millimetres.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { GestureEngine, DEFAULTS } from "./src/gestures.js?v=1.0.0";
-import { HandTracker, BONES } from "./src/hands.js?v=1.0.0";
-import { loadFiles, loadUrl, FORMATS, ext } from "./src/loaders.js?v=1.0.0";
+import { GestureEngine, DEFAULTS } from "./src/gestures.js?v=1.0.1";
+import { HandTracker, BONES } from "./src/hands.js?v=1.0.1";
+import { loadFiles, loadUrl, FORMATS, ext } from "./src/loaders.js?v=1.0.1";
 
-var VERSION = "1.0.0";
+var VERSION = "1.0.1";
 const $ = (id) => document.getElementById(id);
 $("ver").textContent = "v" + VERSION;
 
@@ -205,9 +205,10 @@ async function toggleHands() {
   btn.disabled = true;
   try {
     await tracker.start((m) => { $("camStatus").textContent = m; });
+    noHandSince = 0; hinted = false;
     btn.textContent = "Stop hand control"; btn.classList.add("on");
     $("camBox").hidden = false; $("modeChip").hidden = false;
-    $("camStatus").textContent = "Tracking on the " + tracker.delegate + ". Hold your hand up in front of the camera.";
+    $("camStatus").textContent = trackingText() + " Hold your hand up in front of the camera.";
   } catch (e) {
     console.error(e); tracker.stop();
     $("camStatus").textContent = e && e.name === "NotAllowedError" ? "Camera permission was refused. Allow the camera for this page and try again."
@@ -216,11 +217,36 @@ async function toggleHands() {
 }
 $("camBtn").addEventListener("click", toggleHands);
 
+const ENGINE_NAME = { GPU: "the graphics chip", CPU: "the processor" };
+const trackingText = () => "Tracking on " + ENGINE_NAME[tracker.delegate] + ".";
+tracker.onChange = (delegate, reason, err) => {
+  if (!tracker.running) return;
+  $("camStatus").textContent = reason === "gpu-blind" ? "This computer's graphics chip missed your hand, so tracking moved to the processor. It will start there next time."
+    : reason === "gpu-error" ? "The graphics chip failed, so tracking moved to the processor."
+    : reason === "error" ? "The hand tracker keeps failing: " + ((err && err.message) || err) + ". Try the other engine under “Hand tracker runs on”."
+    : trackingText();
+};
+$("engineSel").value = HandTracker.preference;
+$("engineSel").addEventListener("change", (e) => {
+  HandTracker.preference = e.target.value;
+  if (tracker.running) { $("camStatus").textContent = "Switching the hand tracker…"; tracker.switchTo(tracker.pickDelegate(), "user"); }
+});
+
 const MODE_LABEL = { idle: "Hands: ready", rotate: "Rotate", zoom: "Zoom", pan: "Move", reset: "Hold to reset" };
 const POSE_COLOR = { pinch: "#7dd3fc", fist: "#7ee0a0", open: "#ffcf4a", other: "#bfe4ff" };
+let noHandSince = 0, hinted = false;
 function handFrame(now) {
-  const hands = tracker.detect(now);
+  let hands;
+  try { hands = tracker.detect(now); } catch (e) { console.error(e); return; } // never let tracking stop the 3D view
   if (!hands) return;
+  // no hand for 8 s: say what helps
+  if (hands.length) { noHandSince = 0; if (hinted) { hinted = false; $("camStatus").textContent = trackingText(); } }
+  else if (!noHandSince) noHandSince = now;
+  else if (!hinted && now - noHandSince > 8000) {
+    hinted = true;
+    $("camStatus").textContent = "No hand seen yet. Hold your palm toward the camera, 30–80 cm away, with light on it." +
+      (tracker.delegate === "GPU" ? " If it still finds nothing, choose “Processor” under “Hand tracker runs on”." : "");
+  }
   if (lastDetect) trackFps = trackFps * 0.9 + (1000 / Math.max(1, now - lastDetect)) * 0.1;
   lastDetect = now; lastHands = hands;
   applyResult(engine.update(hands, now), now);
@@ -261,7 +287,7 @@ function drawHands(res) {
   }
   octx.globalAlpha = 1;
   const dbg = $("debug"); dbg.hidden = !$("debugChk").checked;
-  if (!dbg.hidden) dbg.textContent = trackFps.toFixed(0) + " fps · " + res.mode + "\n" + res.hands.map((x) => x.key + ": " + x.pose + "  pinch " + x.pinch.toFixed(2) + "  reach " + x.reach.map((r) => r.toFixed(2)).join(" ")).join("\n");
+  if (!dbg.hidden) dbg.textContent = trackFps.toFixed(0) + " fps · " + tracker.delegate + " · " + res.mode + "\n" + res.hands.map((x) => x.key + ": " + x.pose + "  pinch " + x.pinch.toFixed(2) + "  reach " + x.reach.map((r) => r.toFixed(2)).join(" ")).join("\n");
 }
 $("previewChk").addEventListener("change", () => $("camBox").classList.toggle("nopreview", !$("previewChk").checked));
 

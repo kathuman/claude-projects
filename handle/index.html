@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=1.0.0">
+  <link rel="stylesheet" href="style.css?v=1.0.1">
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
@@ -60,6 +60,9 @@
       <label class="check"><input type="checkbox" id="spinChk" checked> Keep spinning after a flick</label>
       <label class="check"><input type="checkbox" id="previewChk" checked> Show the camera</label>
       <label class="check"><input type="checkbox" id="debugChk"> Show tracking numbers</label>
+      <label class="field">Hand tracker runs on
+        <select id="engineSel"><option value="auto">Automatic</option><option value="GPU">Graphics chip (faster)</option><option value="CPU">Processor (works everywhere)</option></select>
+      </label>
 
       <h2>View</h2>
       <div class="seg" id="views">
@@ -96,6 +99,6 @@
 
   <footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude · Hand tracking: MediaPipe Hand Landmarker · CAD reading: OpenCascade (occt-import-js) · 3D: three.js</footer>
 </div>
-<script type="module" src="app.js?v=1.0.0"></script>
+<script type="module" src="app.js?v=1.0.1"></script>
 </body>
 </html>

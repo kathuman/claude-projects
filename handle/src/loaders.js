@@ -9,8 +9,8 @@ import * as THREE from "three";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { listZip, readEntry, readText } from "./zip.js?v=1.0.0";
-import { shapesToShow } from "./fcstd.js?v=1.0.0";
+import { listZip, readEntry, readText } from "./zip.js?v=1.0.1";
+import { shapesToShow } from "./fcstd.js?v=1.0.1";
 
 const OCCT = "https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/";
 export const FORMATS = ["stl", "obj", "glb", "gltf", "step", "stp", "iges", "igs", "brep", "brp", "fcstd"];

@@ -32,6 +32,15 @@ STEP, IGES, BREP or FCStd file is opened.
 - `tools/make_sample.py` builds the sample pillow block with FreeCAD (`freecadcmd`), `tools/make_fixture.py` the
   Body/Cut test file.
 
+## If it does not see your hand
+
+The tracker can run on the graphics chip (fast) or on the processor (works on every computer). On some laptops the
+graphics chip starts fine but never finds a hand. In **Automatic** mode Handle avoids software graphics, falls back to
+the processor when the graphics chip fails, and, while the graphics chip sees nothing, checks a frame on the processor
+now and then: if the processor finds a hand the graphics chip missed, Handle moves to the processor and remembers that
+for this browser. You can also choose the engine under **Hand tracker runs on**. The tracker downloads from
+cdn.jsdelivr.net, with unpkg.com as a backup, and its model from storage.googleapis.com.
+
 ## Tests
 
 ```
