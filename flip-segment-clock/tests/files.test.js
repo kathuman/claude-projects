@@ -35,7 +35,7 @@ for (const p of pins) check(`build guide has pins ${p}`, guide.includes(p + ".")
 for (const page of ["index.html", "BUILD.md", "README.md"])
   for (const [, link] of text(page).matchAll(/(?:href="|src="|\]\()(?!https?:|data:|#|\.\.\/)([^")?#]+)/g)) check(`${page} link ${link} exists`, fs.existsSync(url(link)));
 const version = text("app.js").match(/const VERSION = "([\d.]+)"/)[1];
-for (const f of ["index.html", "app.js"]) for (const [, v] of text(f).matchAll(/\?v=([\d.]+)/g)) check(`${f} asks for version ${version}`, v === version, v);
+for (const f of ["index.html", "app.js", "src/cams.js"]) for (const [, v] of text(f).matchAll(/\?v=([\d.]+)/g)) check(`${f} asks for version ${version}`, v === version, v);
 
 console.log(`files: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

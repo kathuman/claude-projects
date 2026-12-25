@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { SEGMENTS, STEP, pose, digitAt, Drums } from "./src/mechanism.js?v=0.1.0";
+import { SEGMENTS, STEP, pose, digitAt, Drums } from "./src/mechanism.js?v=0.2.0";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const $ = (id) => document.getElementById(id);
 $("ver").textContent = "v" + VERSION;
 const DIGITS = ["hour_tens", "hour_ones", "minute_tens", "minute_ones"];
@@ -104,13 +104,16 @@ async function start() {
 
   loading.hidden = true;
   setLive(true); draw();
+  let inView = true;                                                 // no drawing while scrolled past
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(stage);
   let last = performance.now();
   renderer.setAnimationLoop((t) => {
     const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
     if (live && clockNow() !== minutes) show(clockNow());
     if (drums.moving) drums.tick(still ? 1e3 : dt * ($("slow").checked ? 0.25 : 1));
     else if (next !== null) { const m = next; next = null; show(m); }
-    draw(); orbit.update(); renderer.render(scene, camera);
+    draw(); orbit.update();
+    if (inView) renderer.render(scene, camera);
   });
   window.__clock = { shown: () => drums.at.map(digitAt).join(""), moving: () => drums.moving };       // for the browser check
 }

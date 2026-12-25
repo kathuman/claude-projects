@@ -30,11 +30,13 @@ sticks. Print and test one digit first.
 |---|---|
 | `index.html`, `app.js`, `style.css` | The page. No build step, three.js is vendored |
 | `src/mechanism.js` | Lever and bar angles for a drum angle, and the order in which the drums move |
+| `src/cams.js` | The page's section on how the cams work |
 | `firmware/` | The ESP32 program and its guide |
-| `models/` | `clock.glb` with a pivot for each joint, and `clock.json` with each joint's axis and rest angle |
+| `models/` | `clock.glb` with a pivot for each joint, and `clock.json` with each joint's axis and rest angle, `cams.json` with the groove shapes, and the exploded view |
 | `print/` | 3MF plates with their settings: one test digit, and the whole clock |
 | `cad/source/` | The CAD sources (Partdown text, from Claude's 3D Builds) |
 | `tools/make_model.py` | Rebuilds `models/` from the CAD tool's mesh export |
+| `tools/make_cams.mjs` | Rebuilds `models/cams.json` from the cam sources |
 
 The page's bars follow the real cam grooves, with no forces or friction. Small screws are left out of its model.
 

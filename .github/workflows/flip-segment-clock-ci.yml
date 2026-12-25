@@ -23,6 +23,7 @@ jobs:
       - run: node flip-segment-clock/tests/mechanism.test.js
       - run: node flip-segment-clock/tests/files.test.js
       - run: node --check flip-segment-clock/app.js
+      - run: node --check flip-segment-clock/src/cams.js
       - run: sh flip-segment-clock/tests/run.sh
 
   firmware:

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
@@ -39,9 +39,55 @@
     <label class="check"><input type="checkbox" id="inside"> See the cams and levers</label>
     <label class="check"><input type="checkbox" id="slow"> Slow motion</label>
     <button class="btn" id="resetView">Reset view</button>
+    <p><a href="#cams">How the cams work</a></p>
     <p class="hint">Click a part for its name. Drums only turn forward and two move at once, at the firmware's speed. The bars follow the real cam grooves, with no forces or friction.</p>
   </aside>
 </div>
+
+<section id="cams" class="cams" aria-label="How the cams work">
+<div class="part tinted"><div class="hero">
+ <svg id="cam-big" viewBox="-39 -41 78 82" role="img" aria-label="One digit from the front with one cam, its lever and all seven bars"></svg>
+ <div><h2>Seven cams turn one drum angle into a digit</h2>
+ <p>Each cam is a disc with a groove. As the drum turns, the groove pushes a lever, and the lever flips one bar to black or white. All seven are on one shaft, so every tenth of a turn sets a whole digit.</p>
+ <div class="row"><button class="btn" id="cam-play">Play</button><button class="btn" id="cam-next">Next digit</button></div>
+ <label for="cam-drum">Drum angle <output id="cam-deg"></output></label><input id="cam-drum" type="range" min="0" max="360" step="0.5" value="54">
+ <div id="cam-digits" class="row" role="group" aria-label="Go to digit"></div>
+ <label>Cam shown</label><div id="cam-pick" class="row" role="group" aria-label="Cam shown"></div>
+ <p id="cam-say" aria-live="off"></p></div>
+</div></div>
+
+<div class="part"><h3>The groove is the program</h3>
+ <p>Each disc has one job: one bar. Seen from the front, with the discs drawn see-through. The orange dot is the lever's pin. It can't go round with the cam, so the only thing it can do is follow the groove in and out.</p>
+ <div id="cam-cams"></div>
+ <p style="margin-top:18px">The groove has just two working distances from the shaft: one holds the bar black, the other holds it white. Where two digits in a row need the same color, the groove stays at that distance and nothing moves. Both walls push, so no springs are needed.</p>
+</div>
+
+<div class="part tinted"><h3>How the stack goes together</h3>
+ <figure><div class="scroll"><div id="cam-ex"><img alt="Exploded view of one digit: bars and front plate at the front, seven blue cams alternating with seven orange levers, then the magnet, spindle, rear plate and motor" src="models/cam-stack.webp?v=0.2.0" width="2000" height="895" loading="lazy"></div></div>
+ <figcaption>One digit pulled apart along the drum's shaft, from the CAD model. Colors are only for telling parts apart: the printed cams and levers are white.</figcaption></figure>
+</div>
+
+<div class="part"><h3>Cut through the middle, it is 7 discs in 33 mm</h3>
+ <figure><div class="scroll"><div><svg id="cam-cut" viewBox="0 0 860 330" role="img" aria-label="Side section to scale through the seven cams, levers, magnet, sensor and motor shaft"></svg></div></div>
+ <figcaption>Side section, to scale; the front of the clock is on the left. Lever strips show where each lever lies between the discs, not its outline.</figcaption></figure>
+ <div class="two" style="margin-top:26px"><ol>
+ <li><b>One flat keeps them in step.</b> The shaft and every bore share a flat, so a cam fits only one way round. That is what sets the timing. There is nothing to adjust.</li>
+ <li><b>Small holes tell the cams apart.</b> One hole for G at the front, then A 2, D 3, F 4, C 5, B 6, and E 7 at the back.</li>
+ <li><b>Build from the back.</b> Lever first, then its cam with the groove facing down onto the lever's pin: E, B, C, F, D, A.</li></ol><ol start="4">
+ <li><b>G is reversed.</b> Its groove faces the front, and its lever goes on last, on top of the cam.</li>
+ <li><b>Seven levers share four posts.</b> Top left: A and E. Top right: C and G. Bottom right: B and D. Bottom left: F.</li>
+ <li><b>A magnet marks zero.</b> It sits on the back of cam E. At digit 0 it points straight up and faces the sensor on the rear plate.</li></ol></div>
+</div>
+
+<div class="part tinted"><h3>What each cam does through 0 to 9</h3>
+ <p>Black is where that bar shows black. Slopes are the bar turning. Click a digit to send the drum there.</p>
+ <svg id="cam-chart" role="img" aria-label="Timing chart: which bars are black at each digit"></svg>
+ <div class="two" style="margin-top:24px"><div><h4 id="cam-chT"></h4><p id="cam-chP"></p></div>
+ <div><p><b>36° per digit.</b> The bars turn during the middle 34° and rest for 1° on each side of every digit.</p>
+ <p><b>Forward only.</b> From 9 the drum carries on to 0. Going back one digit means nine steps forward, showing every digit on the way.</p>
+ <p><b>No blank.</b> All ten positions are used, so a leading zero always shows.</p></div></div>
+</div>
+</section>
 
 <section class="more">
   <div>
@@ -82,6 +128,7 @@
   </div>
 </section>
 <footer class="foot">Part of <a href="../">AI Projects</a> · <a href="https://github.com/kathuman/claude-projects/tree/main/flip-segment-clock">Source</a> · Built with Claude · 3D: three.js</footer>
-<script type="module" src="app.js?v=0.1.0"></script>
+<script type="module" src="app.js?v=0.2.0"></script>
+<script type="module" src="src/cams.js?v=0.2.0"></script>
 </body>
 </html>
