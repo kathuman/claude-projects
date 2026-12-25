@@ -27,7 +27,7 @@ check that no bar binds.
 | `next` | 1. **If you get 9, type `flip`, then `home`.** |
 | `jog 10`, `jog -10` | Nudges the drum about 1 degree. Repeat until all seven bars sit flat, then type `zero` to save. |
 | `measure` | Measures one full turn and saves it. Gearboxes differ by 0.5%. |
-| `cycle 10` | Ten full turns, stopping at every digit, about 5 minutes. It reports lost steps. |
+| `cycle 10` | Ten full turns, stopping at every digit, about 3 minutes. It reports lost steps. |
 
 **Pass:** `cycle 10` ends with "The motor kept its place", and all seven bars were right at every digit. Watch them,
 because the sensor only sees the drum and can't tell if a bar sticks. Then print the other three digits.
