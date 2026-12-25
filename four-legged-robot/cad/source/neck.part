@@ -1,0 +1,24 @@
+partdown 3
+part "Neck" {
+  // Origin: on the back cover, between the two neck screws. The head is toward -Y.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Wedge that closes the back of the head
+  sketch side_view on yz { wedge = polygon([[-16 mm, 0], [12 mm, 0], [12 mm, 5 mm], [-6 mm, 42 mm], [-16 mm, 47 mm]], corner: [0, 0, 4 mm, 6 mm, 0]) }
+  wedge = extrude(side_view, 50 mm, both: true)
+  // Plug that fits inside the head
+  sketch plug_plan on xz(16 mm) { plug = rect(52.6 mm, 41.6 mm, center: [0, 24.5 mm], corner: 4.3 mm) }
+  plug = extrude(plug_plan, 8 mm)
+  sketch plug_room_plan on xz(24 mm) { room = rect(36 mm, 30 mm, center: [0, 24.5 mm], corner: 3 mm) }
+  plug_room = cut(plug_room_plan, depth: 12 mm)
+  sides = hole(plug.right, at: [0, -20 mm, 21 mm], d: 2.5 mm, depth: 7 mm)
+  sides_2 = hole(plug.left, at: [0, -20 mm, 21 mm], d: 2.5 mm, depth: 7 mm)
+  // Screws up from the cover, and the wire duct
+  foot_screws = hole(wedge.bottom, at: [[15 mm, 0], [-15 mm, 0]], d: 2.5 mm, depth: 9 mm)
+  duct = cut(along: [[0, 0, -1 mm], [0, 0, 12 mm], [0, -16 mm, 21 mm]], d: 9.5 mm, bend: 7 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame head = place(origin: [0, -16 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(wedge.bottom, at: [0, 0])
+}

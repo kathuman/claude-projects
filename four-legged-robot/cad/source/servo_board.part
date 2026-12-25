@@ -1,0 +1,15 @@
+partdown 3
+part "Servo driver board" {
+  material "Electronics" (density: 1800 kg/m3)
+  mass 9 g
+  color "#235a9e"
+  bought
+  designation "PCA9685 16-channel servo driver board"
+  // rough: common 62.5 x 25.4 mm board with M2.5 holes at 56 x 19 mm
+  sketch plan on xy { board = rect(62.5 mm, 25.4 mm, corner: 2 mm) }
+  board = extrude(plan, 1.6 mm)
+  board_holes = hole(board.top, at: mirrored([[28 mm, 9.5 mm]], across: both), d: 2.6 mm)
+  sketch header_plan on board.top { pins = rect(44 mm, 7.6 mm, center: [0, -7 mm]) + rect(8 mm, 8 mm, center: [0, 5 mm]) }
+  headers = extrude(header_plan, 6 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

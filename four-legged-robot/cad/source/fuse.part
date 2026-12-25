@@ -1,0 +1,12 @@
+partdown 3
+part "Fuse holder" {
+  // rough: size of a typical inline holder
+  material "Nylon" (density: 1300 kg/m3)
+  mass 5 g
+  color "#c23b2e"
+  bought
+  designation "Inline mini blade fuse holder with a 10 A fuse, 16 AWG leads"
+  sketch plan on xy { box = rect(8 mm, 24 mm, corner: 1 mm) }
+  box = extrude(plan, 11 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

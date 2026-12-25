@@ -1,0 +1,18 @@
+partdown 3
+part "Power switch" {
+  // Origin: middle of the rim, on the trunk's side. Z points out.
+  // rough: common KCD1 rocker, 19 x 13 mm opening
+  material "Nylon" (density: 1300 kg/m3)
+  mass 5 g
+  color "#26282c"
+  bought
+  designation "KCD1 rocker switch, 2 pins, 10 A, for a 19 x 13 mm opening"
+  sketch rim_plan on xy { rim = rect(21 mm, 15 mm, corner: 1 mm) }
+  rim = extrude(rim_plan, 2 mm)
+  sketch body_plan on xy(-19 mm) { body = rect(18.8 mm, 12.8 mm) }
+  body = extrude(body_plan, 19.5 mm)
+  sketch rocker_plan on xz { rocker = polygon([[-7 mm, 1 mm], [7 mm, 1 mm], [7 mm, 2.5 mm], [0, 2.6 mm], [-7 mm, 4 mm]]) }
+  rocker = extrude(rocker_plan, 10 mm, both: true)
+  color rocker "#d8432f"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "Battery cutoff board" {
+  // rough: size of a common 2S board. It disconnects the battery when a cell runs flat.
+  material "Electronics" (density: 1800 kg/m3)
+  mass 3 g
+  color "#235a9e"
+  bought
+  designation "2S lithium protection board, 10 A continuous, cutoff near 3 V per cell, 34 x 16 x 4.5 mm"
+  sketch plan on xy { board = rect(34 mm, 16 mm, corner: 1 mm) }
+  board = extrude(plan, 1.6 mm)
+  sketch chip_plan on board.top { chips = repeat(rect(5 mm, 6 mm), at: row(from: [-9 mm, 0], to: [9 mm, 0], count: 3)) }
+  chips = extrude(chip_plan, 2.9 mm)
+  color chips "#33373d"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

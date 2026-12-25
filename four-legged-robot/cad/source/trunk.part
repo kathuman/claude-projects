@@ -1,0 +1,100 @@
+partdown 3
+part "Trunk" {
+  // Origin: on the floor, under the middle of the robot. The head is toward -Y.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param wall = 2.4 mm in 2..4 mm "Side wall"
+  param gap = 0.2 mm in 0..0.5 mm "Clearance around the servos"
+  let half_l = 48 mm
+  let axis_x = 30 mm
+  let axis_z = 114 mm
+
+  // Tub with a bevelled belly
+  sketch plan on xy(94 mm) { outline = rect(92 mm, 112 mm, corner: 4 mm) }
+  tub = extrude(plan, 32 mm)
+  belly = chamfer(edges(tub.bottom, tub.sides), 5 mm)
+  sketch room_plan on tub.top { room = rect(92 mm - 2 * wall, 88 mm, corner: 4 mm) }
+  room = cut(room_plan, depth: 29 mm)
+  // Bevel inside, over the outer one, keeps the wall whole
+  room_edge = chamfer(edges(room.floor, room.walls), 4 mm)
+
+  // Rigid bay that keeps the battery apart from every wire, plug and hot part
+  sketch bay_plan on xy(96 mm) { bay = rect(36.8 mm, 90 mm, center: [-18 mm, 0]) }
+  battery_bay = extrude(bay_plan, 11 mm)
+  sketch opening_plan on xy(105 mm) { opening = rect(32 mm, 85 mm, center: [-18 mm, 0], corner: 1 mm) }
+  bay_opening = cut(opening_plan, depth: 12 mm)
+  // The door's tongue hooks in here
+  sketch hook_plan on yz(-2 mm) { hook = polygon([[42 mm, 95.2 mm], [45.7 mm, 98.9 mm], [45.7 mm, 102.6 mm], [42 mm, 102.6 mm]]) }
+  door_hook = cut(hook_plan, depth: 32 mm)
+  // Way out of the bay for the battery's two leads
+  sketch lead_plan on yz(5 mm) { lead = rect(11 mm, 7 mm, center: [-36.5 mm, 101 mm], corner: 2 mm) }
+  lead_opening = cut(lead_plan, depth: 8 mm)
+  // Screw and trapped nut for the door
+  sketch door_screw_plan on xy(102 mm) { pilot = circle(d: 3.4 mm, center: [-18 mm, -51 mm]) }
+  door_screw = cut(door_screw_plan, depth: 9 mm)
+
+  // Sheltered recess for the side-swing servos at each end
+  sketch ends_plan on xy(126 mm) { ends = rect(84 mm, 10 mm, center: [0, -half_l - 5 mm]) + rect(84 mm, 10 mm, center: [0, half_l + 5 mm]) }
+  end_recess = cut(ends_plan, depth: 24 mm)
+
+  sketch nut_plan on xy(102 mm) { nut = polygon([[-14.7 mm, -51 mm], [-16.35 mm, -48.15 mm], [-19.65 mm, -48.15 mm], [-21.3 mm, -51 mm], [-19.65 mm, -53.85 mm], [-16.35 mm, -53.85 mm]]) }
+  door_nut = cut(nut_plan, depth: 2.6 mm)
+
+  // Servo windows through both end walls
+  sketch window_plan on xz {
+    left_window = rect(22.8 mm + 2 * gap, 12.2 mm + 2 * gap, center: [axis_x - 5.5 mm, axis_z])
+    outline = left_window + mirror(left_window, across: y)
+  }
+  servo_windows = cut(window_plan)
+  sketch screw_plan on xz {
+    one = circle(d: 1.6 mm, center: [axis_x + 8.35 mm, axis_z])
+    two = circle(d: 1.6 mm, center: [axis_x - 19.35 mm, axis_z])
+    outline = one + two + mirror(one + two, across: y)
+  }
+  tab_screws = cut(screw_plan)
+
+  // Way through both end walls for the leg servos' cables and their plugs
+  sketch cable_plan on xz { cables = rect(10 mm, 13 mm, center: [0, 114.5 mm], corner: 2 mm) }
+  cable_openings = cut(cable_plan)
+
+  // why: servo cables rub here, so the edges are rounded
+  cable_edges = fillet(edges(cable_openings), 1 mm)
+
+  // Posts for the cover's screws
+  sketch post_plan on xy(96.5 mm) { posts = repeat(rect(9 mm, 9 mm, corner: 2 mm), at: mirrored([[39 mm, 24 mm]], across: both)) }
+  posts = extrude(post_plan, 29.5 mm)
+  sketch cover_screw_plan on xy(126 mm) { pilots = repeat(circle(d: 2.5 mm), at: mirrored([[39 mm, 24 mm]], across: both)) }
+  cover_screws = cut(cover_screw_plan, depth: 12 mm)
+
+  // Power switch in the left side, within easy reach
+  sketch switch_plan on yz(47 mm) { opening = rect(19.2 mm, 13.2 mm, center: [0, 117 mm]) }
+  switch_opening = cut(switch_plan, depth: 6 mm)
+
+  // Cradle that holds the regulator by its edges, 3 mm off the floor
+  sketch cradle_plan on xy(96 mm) { feet = repeat(rect(5 mm, 5 mm), at: [[2.6 mm, -20.4 mm], [32.4 mm, -20.4 mm], [2.6 mm, 20.4 mm], [32.4 mm, 20.4 mm]]) }
+  cradle = extrude(cradle_plan, 7 mm)
+  sketch board_plan on xy(104 mm) { seat = rect(32.4 mm, 43.8 mm, center: [17.5 mm, 0]) }
+  cradle_seat = cut(board_plan, depth: 4 mm)
+  // Slots for the cable tie over the regulator
+  sketch tie_plan on xy(98 mm) { ties = rect(2 mm, 4 mm, center: [2.1 mm, 0]) + rect(2 mm, 4 mm, center: [35.5 mm, 0]) }
+  tie_slots = cut(tie_plan, depth: 5 mm)
+  // Cooling air comes in under and beside the regulator
+  sketch floor_vent_plan on xy(98 mm) { vents = repeat(slot(from: [8 mm, 0], to: [28 mm, 0], width: 2.5 mm), at: row(from: [0, -15 mm], to: [0, 15 mm], count: 6)) }
+  floor_vents = cut(floor_vent_plan, depth: 5 mm)
+  sketch side_vent_plan on yz(47 mm) { vents = repeat(slot(from: [0, 102 mm], to: [0, 106 mm], width: 2.5 mm), at: row(from: [-15 mm, 0], to: [15 mm, 0], count: 6)) }
+  side_vents = cut(side_vent_plan, depth: 5 mm)
+
+  frame bay = place(origin: [-18 mm, 0, 94 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame bay_roof = place(origin: [-18 mm, 0, 107 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame front_left = place(origin: [axis_x, -half_l, axis_z], z: [0, -1, 0], x: [1, 0, 0])
+  frame front_right = place(origin: [-axis_x, -half_l, axis_z], z: [0, -1, 0], x: [-1, 0, 0])
+  frame rear_left = place(origin: [axis_x, half_l, axis_z], z: [0, 1, 0], x: [1, 0, 0])
+  frame rear_right = place(origin: [-axis_x, half_l, axis_z], z: [0, 1, 0], x: [-1, 0, 0])
+  frame top = place(origin: [0, 0, 126 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame switch = place(origin: [46 mm, 0, 117 mm], z: [1, 0, 0], x: [0, 1, 0])
+  frame floor = place(origin: [0, 0, 97 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(tub.bottom, at: [0, 0])
+}

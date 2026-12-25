@@ -1,0 +1,38 @@
+{
+ "pose": {
+  "front_left.swing": 0,
+  "front_left.hip": 10,
+  "front_left.knee": 100,
+  "front_right.swing": 12,
+  "front_right.hip": 37.5,
+  "front_right.knee": 73,
+  "rear_left.swing": -12,
+  "rear_left.hip": 37.5,
+  "rear_left.knee": 73,
+  "rear_right.swing": 5,
+  "rear_right.hip": 50,
+  "rear_right.knee": 30
+ },
+ "feet": {
+  "front_left": [
+   34.25,
+   -128.7338129846503,
+   46.941919313243105
+  ],
+  "front_right": [
+   -56.63350708682758,
+   -74.5024835226704,
+   9.140571603465787
+  ],
+  "rear_left": [
+   56.63350708682758,
+   74.49751647732961,
+   9.140571603465787
+  ],
+  "rear_right": [
+   -24.914015313487397,
+   144.22606478954512,
+   7.103647728020746
+  ]
+ }
+}

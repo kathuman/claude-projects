@@ -1,0 +1,30 @@
+partdown 3
+part "Micro servo" {
+  // Origin: on the shaft axis, at the underside of the mounting tabs. Z runs along the shaft.
+  // rough: the MG92B catalogue size is 22.8 x 12 x 31 mm; tab and case heights are those of the like-sized MG90S. Clones differ by a few tenths, and the cable is left out.
+  material "Servo" (density: 2000 kg/m3)
+  mass 13.8 g
+  color "#3a3f47"
+  bought
+  designation "MG92B metal-gear digital micro servo, 180 deg, with horns"
+
+  // why: about 60 % of the 0.32 Nm stall torque at 6 V. The MG90S (0.21 Nm) was too weak for walking.
+  let torque_limit = 0.19 Nm
+  let speed_limit = 450 deg/s
+
+  // The motor case
+  sketch case_plan on xy(-15.9 mm) { outline = rect(22.8 mm, 12.2 mm, center: [-5.5 mm, 0], corner: 0.6 mm) }
+  case = extrude(case_plan, 22.7 mm)
+  // Ears that the two screws go through
+  sketch tab_plan on xy { outline = rect(32.3 mm, 12.2 mm, center: [-5.5 mm, 0], corner: 0.6 mm) }
+  tabs = extrude(tab_plan, 2.5 mm)
+  tab_holes = hole(tabs.bottom, at: [[8.35 mm, 0], [-19.35 mm, 0]], d: 2.2 mm)
+  // Raised gear housing around the shaft
+  sketch boss_plan on xy(6.8 mm) { outline = circle(d: 11.8 mm) + circle(d: 6 mm, center: [-7 mm, 0]) }
+  gear_boss = extrude(boss_plan, 4.8 mm)
+  sketch spline_plan on xy(11.6 mm) { outline = circle(d: 4.8 mm) }
+  spline = extrude(spline_plan, 3.2 mm)
+  color spline.sides "#c9a24a"
+
+  frame shaft = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

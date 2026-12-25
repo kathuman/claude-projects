@@ -1,0 +1,37 @@
+partdown 3
+part "Hip bracket" {
+  // Front-left bracket, or rear-left with rear = 1. Origin: roll axis, at the trunk's end wall. X points out, -Y forward.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param rear: count = 0 in 0..1 "Rear leg"
+  param gap = 0.2 mm in 0..0.5 mm "Clearance around the servo"
+  let way = [-1, 1][rear]
+  let axis_y = 26.5 mm * way
+  let axis_z = -6 mm
+
+  // Body that joins the two hip axes
+  sketch block_plan on yz(-9 mm) { outline = rect(24.8 mm, 39 mm, center: [24.6 mm * way, -0.5 mm], corner: 5 mm) }
+  block = extrude(block_plan, 17 mm)
+  soft_edges = fillet(edges(block.left, block.sides), 2.5 mm)
+
+  // The leg-swing servo slides in from outside
+  sketch window_plan on yz(8 mm) { window = rect(12.2 mm + 2 * gap, 22.8 mm + 2 * gap, center: [axis_y, axis_z + 5.5 mm]) }
+  servo_window = cut(window_plan)
+  tab_screws = hole(block.right, at: [[axis_y, axis_z - 8.35 mm], [axis_y, axis_z + 19.35 mm]], d: 1.6 mm, depth: 8 mm)
+
+  // Pocket for the side-swing servo's horn
+  frame horn = place(origin: [0, 0, 0], z: [0, way, 0], x: [0, 0, 1])
+  sketch horn_plan on horn { pocket = slot(from: [0, 0], to: [14 mm, 0], width: 7.4 mm, end_width: 4.4 mm) }
+  horn_pocket = cut(horn_plan, from: -15.8 mm, depth: 3.7 mm)
+  horn_screws = hole(horn_pocket.start, at: [[0, 0, 7 mm], [0, 0, 11 mm]], d: 1.6 mm, depth: 3 mm)
+  // The horn's middle screw is reached from the front, before the other servo goes in
+  sketch access_plan on xz { access = circle(d: 5.5 mm) }
+  screw_access = cut(access_plan)
+
+  frame roll = place(origin: [0, 0, 0], z: [0, way, 0], x: [1, 0, 0])
+  frame hip = place(origin: [8 mm, axis_y, axis_z], z: [1, 0, 0], x: [0, 0, -1])
+  frame print_bed = place(block.right, at: [0, 0])
+}

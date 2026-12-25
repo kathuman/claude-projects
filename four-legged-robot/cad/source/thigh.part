@@ -1,0 +1,45 @@
+partdown 3
+part "Thigh" {
+  // Origin: hip axis, at the hip servo's mounting plane. X points out, the knee is toward -Z.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param length = 62 mm in 58..80 mm "Hip to knee"
+  param thick = 8.5 mm in 7..10 mm "Thickness"
+  param gap = 0.2 mm in 0..0.5 mm "Clearance around the servo"
+  let inner = 12.2 mm
+
+  // Plate from the hip to the knee
+  sketch plan on yz(inner) {
+    hip_end = slot(from: [0, 0], to: [0, -length / 2], width: 29 mm, end_width: 22 mm)
+    knee_end = slot(from: [0, 17 mm - length], to: [0, -3 mm - length], width: 24 mm)
+    outline = round(hip_end + knee_end, 8 mm)
+  }
+  plate = extrude(plan, thick)
+  outer_rim = fillet(edges(plate.right, plate.sides), 2 mm)
+
+  // The knee servo slides in from the inside
+  sketch window_plan on yz(inner) { window = rect(12.2 mm + 2 * gap, 22.8 mm + 2 * gap, center: [0, 5.5 mm - length]) }
+  servo_window = cut(window_plan)
+  // These screws go through the servo and the thigh, into the knee cap
+  tab_screws = hole(plate.right, at: [[0, -8.35 mm - length], [0, 19.35 mm - length]], d: 2.3 mm)
+
+  // Pocket for the hip servo's horn
+  sketch horn_plan on yz(inner) { pocket = slot(from: [0, 0], to: [0, -14 mm], width: 7.4 mm, end_width: 4.4 mm) }
+  horn_pocket = cut(horn_plan, from: -3.6 mm, depth: 3.6 mm)
+  horn_screws = hole(horn_pocket.start, at: [[0, 0, -7 mm], [0, 0, -11 mm]], d: 1.6 mm, depth: 3 mm)
+  screw_access = hole(plate.right, at: [0, 0], d: 5.5 mm)
+  // The knee servo's cable passes to the inside here, plug and all
+  sketch wire_plan on yz(inner) { wire = rect(9 mm, 4.5 mm, center: [0, -26 mm], corner: 1.5 mm) }
+  wire_pass = cut(wire_plan)
+  // why: the cable rubs here as the knee bends
+  wire_edges = fillet(edges(wire_pass), 0.8 mm)
+
+  frame hip = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, -1])
+  frame knee = place(origin: [inner, 0, -length], z: [-1, 0, 0], x: [0, 0, -1])
+  frame outer = place(origin: [inner + thick, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame knee_outer = place(origin: [inner + thick, 0, -length], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(plate.left, at: [0, 0])
+}

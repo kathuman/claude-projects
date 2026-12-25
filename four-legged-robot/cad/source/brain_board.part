@@ -1,0 +1,16 @@
+partdown 3
+part "Controller board" {
+  material "Electronics" (density: 1800 kg/m3)
+  mass 9 g
+  color "#2b2e33"
+  bought
+  designation "ESP32 DevKit board, 30 pins, 52 x 28 mm"
+  // rough: common 52 x 28 mm board with holes at 47 x 23 mm
+  sketch plan on xy { board = rect(52 mm, 28 mm, corner: 1.5 mm) }
+  board = extrude(plan, 1.6 mm)
+  board_holes = hole(board.top, at: mirrored([[23.5 mm, 11.5 mm]], across: both), d: 2.6 mm)
+  sketch chip_plan on board.top { chip = rect(18 mm, 16 mm, center: [10 mm, 0]) }
+  chip = extrude(chip_plan, 3.2 mm)
+  color chip "#c9ced3"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "Ear" {
+  // Origin: middle of the root, on top of the head
+  material "PETG"
+  color "#e8702a"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Swept-back ear
+  sketch side_view on yz { ear = polygon([[-9 mm, 0], [9 mm, 0], [15 mm, 17 mm]], corner: [1 mm, 1 mm, 3 mm]) }
+  ear = extrude(side_view, 5 mm, both: true)
+  sketch tab_plan on ear.bottom { tab = rect(4 mm, 10 mm) }
+  tab = extrude(tab_plan, 2.4 mm)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(ear.left, at: [0, 0])
+}

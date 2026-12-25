@@ -1,0 +1,15 @@
+partdown 3
+part "Servo power regulator" {
+  // rough: outline and height of the Pololu D42V110F6, with the parts on top simplified
+  material "Electronics" (density: 1800 kg/m3)
+  mass 15 g
+  color "#1f6b46"
+  bought
+  designation "6 V step-down regulator, 10 A or more, open board 43 x 32 x 9 mm, such as Pololu D42V110F6"
+  sketch plan on xy { board = rect(31.8 mm, 43.2 mm, corner: 1 mm) }
+  board = extrude(plan, 1.6 mm)
+  sketch coil_plan on board.top { coils = repeat(rect(11 mm, 11 mm, corner: 1 mm), at: [[-7 mm, 4 mm], [7 mm, 4 mm]]) }
+  coils = extrude(coil_plan, 7.4 mm)
+  color coils "#4a4f57"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
