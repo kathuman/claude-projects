@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Four-Legged Robot — a 3D-printable walker with 12 servo joints</title>
+  <meta name="description" content="A dog-like desktop robot to 3D print: three servo joints in every leg, in an interactive 3D model with print files, CAD, shopping list and build guide. Early design: nothing has been built yet." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M12 24h18v18h52v18l-9 14 6 16M70 60l-9 14 6 16M36 60l-9 14 6 16M30 42v18%22 fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>Four-Legged <span>Robot</span></h1><span class="ver" id="ver"></span><span class="sub">12 servo joints, 3D printed</span></div>
+  <a class="back-link" href="../">← All projects</a>
+</header>
+<p class="notice"><b>Early design. Nobody has built this yet.</b> The figures come from calculation and simulation. It uses a lithium battery: have someone qualified check the design and wiring before you power it.</p>
+
+<div class="layout">
+  <main class="stage" id="stage">
+    <canvas id="view" aria-label="3D model of the robot. Drag to rotate, scroll to zoom."></canvas>
+    <div class="loading" id="loading">Loading the model…</div>
+    <div class="chip" id="partChip" hidden></div>
+    <div class="moves" role="group" aria-label="Movement">
+      <button class="btn" data-move="stand" aria-pressed="true">Stand</button>
+      <button class="btn" data-move="walk" aria-pressed="false">Walk</button>
+      <button class="btn" data-move="dance" aria-pressed="false">Dance</button>
+    </div>
+  </main>
+  <aside class="rail">
+    <h2>Joints</h2>
+    <div class="seg" id="legs" role="group" aria-label="Leg"></div>
+    <div id="sliders"></div>
+    <label class="check"><input type="checkbox" id="allLegs"> Move all four legs together</label>
+    <h2>View</h2>
+    <label class="check"><input type="checkbox" id="inside"> See inside the shell</label>
+    <button class="btn" id="resetView">Reset view</button>
+    <p class="hint">Click a part for its name. The movements are an animation of the simulated steps, with no forces or balance.</p>
+  </aside>
+</div>
+
+<section class="more">
+  <div>
+    <h2>Simulated and calculated figures</h2>
+    <table class="facts">
+      <tr><th>Weight</th><td>678 g</td></tr>
+      <tr><th>Joints</th><td>12 (side swing, hip and knee in each leg)</td></tr>
+      <tr><th>Servos</th><td>12 × MG92B at 6 V</td></tr>
+      <tr><th>Walking</th><td>0.57 m in a 10 s scene, stays upright</td></tr>
+      <tr><th>Sideways shove</th><td>Stays upright at 2 N for 0.25 s</td></tr>
+      <tr><th>Servo stall margin</th><td>2.1× walking, 1.8× dancing</td></tr>
+      <tr><th>Hard landing</th><td>Thigh 2.1, shin 2.43 (target 2)</td></tr>
+      <tr><th>Filament</th><td>About 369 g PETG and 10 g TPU</td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>Make it</h2>
+    <p>Print one hip bracket and check that your servo fits before you print the rest.</p>
+    <ul class="files">
+      <li><a href="https://github.com/kathuman/claude-projects/blob/main/four-legged-robot/BUILD.md">Build guide and shopping list</a></li>
+      <li><a href="print/plate-1-petg.3mf" download>Plate 1, PETG (3MF)</a></li>
+      <li><a href="print/plate-2-petg.3mf" download>Plate 2, PETG (3MF)</a></li>
+      <li><a href="print/plate-3-tpu.3mf" download>Plate 3, TPU (3MF)</a></li>
+      <li><a href="print/stl/front_left_bracket.stl" download>Test bracket (STL)</a></li>
+      <li><a href="cad/four-legged-robot.step" download>Whole robot (STEP)</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Not proven yet</h2>
+    <ul>
+      <li>There is no walking program yet, so a finished robot will not walk.</li>
+      <li>The circuit, the regulator's temperature and the press fits are untested.</li>
+      <li>Front and rear legs can hit each other at full reach, and so can the front legs swung fully inward.</li>
+      <li>A poor print of a thigh or shin could break on a hard landing.</li>
+    </ul>
+  </div>
+</section>
+<footer class="foot">Part of <a href="../">AI Projects</a> · <a href="https://github.com/kathuman/claude-projects/tree/main/four-legged-robot">Source</a> · Built with Claude · 3D: three.js</footer>
+<script type="module" src="app.js?v=0.1.0"></script>
+</body>
+</html>

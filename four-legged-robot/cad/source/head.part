@@ -1,0 +1,42 @@
+partdown 3
+part "Head" {
+  // Origin: middle of the open back, level with the back cover's top. The face is toward -Y.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param depth = 54 mm in 46..70 mm "Depth"
+  // Rounded skull, open at the back
+  sketch plan on xz { outline = rect(58 mm, 47 mm, center: [0, 24.5 mm], corner: 7 mm) }
+  skull = extrude(plan, depth)
+  soft_face = fillet(edges(skull.front, skull.sides), 5 mm)
+  hollow = shell(open: skull.back, wall: 2.5 mm)
+
+  // Muzzle under the eyes
+  sketch muzzle_base on xz(depth - 2 mm) { outline = rect(34 mm, 13 mm, center: [0, 10.5 mm], corner: 5 mm) }
+  sketch muzzle_tip on xz(depth + 13 mm) { outline = rect(24 mm, 10 mm, center: [0, 10 mm], corner: 4.5 mm) }
+  muzzle = loft([muzzle_base, muzzle_tip])
+  soft_nose = fillet(edges(muzzle.end, muzzle.sides), 3 mm)
+
+  // The distance sensor's two barrels look out as eyes
+  sketch eye_plan on xz(depth) { eyes = circle(d: 16.6 mm, center: [13 mm, 34.5 mm]) + circle(d: 16.6 mm, center: [-13 mm, 34.5 mm]) }
+  eyes = cut(eye_plan, depth: 6 mm)
+  // why: the eyes sit high to leave about 20 mm under the board for its plugs
+  // Standoffs behind the face for the sensor's board
+  let pad_at = [[21 mm, 42.9 mm], [-21 mm, 42.9 mm], [21 mm, 26.1 mm], [-21 mm, 26.1 mm]]
+  sketch pad_plan on xz(depth - 8 mm) { pads = repeat(circle(d: 4.4 mm), at: pad_at) - repeat(circle(d: 1.4 mm), at: pad_at) }
+  pads = extrude(pad_plan, 6 mm)
+
+  // Screws into the neck's plug
+  neck_screw = hole(skull.right, at: [0, -4 mm, 21 mm], d: 3.4 mm, depth: 4 mm)
+  neck_screw_2 = hole(skull.left, at: [0, -4 mm, 21 mm], d: 3.4 mm, depth: 4 mm)
+  // Slots for the ears
+  sketch ear_plan on skull.top { ears = rect(4.4 mm, 10.4 mm, center: [18 mm, -24 mm]) + rect(4.4 mm, 10.4 mm, center: [-18 mm, -24 mm]) }
+  ear_slots = cut(ear_plan, depth: 4 mm)
+
+  frame neck = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame sensor = place(origin: [0, 8 mm - depth, 34.5 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame left_ear = place(origin: [18 mm, -24 mm, 48 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame right_ear = place(origin: [-18 mm, -24 mm, 48 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(skull.back, at: [0, 0])
+}

@@ -1,0 +1,39 @@
+partdown 3
+part "Battery door" {
+  // Origin: middle of the bay's opening, at the underside of the trunk. The head is toward -Y.
+  material "PETG"
+  color "#f07a2a"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param drop = 9 mm in 9..12 mm "Depth below the belly"
+  // Tray that the battery lies in
+  sketch plan on xy(-drop) { outline = rect(37 mm, 91 mm, corner: 3 mm) }
+  tray = extrude(plan, drop)
+  sketch room_plan on tray.top { room = rect(32 mm, 85 mm, corner: 1 mm) }
+  room = cut(room_plan, depth: drop - 2.5 mm)
+  // Tab for the screw at the head end
+  sketch tab_plan on xy(-drop) { tab = rect(16 mm, 14 mm, center: [0, -48.5 mm], corner: 3 mm) - rect(20 mm, 10 mm, center: [0, -40 mm]) }
+  tab = extrude(tab_plan, drop)
+  sketch screw_plan on xy(1 mm) { screw = circle(d: 3.4 mm, center: [0, -51 mm]) }
+  screw = cut(screw_plan, depth: drop + 2 mm)
+  sketch head_plan on xy(-3.5 mm) { head = circle(d: 6.4 mm, center: [0, -51 mm]) }
+  screw_head = cut(head_plan, depth: drop - 3 mm)
+
+  // Solid feet under the lip and tongue
+  sketch feet_plan on xy(2.4 mm - drop) { feet = rect(33 mm, 3.2 mm, center: [0, -41.2 mm]) + rect(33 mm, 3.2 mm, center: [0, 41.2 mm]) }
+  feet = extrude(feet_plan, drop - 2.4 mm)
+  // Lip that locates the door in the opening
+  sketch lip_plan on xy(-1 mm) { lip = rect(31.4 mm, 2.4 mm, center: [0, -41 mm]) }
+  lip = extrude(lip_plan, 3 mm)
+  // Tongue that hooks over the trunk's floor at the tail end
+  sketch tongue_plan on yz { tongue = polygon([[39.6 mm, -1 mm], [42.2 mm, -1 mm], [42.2 mm, 1.7 mm], [45.2 mm, 4.7 mm], [45.2 mm, 6.8 mm], [39.6 mm, 6.8 mm]]) }
+  tongue = extrude(tongue_plan, 31.4 mm, both: true)
+  // Stop that keeps the battery off its plugs
+  sketch stop_plan on xy(2.4 mm - drop) { stop = rect(32.6 mm, 2 mm, center: [0, -19 mm]) }
+  stop = extrude(stop_plan, 4.1 mm)
+
+  frame floor = place(origin: [0, 0, 2.5 mm - drop], z: [0, 0, 1], x: [1, 0, 0])
+  frame fit = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(tray.bottom, at: [0, 0])
+}

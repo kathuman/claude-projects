@@ -1,0 +1,17 @@
+partdown 3
+part "Hip cap" {
+  material "PETG"
+  color "#e8702a"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Domed disc that hides the hip screw
+  sketch plan on xy { outline = circle(d: 24 mm) }
+  disc = extrude(plan, 3.5 mm)
+  soft_rim = fillet(edges(disc.top, disc.sides), 2.5 mm)
+  sketch dish_plan on disc.top { dish = circle(d: 9 mm) }
+  dish = cut(dish_plan, depth: 1 mm)
+  sketch peg_plan on disc.bottom { peg = circle(d: 5.3 mm) }
+  peg = extrude(peg_plan, 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(disc.top, at: [0, 0])
+}

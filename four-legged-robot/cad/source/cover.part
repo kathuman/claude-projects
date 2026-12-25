@@ -1,0 +1,45 @@
+partdown 3
+part "Back cover" {
+  // Origin: middle of the seam with the trunk
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param height = 24 mm in 22..28 mm "Height"
+  // Bevelled shell, open below
+  sketch plan on xy { outline = rect(92 mm, 112 mm, corner: 4 mm) }
+  dome = extrude(plan, height)
+  bevel = chamfer(edges(dome.top, dome.sides), 7 mm)
+  hollow = shell(open: dome.bottom, wall: 2.4 mm)
+
+  // Bosses that meet the trunk's posts
+  sketch boss_plan on xz(-29 mm) {
+    one = polygon([[34.4 mm, 0], [43.4 mm, 0], [43.4 mm, height - 6 mm], [39.4 mm, height - 2 mm], [34.4 mm, height - 2 mm]])
+    bosses = one + mirror(one, across: y)
+  }
+  rear_bosses = extrude(boss_plan, 10 mm)
+  front_bosses = mirror(rear_bosses, across: xz)
+  sketch head_plan on xy(40 mm) { heads = repeat(circle(d: 6.4 mm), at: mirrored([[39 mm, 24 mm]], across: both)) }
+  screw_heads = cut(head_plan, depth: 35 mm)
+  sketch shank_plan on xy { shanks = repeat(circle(d: 3.4 mm), at: mirrored([[39 mm, 24 mm]], across: both)) }
+  screw_shanks = cut(shank_plan)
+
+  // Neck: two screws from inside, and a way through for the sensor's wires
+  neck_screws = hole(dome.top, at: [[15 mm, -36 mm], [-15 mm, -36 mm]], d: 3.4 mm, depth: 5 mm)
+  wire_hole = hole(dome.top, at: [0, -36 mm], d: 10 mm, depth: 5 mm)
+  tail_hole = hole(dome.top, at: [0, 44 mm], d: 8.2 mm, depth: 5 mm)
+  // Cooling slots over the electronics
+  sketch vent_plan on dome.top { vents = repeat(slot(from: [-16 mm, 0], to: [16 mm, 0], width: 3 mm), at: row(from: [0, -10 mm], to: [0, 18 mm], count: 5)) }
+  vents = cut(vent_plan, depth: 5 mm)
+
+  // Standoffs for the two circuit boards. why: high enough to keep the servo plugs well above the battery bay
+  sketch standoff_plan on xy(height - 7 mm) { pads = repeat(circle(d: 5 mm), at: [[-30.5 mm, -28 mm], [-11.5 mm, -28 mm], [-30.5 mm, 28 mm], [-11.5 mm, 28 mm], [8 mm, -23.5 mm], [31 mm, -23.5 mm], [8 mm, 23.5 mm], [31 mm, 23.5 mm]]) - repeat(circle(d: 2 mm), at: [[-30.5 mm, -28 mm], [-11.5 mm, -28 mm], [-30.5 mm, 28 mm], [-11.5 mm, 28 mm], [8 mm, -23.5 mm], [31 mm, -23.5 mm], [8 mm, 23.5 mm], [31 mm, 23.5 mm]]) }
+  standoffs = extrude(standoff_plan, 5 mm)
+
+  frame seam = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame neck = place(origin: [0, -36 mm, height], z: [0, 0, 1], x: [1, 0, 0])
+  frame tail = place(origin: [0, 44 mm, height], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_board = place(origin: [-21 mm, 0, height - 7 mm], z: [0, 0, -1], x: [0, 1, 0])
+  frame brain_board = place(origin: [19.5 mm, 0, height - 7 mm], z: [0, 0, -1], x: [0, 1, 0])
+  frame print_bed = place(dome.top, at: [0, 0])
+}

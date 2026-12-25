@@ -1,0 +1,20 @@
+partdown 3
+part "Distance sensor" {
+  // Origin: middle of the board's front. Z looks forward.
+  // rough: HC-SR04P catalogue sizes
+  material "Electronics" (density: 1800 kg/m3)
+  mass 9 g
+  color "#c9ced3"
+  bought
+  designation "HC-SR04P ultrasonic distance sensor, 3.3 V version (3 to 5.5 V), not the 5 V HC-SR04"
+  sketch plan on xy { board = rect(45.4 mm, 20.4 mm) }
+  board = extrude(plan, 1.6 mm, down: true)
+  board_holes = hole(board.top, at: mirrored([[21 mm, 8.4 mm]], across: both), d: 1.8 mm)
+  sketch eye_plan on board.top { eyes = circle(d: 16 mm, center: [13 mm, 0]) + circle(d: 16 mm, center: [-13 mm, 0]) }
+  barrels = extrude(eye_plan, 12 mm)
+  sketch mesh_plan on xy(12 mm) { mesh = circle(d: 12.6 mm, center: [13 mm, 0]) + circle(d: 12.6 mm, center: [-13 mm, 0]) }
+  mesh = cut(mesh_plan, depth: 1 mm)
+  color board.bottom "#1f6f8f"
+  color mesh "#1b1d20"
+  frame face = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

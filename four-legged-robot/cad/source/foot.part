@@ -1,0 +1,17 @@
+partdown 3
+part "Foot" {
+  // Origin: middle of the ball
+  material "TPU" (density: 1210 kg/m3)
+  color "#2f3236"
+  made by print(walls: 3, infill: 25)
+  param d = 18 mm in 16..24 mm "Ball diameter"
+  param gap = 0.1 mm in -0.2..0.4 mm "Clearance on the tongue"
+  sketch half on xz { half = path([0, -d / 2], arc([0, d / 2], center: [0, 0], way: ccw)) }
+  ball = revolve(half, axis: y)
+  // Flat top, clear of the shin's shoulder
+  flat = cut(above: xy(5.2 mm))
+  // Socket for the shin's tongue
+  sketch socket_plan on xy(d) { socket = rect(7.5 mm + 2 * gap, 7 mm + 2 * gap) }
+  socket = cut(socket_plan, depth: d + 2.2 mm)
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

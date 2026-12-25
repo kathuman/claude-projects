@@ -1,0 +1,13 @@
+partdown 3
+part "Tail" {
+  // Origin: on the back cover
+  material "TPU" (density: 1210 kg/m3)
+  color "#e8702a"
+  made by print(walls: 3, infill: 25)
+  // Soft, bent rod
+  rod = tube(along: [[0, 0, -6 mm], [0, 0, 8 mm], [0, 20 mm, 30 mm]], d: 8 mm, bend: 14 mm)
+  tip = fillet(edges(rod.end), 3 mm)
+  sketch collar_plan on xy { collar = circle(d: 13 mm) }
+  collar = extrude(collar_plan, 2 mm)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

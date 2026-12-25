@@ -1,0 +1,33 @@
+partdown 3
+part "Shin" {
+  // Origin: knee axis, at the knee servo's mounting plane. X points out, the foot is toward -Z.
+  material "PETG"
+  color "#efe9dd"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  param length = 65 mm in 60..85 mm "Knee to foot"
+  param thick = 7.5 mm in 7..10 mm "Thickness"
+
+  // Blade with a slight dog-like bend
+  sketch plan on yz(-12.2 mm - thick) {
+    upper = slot(from: [0, 0], to: [3.5 mm, -length * 0.45], width: 24 mm, end_width: 14 mm)
+    lower = slot(from: [3.5 mm, -length * 0.45], to: [0, -length + 11 mm], width: 14 mm, end_width: 11 mm)
+    outline = round(upper + lower, 5 mm)
+  }
+  blade = extrude(plan, thick)
+  soft_rim = fillet(edges(blade.left, blade.sides), 2 mm)
+  // Flat tongue that the rubber foot is pushed onto
+  sketch tongue_plan on yz(-12.2 mm - thick) { tongue = rect(7 mm, 16 mm, center: [0, -length + 6 mm]) }
+  tongue = extrude(tongue_plan, thick)
+
+  // Pocket for the knee servo's horn
+  sketch horn_plan on yz(-12.2 mm) { pocket = slot(from: [0, 0], to: [0, -14 mm], width: 7.4 mm, end_width: 4.4 mm) }
+  horn_pocket = cut(horn_plan, depth: 3.6 mm)
+  horn_screws = hole(horn_pocket.floor, at: [[0, 0, -7 mm], [0, 0, -11 mm]], d: 1.6 mm, depth: 3 mm)
+  screw_access = hole(horn_pocket.floor, at: [0, 0, 0], d: 5.5 mm)
+
+  frame knee = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, -1])
+  frame foot = place(origin: [-12.2 mm - thick / 2, 0, -length], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(blade.right, at: [0, 0])
+}

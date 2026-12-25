@@ -1,0 +1,20 @@
+partdown 3
+part "Knee cap" {
+  // Origin: knee axis, on the thigh's outer face. Z points out, X is toward the back of the leg.
+  material "PETG"
+  color "#e8702a"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Cup over the end of the knee servo. Y points along the thigh, up to the hip.
+  sketch plan on xy { outline = slot(from: [0, 17 mm], to: [0, -3 mm], width: 24 mm) }
+  cup = extrude(plan, 10.6 mm)
+  soft_rim = fillet(edges(cup.top, cup.sides), 4 mm)
+  sketch room_plan on xy { room = rect(12.8 mm, 23.4 mm, center: [0, 5.5 mm]) }
+  servo_room = cut(room_plan, from: -8.8 mm, depth: 8.8 mm)
+  screws = hole(cup.bottom, at: [[0, -19.35 mm], [0, 8.35 mm]], d: 1.6 mm, depth: 7 mm)
+  // Way out for the servo cable, beside the upper screw
+  sketch wire_plan on xy { wire = rect(3.5 mm, 20 mm, center: [4.5 mm, 23 mm]) }
+  wire_slot = cut(wire_plan, from: -2.5 mm, depth: 2.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(cup.bottom, at: [0, 0])
+}

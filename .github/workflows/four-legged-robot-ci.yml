@@ -1,0 +1,28 @@
+name: Four-Legged Robot tests
+
+# The leg kinematics against poses computed by the CAD tool, both movements against the joint limits, and the 3D model,
+# print files, build guide and cache-busting versions against each other.
+on:
+  push:
+    paths:
+      - 'four-legged-robot/**'
+      - '.github/workflows/four-legged-robot-ci.yml'
+  pull_request:
+    paths:
+      - 'four-legged-robot/**'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node four-legged-robot/tests/kinematics.test.js
+      - run: node four-legged-robot/tests/files.test.js
+      - name: Syntax-check the page scripts
+        run: for f in four-legged-robot/src/*.js four-legged-robot/app.js; do node --check "$f"; done
+        shell: bash

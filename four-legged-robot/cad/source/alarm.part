@@ -1,0 +1,12 @@
+partdown 3
+part "Low-battery alarm" {
+  // rough: common 1S-8S plug-in buzzer
+  material "Electronics" (density: 1800 kg/m3)
+  mass 9 g
+  color "#2c5f8a"
+  bought
+  designation "1S to 8S LiPo low-voltage alarm, plugs into the balance lead"
+  sketch plan on xy { box = rect(25 mm, 38 mm, corner: 1 mm) }
+  box = extrude(plan, 10.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

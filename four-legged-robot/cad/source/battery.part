@@ -1,0 +1,12 @@
+partdown 3
+part "Battery" {
+  material "Battery" (density: 1900 kg/m3)
+  mass 48 g
+  color "#3f7d5a"
+  bought
+  designation "2S 7.4 V LiPo battery, 800 mAh, 25C or more, 56 x 30 x 16 mm"
+  // rough: pack sizes vary by brand
+  sketch plan on xy { pack = rect(30 mm, 56 mm, corner: 3 mm) }
+  pack = extrude(plan, 16 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
