@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.2.0">
+  <link rel="stylesheet" href="style.css?v=0.3.0">
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
@@ -18,6 +18,7 @@
   <a class="back-link" href="../">← All projects</a>
 </header>
 <p class="notice"><b>Early design. Nobody has built this yet.</b> The figures come from calculation and simulation. It uses a lithium battery: have someone qualified check the design and wiring before you power it.</p>
+<nav class="jump" aria-label="On this page"><a href="#torque">Torque check</a><a href="#landing">Landing tests</a><a href="#drawings">Drawings</a><a href="#make">Make it</a></nav>
 
 <div class="layout">
   <main class="stage" id="stage">
@@ -42,7 +43,88 @@
   </aside>
 </div>
 
-<section class="more">
+<section class="block" id="torque">
+  <h2>Can the servos lift it?</h2>
+  <p>A hand calculation of steady lifting, with each foot under its hip. Walking adds jolts on top, so aim for 2× or more.</p>
+  <div class="torque">
+    <div>
+      <div class="ctl"><div class="row"><label for="t-bend">Knee bend</label><output id="t-bend-out"></output></div><input type="range" id="t-bend" min="20" max="105" value="73"></div>
+      <div class="ctl"><div class="row"><label for="t-feet">Feet carrying the robot</label><output id="t-feet-out"></output></div><input type="range" id="t-feet" min="2" max="4" value="2"></div>
+      <div class="ctl"><div class="row"><label for="t-load">Extra load</label><output id="t-load-out"></output></div><input type="range" id="t-load" min="0" max="500" step="10" value="0"></div>
+      <button class="btn" id="t-pose" type="button">Show this pose on the robot</button>
+    </div>
+    <div>
+      <p class="big"><span id="t-margin"></span> the torque it needs</p>
+      <p class="verdict" id="t-verdict"></p>
+      <div class="meter" id="t-knee"><div class="row"><span>Each knee servo</span><output></output></div><div class="track"><div class="fill"></div></div><span class="state"></span></div>
+      <div class="meter" id="t-side"><div class="row"><span>Each side-swing servo</span><output></output></div><div class="track"><div class="fill"></div></div><span class="state"></span></div>
+      <p class="hint">Full bar = stall, about 0.32 N·m for an MG92B at 6 V. The robot weighs 678 g. In this pose it could carry <b id="t-spare"></b> with the knees still at 2×.</p>
+    </div>
+    <figure>
+      <figcaption>Torque each knee needs (N·m)</figcaption>
+      <div id="t-plot"></div>
+      <p class="tip" id="t-tip"></p>
+      <details><summary>Values as a table</summary><table class="facts"><thead><tr><th>Bend</th><th>Knee, N·m</th><th>Side, N·m</th><th>Margin</th></tr></thead><tbody id="t-rows"></tbody></table></details>
+    </figure>
+  </div>
+  <h3>Highest torque while moving, in the simulation</h3>
+  <div class="scroll"><table class="facts peaks">
+    <thead><tr><th>Movement</th><th>Side swing</th><th>Hip</th><th>Knee</th><th>Margin to stall</th></tr></thead>
+    <tbody>
+      <tr><td>Walking forward</td><td>0.074</td><td>0.095</td><td>0.15</td><td>2.1×</td></tr>
+      <tr><td>Walking back</td><td>0.041</td><td>0.079</td><td>0.12</td><td>2.6×</td></tr>
+      <tr><td>Turning left or right</td><td>0.13</td><td>0.15</td><td>0.19</td><td><b>1.7×</b>, under the 2× aim</td></tr>
+      <tr><td>Dancing</td><td>0.17</td><td>0.096</td><td>0.11</td><td><b>1.8×</b>, under the 2× aim</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">N·m, the worst leg of the four. These come from replaying the walking program's own joint commands in the physics simulation.</p>
+</section>
+
+<section class="block" id="landing">
+  <h2>Do the legs survive a hard landing?</h2>
+  <p>A computer stress estimate, not a physical test. It clamps each part at its servo horn and pushes with 22 N, over three times the robot's weight, on one foot. A 5.5 N sideways slip acts at the same time. The thigh takes both through the screws of its knee servo.</p>
+  <div class="tests">
+    <article>
+      <h3>Shin</h3>
+      <img src="images/shin-landing.webp" width="760" height="520" loading="lazy" alt="Stress on the shin, seen from the knee side and at an angle. The highest stress, 37 MPa, is at the bottom of the horn pocket.">
+      <table class="facts">
+        <tr><th>Safety factor</th><td><b id="shin-factor">2.43</b> ✓ target 2</td></tr>
+        <tr><th>With a poor print</th><td>⚠ Breaks at 0.89 of this load</td></tr>
+        <tr><th>Fails first</th><td>Layers pull apart at the horn pocket</td></tr>
+        <tr><th>Bends by</th><td>Up to 1.3 mm</td></tr>
+        <tr><th>Print</th><td>PETG, 4 walls, 40% infill, flat on the bed</td></tr>
+      </table>
+    </article>
+    <article>
+      <h3>Thigh</h3>
+      <img src="images/thigh-landing.webp" width="760" height="520" loading="lazy" alt="Stress on the thigh, seen from the inside and at an angle. The highest stress, 44 MPa, is at the bottom of the horn pocket.">
+      <table class="facts">
+        <tr><th>Safety factor</th><td><b id="thigh-factor">2.1</b> ✓ target 2</td></tr>
+        <tr><th>With a poor print</th><td>⚠ Breaks at 0.75 of this load</td></tr>
+        <tr><th>Fails first</th><td>Layers pull apart at the horn pocket</td></tr>
+        <tr><th>Bends by</th><td>Up to 0.5 mm</td></tr>
+        <tr><th>Print</th><td>PETG, 4 walls, <b>100% infill</b>, flat on the bed</td></tr>
+      </table>
+    </article>
+  </div>
+  <p class="hint">Left out: heat, repeated or sudden loads, the screws, and any give in the servo horn. So print dry filament, check that the layers bond well, and don't drop the robot. The test setups and results are in <a href="https://github.com/kathuman/claude-projects/tree/main/four-legged-robot/cad/tests">cad/tests</a>.</p>
+</section>
+
+<section class="block" id="drawings">
+  <h2>Engineering drawings</h2>
+  <p>Seven A3 sheets, measured from the CAD model. Click one to enlarge it, or <a href="drawings/four-legged-robot-drawings.pdf" download>download them all as a PDF</a>. The scales are true only when printed on A3 at 100%.</p>
+  <div class="sheets">
+    <a class="sheet" href="drawings/1-general-arrangement.svg"><img src="drawings/1-general-arrangement.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 1: general arrangement"><b>1. General arrangement</b><span>Three views with overall sizes, 1:2</span></a>
+    <a class="sheet" href="drawings/2-exploded-view-and-parts-list.svg"><img src="drawings/2-exploded-view-and-parts-list.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 2: exploded view and parts list"><b>2. Exploded view and parts list</b><span>Every part numbered, with where it comes from</span></a>
+    <a class="sheet" href="drawings/3-leg-assembly.svg"><img src="drawings/3-leg-assembly.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 3: leg assembly"><b>3. Leg assembly</b><span>Twelve parts of a leg, and each joint's travel</span></a>
+    <a class="sheet" href="drawings/4-leg-parts.svg"><img src="drawings/4-leg-parts.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 4: leg parts"><b>4. Leg parts</b><span>Sizes, holes and pockets, 1:1</span></a>
+    <a class="sheet" href="drawings/5-body-parts.svg"><img src="drawings/5-body-parts.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 5: body parts"><b>5. Body parts</b><span>Overall sizes and print settings, 1:2</span></a>
+    <a class="sheet" href="drawings/6-wiring-diagram.svg"><img src="drawings/6-wiring-diagram.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 6: wiring diagram"><b>6. Wiring diagram</b><span>Power, fuses, servos, boards and sensor</span></a>
+    <a class="sheet" href="drawings/7-build-sequence.svg"><img src="drawings/7-build-sequence.svg" width="420" height="297" loading="lazy" alt="Drawing sheet 7: build sequence"><b>7. Build sequence</b><span>Eight stages, matched to the 31 steps</span></a>
+  </div>
+</section>
+
+<section class="more" id="make">
   <div>
     <h2>Simulated and calculated figures</h2>
     <table class="facts">
@@ -52,7 +134,7 @@
       <tr><th>Walking</th><td>About 17 cm/s, stays upright</td></tr>
       <tr><th>Turning on the spot</th><td>About 90° in 5 s</td></tr>
       <tr><th>Sideways shove, 0.25 s</th><td>Standing: takes 2 N. Walking: takes 1 N, falls at 2 N</td></tr>
-      <tr><th>Servo stall margin</th><td>2.1× walking, 1.8× dancing</td></tr>
+      <tr><th>Servo stall margin</th><td>2.1× walking, 1.7× turning, 1.8× dancing</td></tr>
       <tr><th>Hard landing</th><td>Thigh 2.1, shin 2.43 (target 2)</td></tr>
       <tr><th>Filament</th><td>About 369 g PETG and 10 g TPU</td></tr>
     </table>
@@ -67,6 +149,7 @@
       <li><a href="print/plate-2-petg.3mf" download>Plate 2, PETG (3MF)</a></li>
       <li><a href="print/plate-3-tpu.3mf" download>Plate 3, TPU (3MF)</a></li>
       <li><a href="print/stl/front_left_bracket.stl" download>Test bracket (STL)</a></li>
+      <li><a href="drawings/four-legged-robot-drawings.pdf" download>Engineering drawings (PDF)</a></li>
       <li><a href="cad/four-legged-robot.step" download>Whole robot (STEP)</a></li>
     </ul>
   </div>
@@ -81,6 +164,6 @@
   </div>
 </section>
 <footer class="foot">Part of <a href="../">AI Projects</a> · <a href="https://github.com/kathuman/claude-projects/tree/main/four-legged-robot">Source</a> · Built with Claude · 3D: three.js</footer>
-<script type="module" src="app.js?v=0.2.0"></script>
+<script type="module" src="app.js?v=0.3.0"></script>
 </body>
 </html>

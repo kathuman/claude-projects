@@ -4,7 +4,7 @@
     "discipline": "mechanical",
     "status": "early",
     "thumb": "assets/thumbs/four-legged-robot.webp",
-    "description": "A dog-like desktop robot to 3D print, with three servo joints in each leg. Move all 12 joints in an interactive 3D model, play its walk and dance, look inside the shell, and download print plates, STL and STEP files, a shopping list and a 31-step build guide. The leg kinematics on the page are tested against poses computed by the CAD tool. The design has been simulated walking, turning, dancing and being shoved, and it comes with an ESP32 walking program that you drive from a phone. That program has only run in simulation: nobody has built the robot yet.",
+    "description": "A dog-like desktop robot to 3D print, with three servo joints in each leg. Move all 12 joints in an interactive 3D model, play its walk and dance, look inside the shell, check the servo torque for any pose and load, see the landing stress on the shin and thigh, and download print plates, STL and STEP files, seven engineering drawings and a 31-step build guide. The leg kinematics on the page are tested against poses computed by the CAD tool. The design has been simulated walking, turning, dancing and being shoved, and it comes with an ESP32 walking program that you drive from a phone. That program has only run in simulation: nobody has built the robot yet.",
     "date": "2026-12-25",
     "tags": ["javascript", "web", "3d", "three.js", "robotics", "3d-printing", "cad", "simulation"],
     "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/four-legged-robot",

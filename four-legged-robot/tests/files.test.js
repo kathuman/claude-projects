@@ -34,11 +34,24 @@ for (const f of fs.readdirSync(url("cad/source")).filter((f) => f.endsWith(".par
   check(`build guide lists ${name} at ${p[2]}% infill`, !!row && row.includes(p[2] + "%"), row);
 }
 
+// ---------- drawings ----------
+const sheets = fs.readdirSync(url("drawings")).filter((f) => f.endsWith(".svg")).sort(), release = text("app.js").match(/const VERSION = "([\d.]+)"/)[1];
+check("seven drawing sheets", sheets.length === 7, sheets);
+for (const [i, f] of sheets.entries()) {
+  const s = text("drawings/" + f);
+  check(`${f} is numbered and marked for this version`, s.includes(`Sheet ${i + 1} of 7`) && s.includes(`Design ${release}<`));
+  check(`${f} says it is untested`, s.includes("NOT BUILT OR TESTED"));
+  check(`the page shows ${f}`, text("index.html").includes(`src="drawings/${f}"`));
+  check(`${f} has no broken numbers`, !/NaN|Infinity/.test(s));
+}
+const leg = text("drawings/" + sheets[2]);
+for (const kind of ["swing", "hip", "knee"]) { const j = robot.joints.find((x) => x.name === "front_left." + kind); for (const v of [j.rest, j.min, j.max]) check(`the leg sheet gives ${kind} ${v}`, leg.includes(`>${v}°<`)); }
+
 // ---------- links and versions ----------
 for (const page of ["index.html", "BUILD.md", "README.md"])
   for (const [, link] of text(page).matchAll(/(?:href="|src="|\]\()(?!https?:|data:|#|\.\.\/)([^")?#]+)/g)) check(`${page} link ${link} exists`, fs.existsSync(url(link)));
 const version = text("app.js").match(/const VERSION = "([\d.]+)"/)[1];
-for (const f of ["index.html", "app.js", "src/gait.js"]) for (const [, v] of text(f).matchAll(/\?v=([\d.]+)/g)) check(`${f} asks for version ${version}`, v === version, v);
+for (const f of ["index.html", "app.js", "src/gait.js", "src/torque_view.js"]) for (const [, v] of text(f).matchAll(/\?v=([\d.]+)/g)) check(`${f} asks for version ${version}`, v === version, v);
 
 console.log(`files: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

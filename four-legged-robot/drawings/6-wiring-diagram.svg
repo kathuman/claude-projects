@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm"><title>Four-legged robot, sheet 6: Wiring diagram</title><style>svg{background:#fff}path,rect,circle{fill:none;stroke:#111;stroke-linecap:round;stroke-linejoin:round}.v{stroke-width:.22}.vk{stroke-width:.1;stroke:#667}.n{stroke-width:.34;stroke:#c2410c}.nk{stroke-width:.13;stroke:#c2410c}.t{stroke-width:.13;stroke:#334}.f{stroke-width:.5}.a{fill:#334;stroke:none}.w{fill:#fff;stroke-width:.25}.c{stroke-width:.13;stroke:#334;stroke-dasharray:6 1 1 1}.g{fill:#eef2f6;stroke-width:.3}.red{stroke:#b91c1c;stroke-width:.6}.blk{stroke:#111;stroke-width:.6}.sig{stroke:#1d4ed8;stroke-width:.35}.v33{stroke:#c2410c;stroke-width:.35}text{font-family:Arial,Helvetica,sans-serif;fill:#111}.b{font-weight:700}</style><rect class="f" x="10.00" y="10.00" width="400.00" height="277.00"/>
+<rect class="f" x="260.00" y="260.00" width="150.00" height="27.00"/>
+<path class="t" d="M260.00 271.00L410.00 271.00"/>
+<path class="t" d="M260.00 279.00L410.00 279.00"/>
+<path class="t" d="M310.00 271.00L310.00 287.00"/>
+<path class="t" d="M360.00 271.00L360.00 287.00"/>
+<text class="b" x="263.00" y="264.60" font-size="3.2" text-anchor="start">FOUR-LEGGED ROBOT</text>
+<text class="" x="263.00" y="269.00" font-size="3.4" text-anchor="start">Wiring diagram</text>
+<text class="" x="263.00" y="276.50" font-size="3" text-anchor="start">Sheet 6 of 7</text>
+<text class="" x="313.00" y="276.50" font-size="3" text-anchor="start">Scale none</text>
+<text class="" x="363.00" y="276.50" font-size="3" text-anchor="start">Design 0.3.0</text>
+<text class="" x="263.00" y="284.50" font-size="3" text-anchor="start"></text>
+<text class="" x="313.00" y="284.50" font-size="3" text-anchor="start">Schematic</text>
+<text class="b" x="363.00" y="284.50" font-size="3" text-anchor="start">NOT BUILT OR TESTED</text>
+<text class="" x="14.00" y="278.80" font-size="3" text-anchor="start">Nothing has checked this circuit: have someone qualified do so before you connect a battery. Cover every joint with heat-shrink. Never connect USB while the battery is on.</text>
+<text class="" x="14.00" y="283.00" font-size="3" text-anchor="start">Main power wires: 16 AWG. The rest: 22 AWG or thicker. Lines that cross are joined only where there&#x27;s a dot.</text>
+<rect class="g" x="18.00" y="60.00" width="34.00" height="40.00"/>
+<text class="b" x="35.00" y="79.20" font-size="3.3" text-anchor="middle">BATTERY</text>
+<text class="" x="35.00" y="83.60" font-size="2.8" text-anchor="middle">2S LiPo, 800 mAh</text>
+<rect class="g" x="78.00" y="38.00" width="26.00" height="12.00"/>
+<text class="b" x="91.00" y="43.20" font-size="3.3" text-anchor="middle">MAIN FUSE</text>
+<text class="" x="91.00" y="47.60" font-size="2.8" text-anchor="middle">10 A</text>
+<rect class="g" x="130.00" y="38.00" width="26.00" height="12.00"/>
+<text class="b" x="143.00" y="43.20" font-size="3.3" text-anchor="middle">SWITCH</text>
+<text class="" x="143.00" y="47.60" font-size="2.8" text-anchor="middle">10 A rocker</text>
+<rect class="g" x="190.00" y="38.00" width="34.00" height="62.00"/>
+<text class="b" x="207.00" y="68.20" font-size="3.3" text-anchor="middle">REGULATOR</text>
+<text class="" x="207.00" y="72.60" font-size="2.8" text-anchor="middle">6 V, 10 A or more</text>
+<rect class="g" x="98.00" y="82.00" width="40.00" height="24.00"/>
+<text class="b" x="118.00" y="93.20" font-size="3.3" text-anchor="middle">CUTOFF BOARD</text>
+<text class="" x="118.00" y="97.60" font-size="2.8" text-anchor="middle">2S, 10 A</text>
+<rect class="g" x="98.00" y="128.00" width="40.00" height="16.00"/>
+<text class="b" x="118.00" y="137.00" font-size="3.3" text-anchor="middle">LOW-VOLTAGE ALARM</text>
+<path class="red" d="M35.00 60.00L35.00 44.00L78.00 44.00"/>
+<path class="red" d="M104.00 44.00L130.00 44.00"/>
+<path class="red" d="M156.00 44.00L190.00 44.00"/>
+<text class="" x="188.00" y="42.50" font-size="2.7" text-anchor="end">IN+</text>
+<circle class="a" cx="117.00" cy="44.00" r="0.90"/>
+<path class="red" d="M117.00 44.00L117.00 82.00"/>
+<text class="" x="118.50" y="80.50" font-size="2.7" text-anchor="start">B+</text>
+<path class="blk" d="M35.00 100.00L35.00 114.00L88.00 114.00L88.00 98.00L98.00 98.00"/>
+<text class="" x="96.50" y="96.50" font-size="2.7" text-anchor="end">B-</text>
+<path class="blk" d="M138.00 94.00L190.00 94.00"/>
+<text class="" x="139.50" y="92.50" font-size="2.7" text-anchor="start">P-</text>
+<text class="" x="188.00" y="92.50" font-size="2.7" text-anchor="end">IN-</text>
+<path class="sig" d="M52.00 80.00L72.00 80.00L72.00 88.00L98.00 88.00"/>
+<text class="" x="96.50" y="86.50" font-size="2.7" text-anchor="end">middle</text>
+<text class="" x="53.00" y="78.50" font-size="2.7" text-anchor="start">balance lead, middle wire</text>
+<circle class="a" cx="72.00" cy="88.00" r="0.90"/>
+<path class="sig" d="M72.00 88.00L72.00 136.00L98.00 136.00"/>
+<text class="" x="96.50" y="134.50" font-size="2.7" text-anchor="end">2</text>
+<circle class="a" cx="150.00" cy="94.00" r="0.90"/>
+<path class="blk" d="M150.00 94.00L150.00 133.00L138.00 133.00"/>
+<text class="" x="139.50" y="131.50" font-size="2.7" text-anchor="start">1</text>
+<circle class="a" cx="123.00" cy="44.00" r="0.90"/>
+<path class="red" d="M123.00 44.00L123.00 66.00L163.00 66.00L163.00 140.00L138.00 140.00"/>
+<text class="" x="139.50" y="138.50" font-size="2.7" text-anchor="start">3</text>
+<path class="red" d="M224.00 44.00L246.00 44.00"/>
+<text class="" x="225.50" y="42.50" font-size="2.7" text-anchor="start">OUT+</text>
+<path class="red" d="M246.00 32.00L246.00 176.00"/>
+<circle class="a" cx="246.00" cy="44.00" r="0.90"/>
+<rect class="g" x="258.00" y="26.00" width="24.00" height="12.00"/>
+<text class="b" x="270.00" y="31.20" font-size="3.3" text-anchor="middle">LEG FUSE</text>
+<text class="" x="270.00" y="35.60" font-size="2.8" text-anchor="middle">3 A</text>
+<path class="red" d="M246.00 32.00L258.00 32.00"/>
+<path class="red" d="M282.00 32.00L304.00 32.00"/>
+<rect class="g" x="304.00" y="26.00" width="60.00" height="19.00"/>
+<text class="b" x="334.00" y="34.70" font-size="3.3" text-anchor="middle">FRONT LEFT</text>
+<text class="" x="334.00" y="39.10" font-size="2.8" text-anchor="middle">3 servos: swing, hip, knee</text>
+<text class="" x="303.00" y="30.50" font-size="2.7" text-anchor="end">3 red</text>
+<path class="sig" d="M364.00 40.00L388.00 40.00"/>
+<path class="blk" d="M364.00 33.00L382.00 33.00"/>
+<text class="" x="365.50" y="38.80" font-size="2.7" text-anchor="start">signal 0-2</text>
+<text class="" x="365.50" y="31.80" font-size="2.7" text-anchor="start">ground</text>
+<rect class="g" x="258.00" y="53.00" width="24.00" height="12.00"/>
+<text class="b" x="270.00" y="58.20" font-size="3.3" text-anchor="middle">LEG FUSE</text>
+<text class="" x="270.00" y="62.60" font-size="2.8" text-anchor="middle">3 A</text>
+<path class="red" d="M246.00 59.00L258.00 59.00"/>
+<circle class="a" cx="246.00" cy="59.00" r="0.90"/>
+<path class="red" d="M282.00 59.00L304.00 59.00"/>
+<rect class="g" x="304.00" y="53.00" width="60.00" height="19.00"/>
+<text class="b" x="334.00" y="61.70" font-size="3.3" text-anchor="middle">FRONT RIGHT</text>
+<text class="" x="334.00" y="66.10" font-size="2.8" text-anchor="middle">3 servos: swing, hip, knee</text>
+<text class="" x="303.00" y="57.50" font-size="2.7" text-anchor="end">3 red</text>
+<path class="sig" d="M364.00 67.00L388.00 67.00"/>
+<path class="blk" d="M364.00 60.00L382.00 60.00"/>
+<text class="" x="365.50" y="65.80" font-size="2.7" text-anchor="start">signal 3-5</text>
+<text class="" x="365.50" y="58.80" font-size="2.7" text-anchor="start">ground</text>
+<circle class="a" cx="382.00" cy="60.00" r="0.90"/>
+<circle class="a" cx="388.00" cy="67.00" r="0.90"/>
+<rect class="g" x="258.00" y="80.00" width="24.00" height="12.00"/>
+<text class="b" x="270.00" y="85.20" font-size="3.3" text-anchor="middle">LEG FUSE</text>
+<text class="" x="270.00" y="89.60" font-size="2.8" text-anchor="middle">3 A</text>
+<path class="red" d="M246.00 86.00L258.00 86.00"/>
+<circle class="a" cx="246.00" cy="86.00" r="0.90"/>
+<path class="red" d="M282.00 86.00L304.00 86.00"/>
+<rect class="g" x="304.00" y="80.00" width="60.00" height="19.00"/>
+<text class="b" x="334.00" y="88.70" font-size="3.3" text-anchor="middle">REAR LEFT</text>
+<text class="" x="334.00" y="93.10" font-size="2.8" text-anchor="middle">3 servos: swing, hip, knee</text>
+<text class="" x="303.00" y="84.50" font-size="2.7" text-anchor="end">3 red</text>
+<path class="sig" d="M364.00 94.00L388.00 94.00"/>
+<path class="blk" d="M364.00 87.00L382.00 87.00"/>
+<text class="" x="365.50" y="92.80" font-size="2.7" text-anchor="start">signal 6-8</text>
+<text class="" x="365.50" y="85.80" font-size="2.7" text-anchor="start">ground</text>
+<circle class="a" cx="382.00" cy="87.00" r="0.90"/>
+<circle class="a" cx="388.00" cy="94.00" r="0.90"/>
+<rect class="g" x="258.00" y="107.00" width="24.00" height="12.00"/>
+<text class="b" x="270.00" y="112.20" font-size="3.3" text-anchor="middle">LEG FUSE</text>
+<text class="" x="270.00" y="116.60" font-size="2.8" text-anchor="middle">3 A</text>
+<path class="red" d="M246.00 113.00L258.00 113.00"/>
+<circle class="a" cx="246.00" cy="113.00" r="0.90"/>
+<path class="red" d="M282.00 113.00L304.00 113.00"/>
+<rect class="g" x="304.00" y="107.00" width="60.00" height="19.00"/>
+<text class="b" x="334.00" y="115.70" font-size="3.3" text-anchor="middle">REAR RIGHT</text>
+<text class="" x="334.00" y="120.10" font-size="2.8" text-anchor="middle">3 servos: swing, hip, knee</text>
+<text class="" x="303.00" y="111.50" font-size="2.7" text-anchor="end">3 red</text>
+<path class="sig" d="M364.00 121.00L388.00 121.00"/>
+<path class="blk" d="M364.00 114.00L382.00 114.00"/>
+<text class="" x="365.50" y="119.80" font-size="2.7" text-anchor="start">signal 9-11</text>
+<text class="" x="365.50" y="112.80" font-size="2.7" text-anchor="start">ground</text>
+<circle class="a" cx="382.00" cy="114.00" r="0.90"/>
+<circle class="a" cx="388.00" cy="121.00" r="0.90"/>
+<path class="blk" d="M382.00 33.00L382.00 160.00"/>
+<path class="sig" d="M388.00 40.00L388.00 166.00"/>
+<rect class="g" x="304.00" y="152.00" width="60.00" height="40.00"/>
+<text class="b" x="334.00" y="171.20" font-size="3.3" text-anchor="middle">SERVO BOARD</text>
+<text class="" x="334.00" y="175.60" font-size="2.8" text-anchor="middle">PCA9685</text>
+<path class="blk" d="M382.00 160.00L364.00 160.00"/>
+<path class="sig" d="M388.00 166.00L364.00 166.00"/>
+<text class="" x="362.50" y="161.00" font-size="2.7" text-anchor="end">GND row</text>
+<text class="" x="362.50" y="167.00" font-size="2.7" text-anchor="end">signals 0-11</text>
+<text class="" x="334.00" y="156.00" font-size="2.7" text-anchor="middle">V+ terminal and red pins: leave empty</text>
+<path class="blk" d="M224.00 94.00L234.00 94.00L234.00 186.00L304.00 186.00"/>
+<text class="" x="225.50" y="92.50" font-size="2.7" text-anchor="start">OUT-</text>
+<text class="" x="305.50" y="187.00" font-size="2.7" text-anchor="start">GND terminal</text>
+<rect class="g" x="130.00" y="176.00" width="70.00" height="62.00"/>
+<text class="b" x="165.00" y="206.20" font-size="3.3" text-anchor="middle">CONTROLLER</text>
+<text class="" x="165.00" y="210.60" font-size="2.8" text-anchor="middle">ESP32 DevKit</text>
+<path class="red" d="M246.00 176.00L246.00 206.00"/>
+<path class="red" d="M246.00 206.00L226.00 206.00"/>
+<path class="red" d="M226.00 203.00L226.00 209.00L220.00 206.00L226.00 203.00"/>
+<path class="red" d="M220.00 203.00L220.00 209.00"/>
+<path class="red" d="M220.00 206.00L200.00 206.00"/>
+<text class="" x="201.50" y="204.50" font-size="2.7" text-anchor="start">5V</text>
+<text class="" x="223.00" y="214.00" font-size="2.7" text-anchor="middle">1N5819, stripe to controller</text>
+<path class="v33" d="M200.00 220.00L312.00 220.00L312.00 192.00"/>
+<text class="" x="201.50" y="218.80" font-size="2.7" text-anchor="start">3V3</text>
+<text class="" x="312.00" y="190.50" font-size="2.7" text-anchor="middle">VCC</text>
+<path class="blk" d="M200.00 225.00L322.00 225.00L322.00 192.00"/>
+<text class="" x="201.50" y="223.80" font-size="2.7" text-anchor="start">GND</text>
+<text class="" x="322.00" y="190.50" font-size="2.7" text-anchor="middle">GND</text>
+<path class="sig" d="M200.00 230.00L332.00 230.00L332.00 192.00"/>
+<text class="" x="201.50" y="228.80" font-size="2.7" text-anchor="start">21</text>
+<text class="" x="332.00" y="190.50" font-size="2.7" text-anchor="middle">SDA</text>
+<path class="sig" d="M200.00 235.00L342.00 235.00L342.00 192.00"/>
+<text class="" x="201.50" y="233.80" font-size="2.7" text-anchor="start">22</text>
+<text class="" x="342.00" y="190.50" font-size="2.7" text-anchor="middle">SCL</text>
+<rect class="g" x="28.00" y="176.00" width="56.00" height="62.00"/>
+<text class="b" x="56.00" y="206.20" font-size="3.3" text-anchor="middle">DISTANCE SENSOR</text>
+<text class="" x="56.00" y="210.60" font-size="2.8" text-anchor="middle">HC-SR04P, 3.3 V version</text>
+<path class="v33" d="M84.00 186.00L130.00 186.00"/>
+<text class="" x="85.50" y="184.50" font-size="2.7" text-anchor="start">Vcc</text>
+<text class="" x="128.50" y="184.50" font-size="2.7" text-anchor="end">3V3</text>
+<path class="sig" d="M84.00 198.00L130.00 198.00"/>
+<text class="" x="85.50" y="196.50" font-size="2.7" text-anchor="start">Trig</text>
+<text class="" x="128.50" y="196.50" font-size="2.7" text-anchor="end">5</text>
+<path class="sig" d="M84.00 210.00L130.00 210.00"/>
+<text class="" x="85.50" y="208.50" font-size="2.7" text-anchor="start">Echo</text>
+<text class="" x="128.50" y="208.50" font-size="2.7" text-anchor="end">18</text>
+<path class="blk" d="M84.00 222.00L130.00 222.00"/>
+<text class="" x="85.50" y="220.50" font-size="2.7" text-anchor="start">Gnd</text>
+<text class="" x="128.50" y="220.50" font-size="2.7" text-anchor="end">GND</text>
+<path class="red" d="M20.00 256.00L28.00 256.00"/>
+<text class="" x="30.00" y="257.00" font-size="3" text-anchor="start">Battery or 6 V</text>
+<path class="blk" d="M70.00 256.00L78.00 256.00"/>
+<text class="" x="80.00" y="257.00" font-size="3" text-anchor="start">Ground or battery minus</text>
+<path class="v33" d="M120.00 256.00L128.00 256.00"/>
+<text class="" x="130.00" y="257.00" font-size="3" text-anchor="start">3.3 V</text>
+<path class="sig" d="M170.00 256.00L178.00 256.00"/>
+<text class="" x="180.00" y="257.00" font-size="3" text-anchor="start">Signal or balance wire</text>
+<text class="" x="18.00" y="24.00" font-size="3" text-anchor="start">Each servo lead&#x27;s red wire is cut at the servo-board end and goes to its leg&#x27;s fuse instead.</text>
+<text class="" x="18.00" y="29.00" font-size="3" text-anchor="start">The 12 signal wires are drawn as one line. The switch doesn&#x27;t turn the alarm off, so take the battery out to store it.</text></svg>
