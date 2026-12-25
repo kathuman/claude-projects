@@ -1,0 +1,23 @@
+partdown 3
+part "Bar, black face" {
+  material "PLA"
+  color "#1d1d1f"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "bar")
+  or made by print(process: "SLS"), material "PA12"
+  param h = 4.5 mm in 4.4..4.6 mm "Half the bar's width"
+  param tip = 13.05 mm in 12.8..13.2 mm "Middle to the point the ends aim at"
+  param skin = 1 mm in 0.8..1.4 mm "Black thickness"
+  // The front quarter of the square bar. Its 45 degree sides hide the black when the white side is out
+  sketch quarter on yz { wedge = polygon([[-h, -h], [-h, h], [0, 0]]) }
+  face = extrude(quarter, 2 * 11.65 mm, both: true)
+  // Pointed ends, sloping back from the front face
+  sketch from_above on xy { outline = polygon([[h - tip, -h], [tip - h, -h], [tip, 0], [tip, h], [-tip, h], [-tip, 0]]) }
+  points = cut(from_above, outside: true)
+  // Keep only a thin layer along the flat face
+  sketch core_plan on xy { outline = rect(2 * (tip - h - 0.6 mm), h, center: [0, skin - h / 2]) }
+  core = cut(core_plan)
+  // Clear the steel axle at the tips
+  sketch middle on xy { outline = rect(40 mm, 4 mm, center: [0, 0.7 mm]) }
+  axle_room = cut(middle)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

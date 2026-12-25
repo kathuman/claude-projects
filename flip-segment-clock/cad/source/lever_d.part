@@ -1,0 +1,29 @@
+partdown 3
+part "Lever D" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param post_d = 3.2 mm in 3.1..3.4 mm "Bore for the steel post"
+  param fork_gap = 2.9 mm in 2.7..3.2 mm "Gap of the fork that turns the bar"
+  // Flat link from the post to the cam and on to the finger
+  sketch link_plan on xz(-31.7 mm) { outline = slot(from: [23 mm, -12 mm], to: [3.415 mm, -16.143 mm], width: 4.4 mm) + circle(r: 3.3 mm, center: [23 mm, -12 mm]) + circle(r: 2.6 mm, center: [3.415 mm, -16.143 mm]) + rect(2.4 mm, 5.9 mm, center: [-5 mm, -30.5 mm], corner: 0.6 mm) + slot(from: [3.415 mm, -16.143 mm], to: [-5 mm, -30.5 mm], width: 4.4 mm) }
+  link = extrude(link_plan, 2 mm)
+  // Finger that runs forward to the bar
+  sketch finger_plan on xz(-30.2 mm) { outline = rect(2.4 mm, 5.9 mm, center: [-5 mm, -30.5 mm], corner: 0.6 mm) }
+  finger = extrude(finger_plan, 22.8 mm)
+  // Fork that straddles the bar's crank pin
+  sketch fork_plan on xz(-7.4 mm) { outline = rect(9 mm, fork_gap, center: [-5 mm, -30.5 mm]) }
+  fork = cut(fork_plan, depth: 3.9 mm)
+  // Long hub, so the finger cannot lean
+  sketch hub_plan on xz(-30.2 mm) { outline = circle(r: 3.3 mm, center: [23 mm, -12 mm]) }
+  hub = extrude(hub_plan, 15.3 mm)
+  // Pin that rides in the cam groove
+  sketch pin_plan on xz(-30.2 mm) { outline = circle(d: 3 mm, center: [3.415 mm, -16.143 mm]) }
+  cam_pin = extrude(pin_plan, 2.3 mm)
+  sketch bore_plan on xz { outline = circle(d: post_d, center: [23 mm, -12 mm]) }
+  bore = cut(bore_plan)
+  frame pivot = place(origin: [23 mm, 0, -12 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(link.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

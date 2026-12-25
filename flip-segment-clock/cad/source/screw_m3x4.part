@@ -1,0 +1,16 @@
+partdown 3
+part "M3 x 4 mm screw" {
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "M3 x 4 mm screw, pan head, for plastic"
+  // Head on the +Z side; the frame is under the head
+  sketch head_plan on xy { outline = circle(d: 5.6 mm) }
+  head = extrude(head_plan, 1.9 mm)
+  sketch shank_plan on xy(0.2 mm) { outline = circle(d: 2.9 mm) }
+  shank = extrude(shank_plan, 4.2 mm, down: true)
+  sketch drive_plan on xy(2.5 mm) { outline = rect(3 mm, 0.7 mm) + rect(0.7 mm, 3 mm) }
+  drive = cut(drive_plan, depth: 1.6 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

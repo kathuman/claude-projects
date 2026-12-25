@@ -1,0 +1,34 @@
+partdown 3
+part "Bar, white body" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "bar", supports: false)
+  or made by print(process: "SLS"), material "PA12"
+  // why: no supports, since only the 2 mm bore's roof and the crank pin overhang, and supports would spoil both
+  param h = 4.5 mm in 4.4..4.6 mm "Half the bar's width"
+  param tip = 13.05 mm in 12.8..13.2 mm "Middle to the point the ends aim at"
+  param pin_r = 4.6 mm in 4.5..4.7 mm "Axle to crank pin"
+  // Square bar around its axle
+  sketch section on yz { square = rect(2 * h, 2 * h) }
+  body = extrude(section, 2 * 11.65 mm, both: true)
+  // Pointed ends seen from the front, and from above, so both colored sides are hexagons
+  sketch from_front on xz { outline = polygon([[-tip, 0], [h - tip, h], [tip - h, h], [tip, 0], [tip - h, -h], [h - tip, -h]]) }
+  front_points = cut(from_front, outside: true)
+  sketch from_above on xy { outline = polygon([[-tip, 0], [h - tip, h], [tip - h, h], [tip, 0], [tip - h, -h], [h - tip, -h]]) }
+  side_points = cut(from_above, outside: true)
+  // The hidden half is cut away at one end, for the lever's fork. The thin round bar left there is the crank pin it pushes
+  sketch hidden_half on yz(21.3 mm) { outline = polygon([[-10 mm, -10 mm], [10 mm, 10 mm], [10 mm, -10 mm]]) - rect(3.5 mm, 3.5 mm, turn: 45 deg) - circle(r: 1.25 mm, center: [pin_r * 0.7071, -pin_r * 0.7071]) }
+  fork_room = cut(hidden_half, depth: 20 mm)
+  // Two notches for the clips that hold the axle
+  sketch notch on yz(-0.4 mm) { outline = polygon([[-10 mm, -10 mm], [10 mm, 10 mm], [10 mm, -10 mm]]) + circle(r: 2.4 mm) }
+  inner_notch = cut(notch, depth: 2.8 mm)
+  sketch notch_2 on yz(-5.1 mm) { outline = polygon([[-10 mm, -10 mm], [10 mm, 10 mm], [10 mm, -10 mm]]) + circle(r: 2.4 mm) }
+  outer_notch = cut(notch_2, depth: 2.8 mm)
+  // Bore for the 2 mm steel axle, open at one end
+  sketch bore on yz(20 mm) { outline = circle(d: 2.1 mm) }
+  axle_bore = cut(bore, depth: 31.2 mm)
+  black_room = cut(import: "bar_black.part")
+  frame axle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(body.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

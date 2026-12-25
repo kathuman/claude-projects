@@ -1,0 +1,13 @@
+partdown 3
+part "Motor shaft" {
+  material "360 brass"
+  color "#c9b27a"
+  bought
+  designation ""
+  sketch shaft_plan on xz(-56.2 mm) { outline = circle(d: 5 mm) }
+  shaft = extrude(shaft_plan, 8.4 mm)
+  sketch flat_plan on xz(-47.8 mm) { outline = rect(8 mm, 8 mm) - rect(3 mm, 9 mm) }
+  flats = cut(flat_plan, depth: 6 mm)
+  frame axis = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

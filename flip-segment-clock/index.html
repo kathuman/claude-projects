@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flip-segment Clock — a 3D-printable mechanical digital clock</title>
+  <meta name="description" content="A desk clock to 3D print whose four 7-segment digits are black and white bars that turn over, driven by cams. Interactive 3D model, print files, ESP32 firmware, shopping list and build guide. Early design: nothing has been built yet." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M34 14h32M34 50h32M34 86h32M26 22v20M74 22v20M26 58v20M74 58v20%22 fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%2212%22 stroke-linecap=%22round%22/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>Flip-segment <span>Clock</span></h1><span class="ver" id="ver"></span><span class="sub">28 turning bars, 4 motors, 3D printed</span></div>
+  <a class="back-link" href="../">← All projects</a>
+</header>
+<p class="notice"><b>Early design. Nobody has built this yet.</b> The mechanism has been checked in CAD and the firmware against simulated hardware. Print and test one digit before you print four.</p>
+
+<div class="layout">
+  <main class="stage" id="stage">
+    <canvas id="view" aria-label="3D model of the clock. Drag to rotate, scroll to zoom."></canvas>
+    <div class="loading" id="loading">Loading the model…</div>
+    <div class="chip" id="partChip" hidden></div>
+    <div class="moves" role="group" aria-label="What the clock shows">
+      <button class="btn" id="now" aria-pressed="true">Time now</button>
+      <button class="btn" id="minute">Next minute</button>
+      <button class="btn" id="ten">09:59 → 10:00</button>
+    </div>
+  </main>
+  <aside class="rail">
+    <h2>Set it</h2>
+    <label class="field">Time <input type="time" id="time"></label>
+    <h2>Turn one digit</h2>
+    <div class="seg" id="digits" role="group" aria-label="Move one digit forward"></div>
+    <h2>View</h2>
+    <label class="check"><input type="checkbox" id="inside"> See the cams and levers</label>
+    <label class="check"><input type="checkbox" id="slow"> Slow motion</label>
+    <button class="btn" id="resetView">Reset view</button>
+    <p class="hint">Click a part for its name. Drums only turn forward and two move at once, at the firmware's speed. The bars follow the real cam grooves, with no forces or friction.</p>
+  </aside>
+</div>
+
+<section class="more">
+  <div>
+    <h2>The design</h2>
+    <table class="facts">
+      <tr><th>Size</th><td>240 × 110 × 86 mm</td></tr>
+      <tr><th>Each digit</th><td>7 bars, 7 levers, 7 cams on one drum</td></tr>
+      <tr><th>Motors</th><td>4 × 28BYJ-48, one per digit</td></tr>
+      <tr><th>Finding zero</th><td>A magnet and Hall sensor on each drum</td></tr>
+      <tr><th>Electronics</th><td>ESP32, sets itself over Wi-Fi, 5 V USB-C</td></tr>
+      <tr><th>One digit change</th><td>About 1.1 s</td></tr>
+      <tr><th>Midnight</th><td>About 13 s</td></tr>
+      <tr><th>Filament</th><td>About 625 g PLA, plus color-change waste</td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>Make it</h2>
+    <p>Start with the test digit. Print the rest only once it passes by hand and with its motor.</p>
+    <ul class="files">
+      <li><a href="https://github.com/kathuman/claude-projects/blob/main/flip-segment-clock/BUILD.md">Build guide and shopping list</a></li>
+      <li><a href="https://github.com/kathuman/claude-projects/tree/main/flip-segment-clock/firmware">Firmware for the ESP32</a></li>
+      <li><a href="print/test-digit.3mf" download>Test digit (3MF)</a></li>
+      <li>Whole clock (3MF), plates
+        <a href="print/clock-plate-1.3mf" download>1</a>, <a href="print/clock-plate-2.3mf" download>2</a>, <a href="print/clock-plate-3.3mf" download>3</a>,
+        <a href="print/clock-plate-4.3mf" download>4</a>, <a href="print/clock-plate-5.3mf" download>5</a>, <a href="print/clock-plate-6.3mf" download>6</a>,
+        <a href="print/clock-plate-7.3mf" download>7</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Not proven yet</h2>
+    <ul>
+      <li>Friction, print tolerances and the press and snap fits are untested.</li>
+      <li>The motors should have about twice the torque they need. That is a hand estimate.</li>
+      <li>The sensors see the drums, not the bars, so the clock can't tell if a bar sticks.</li>
+      <li>The firmware compiles and passes its simulated tests, but has never run on a real clock.</li>
+      <li>Circuit boards vary by maker. Measure yours before you print the back cover.</li>
+    </ul>
+  </div>
+</section>
+<footer class="foot">Part of <a href="../">AI Projects</a> · <a href="https://github.com/kathuman/claude-projects/tree/main/flip-segment-clock">Source</a> · Built with Claude · 3D: three.js</footer>
+<script type="module" src="app.js?v=0.1.0"></script>
+</body>
+</html>

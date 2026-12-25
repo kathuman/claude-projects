@@ -1,0 +1,19 @@
+partdown 3
+part "Perfboard" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#b98a4a"
+  bought
+  designation "Perfboard 30 x 70 mm"
+  // Carries the ESP32 and the 5 V, ground and sensor-resistor rows above it
+  sketch board_plan on xz(-75 mm) { outline = rect(30 mm, 70 mm, center: [0, 47 mm]) - repeat(circle(d: 2.7 mm), at: [[13 mm, 80 mm], [13 mm, 14 mm], [-13 mm, 80 mm], [-13 mm, 14 mm]]) }
+  board = extrude(board_plan, 1.6 mm)
+  // Two rows of sockets for the ESP32's pins
+  // rough: 25.4 mm between rows; match your board
+  sketch socket_plan on xz(-73.6 mm) { outline = repeat(rect(2.5 mm, 48 mm), at: [[12.7 mm, 42 mm], [-12.7 mm, 42 mm]]) - repeat(circle(d: 3 mm), at: [[13 mm, 80 mm], [13 mm, 14 mm], [-13 mm, 80 mm], [-13 mm, 14 mm]]) }
+  sockets = extrude(socket_plan, 8.7 mm)
+  sketch resistor_plan on xz(-73.6 mm) { outline = repeat(rect(1.8 mm, 6 mm), at: [[-6 mm, 75 mm], [-2 mm, 75 mm], [2 mm, 75 mm], [6 mm, 75 mm]]) }
+  resistors = extrude(resistor_plan, 2 mm)
+  color sockets "#26282b"
+  color resistors "#c9b27a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

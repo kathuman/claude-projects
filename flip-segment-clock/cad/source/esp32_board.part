@@ -1,0 +1,20 @@
+partdown 3
+part "ESP32 board" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#26282b"
+  bought
+  designation "ESP32 DevKit with pins, 52 x 28 mm"
+  // rough: outline of a common board
+  sketch board_plan on xz(-62.4 mm) { outline = rect(28 mm, 52 mm, center: [0, 42 mm], corner: 1.5 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  // Plastic feet of the two pin rows; the pins themselves are inside the sockets
+  sketch pin_plan on xz(-64.9 mm) { outline = repeat(rect(2.5 mm, 48 mm), at: [[12.7 mm, 42 mm], [-12.7 mm, 42 mm]]) }
+  pin_rows = extrude(pin_plan, 2.7 mm)
+  sketch can_plan on xz(-61 mm) { outline = rect(16 mm, 18 mm, center: [0, 55 mm]) }
+  can = extrude(can_plan, 3.4 mm)
+  sketch usb_plan on xz(-61 mm) { outline = rect(9 mm, 7 mm, center: [0, 19 mm]) }
+  usb = extrude(usb_plan, 3.4 mm)
+  color can "#b9bdc2"
+  color usb "#b9bdc2"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,26 @@
+partdown 3
+part "Back cover" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  sketch outline_plan on xz(-82 mm) { outline = rect(240 mm, 110 mm, center: [0, 55 mm], corner: 14 mm) }
+  cover = extrude(outline_plan, 3 mm)
+  back_edge = chamfer(edges(cover.back, cover.sides), 0.8 mm)
+  // Posts for the four driver boards and the perfboard that holds the ESP32
+  // rough: hole spacing differs between makers, so measure the boards before printing
+  sketch post_plan on xz(-79.2 mm) { outline = repeat(circle(d: 5 mm), at: [[-71.5 mm, 94 mm], [-71.5 mm, 68 mm], [-100.5 mm, 94 mm], [-100.5 mm, 68 mm], [-20.5 mm, 94 mm], [-20.5 mm, 68 mm], [-49.5 mm, 94 mm], [-49.5 mm, 68 mm], [49.5 mm, 94 mm], [49.5 mm, 68 mm], [20.5 mm, 94 mm], [20.5 mm, 68 mm], [100.5 mm, 94 mm], [100.5 mm, 68 mm], [71.5 mm, 94 mm], [71.5 mm, 68 mm], [13 mm, 80 mm], [13 mm, 14 mm], [-13 mm, 80 mm], [-13 mm, 14 mm]]) }
+  board_posts = extrude(post_plan, 4.2 mm)
+  sketch pilot_plan on xz(-75 mm) { outline = repeat(circle(d: 2.1 mm), at: [[-71.5 mm, 94 mm], [-71.5 mm, 68 mm], [-100.5 mm, 94 mm], [-100.5 mm, 68 mm], [-20.5 mm, 94 mm], [-20.5 mm, 68 mm], [-49.5 mm, 94 mm], [-49.5 mm, 68 mm], [49.5 mm, 94 mm], [49.5 mm, 68 mm], [20.5 mm, 94 mm], [20.5 mm, 68 mm], [100.5 mm, 94 mm], [100.5 mm, 68 mm], [71.5 mm, 94 mm], [71.5 mm, 68 mm], [13 mm, 80 mm], [13 mm, 14 mm], [-13 mm, 80 mm], [-13 mm, 14 mm]]) }
+  board_holes = cut(pilot_plan, depth: 5 mm)
+  sketch screw_plan on xz { outline = repeat(circle(d: 3.4 mm), at: [[0, 103.4 mm], [0, 6.6 mm], [111.5 mm, 102.3 mm], [-111.5 mm, 102.3 mm], [111.5 mm, 7.7 mm], [-111.5 mm, 7.7 mm]]) }
+  screw_holes = cut(screw_plan)
+  // rough: slot for a panel-mount USB-C socket with two M3 screws 17 mm apart
+  sketch usb_plan on xz { outline = rect(9.6 mm, 3.8 mm, center: [58.5 mm, 17 mm], corner: 1.8 mm) + repeat(circle(d: 3.2 mm), at: [[50 mm, 17 mm], [67 mm, 17 mm]]) }
+  usb_slot = cut(usb_plan)
+  // Lets the motor drivers' warmth out
+  sketch vent_plan on xz { outline = repeat(slot(from: [0, -9 mm], to: [0, 9 mm], width: 3 mm), at: [[-93 mm, 81 mm], [-86 mm, 81 mm], [-79 mm, 81 mm], [-38 mm, 81 mm], [-31 mm, 81 mm], [-24 mm, 81 mm], [24 mm, 81 mm], [31 mm, 81 mm], [38 mm, 81 mm], [79 mm, 81 mm], [86 mm, 81 mm], [93 mm, 81 mm]]) }
+  vents = cut(vent_plan)
+  frame print_bed = place(cover.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

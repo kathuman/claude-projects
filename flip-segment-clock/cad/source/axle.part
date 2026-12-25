@@ -1,0 +1,11 @@
+partdown 3
+part "Bar axle" {
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "Steel rod 2 mm x 22 mm"
+  sketch section on yz { outline = circle(d: 2 mm) }
+  rod = extrude(section, 22 mm, both: true)
+  frame middle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

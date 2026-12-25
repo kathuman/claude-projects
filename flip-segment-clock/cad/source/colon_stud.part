@@ -1,0 +1,16 @@
+partdown 3
+part "Colon stud" {
+  material "PLA"
+  color "#1d1d1f"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // Six-sided like the bars, standing proud of the face
+  sketch head_plan on xz { outline = turn(ngon(6, across: 9 mm), 30 deg) }
+  head = extrude(head_plan, 2 mm)
+  bevel = chamfer(edges(head.front, head.sides), 0.8 mm)
+  sketch stem_plan on xz(-2.2 mm) { outline = circle(d: 4.8 mm) }
+  stem = extrude(stem_plan, 2.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(head.front, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

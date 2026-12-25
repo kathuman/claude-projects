@@ -1,0 +1,11 @@
+partdown 3
+part "Front lever pin" {
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "Steel rod 3 mm x 4.8 mm"
+  sketch section on xz(-4.8 mm) { outline = circle(d: 3 mm) }
+  rod = extrude(section, 4.8 mm)
+  frame front = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

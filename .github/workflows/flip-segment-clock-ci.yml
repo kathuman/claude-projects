@@ -1,0 +1,39 @@
+name: Flip-segment clock tests
+
+# The page's mechanism against the CAD, its files against each other, and the firmware against simulated motors, sensors, Wi-Fi and time, then built for the ESP32.
+on:
+  push:
+    paths:
+      - 'flip-segment-clock/**'
+      - '.github/workflows/flip-segment-clock-ci.yml'
+  pull_request:
+    paths:
+      - 'flip-segment-clock/**'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node flip-segment-clock/tests/mechanism.test.js
+      - run: node flip-segment-clock/tests/files.test.js
+      - run: node --check flip-segment-clock/app.js
+      - run: sh flip-segment-clock/tests/run.sh
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile for the ESP32
+        run: |
+          export ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.13
+          arduino-cli compile --warnings all --fqbn esp32:esp32:esp32 flip-segment-clock/firmware/flip_clock

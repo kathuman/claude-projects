@@ -1,0 +1,25 @@
+partdown 3
+part "Cam spindle" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  // Foot that the cam stack rests on
+  sketch foot_plan on xz(-54.4 mm) { outline = circle(r: 6.5 mm) }
+  foot = extrude(foot_plan, 0.8 mm)
+  // One flat turns all seven cams together
+  sketch shaft_plan on xz(-54 mm) { outline = circle(r: 4.5 mm) - rect(12 mm, 4 mm, center: [0, 5.5 mm]) }
+  shaft = extrude(shaft_plan, 35.6 mm)
+  // Fits the motor's flatted 5 mm shaft
+  sketch motor_plan on xz(-47.3 mm) { outline = circle(d: 5.2 mm) & rect(3.15 mm, 8 mm) }
+  motor_bore = cut(motor_plan, depth: 10 mm)
+  sketch relief_plan on xz(-53.3 mm) { outline = circle(d: 5.2 mm) }
+  round_shaft_room = cut(relief_plan, depth: 4 mm)
+  // Steel pin that turns in the carrier plate
+  sketch pin_plan on xz(-18.4 mm) { outline = circle(d: 3 mm) }
+  pin_bore = cut(pin_plan, depth: 13 mm)
+  frame axis = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame pin_front = place(origin: [0, 12.8 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(foot.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

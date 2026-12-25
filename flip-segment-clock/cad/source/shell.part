@@ -1,0 +1,53 @@
+partdown 3
+part "Case" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param wall = 2.4 mm in 2..3 mm "Wall thickness"
+  // Slab with softly rounded corners; the bottom stays flat to stand on
+  sketch outline_plan on xz(-83 mm) { outline = rect(240 mm, 110 mm, center: [0, 55 mm], corner: 14 mm) }
+  slab = extrude(outline_plan, 83 mm)
+  front_edge = chamfer(edges(slab.front, slab.sides), 0.8 mm)
+  sketch inside_plan on xz(-wall) { outline = rect(240 mm - 2 * wall, 110 mm - 2 * wall, center: [0, 55 mm], corner: 14 mm - wall) }
+  inside = cut(inside_plan, depth: 95 mm)
+  // Bosses that the four digit modules screw onto
+  sketch boss_plan on xz(-11.6 mm) { outline = repeat(circle(d: 8 mm), at: [[-72 mm, 103.8 mm], [-72 mm, 6.2 mm], [-100 mm, 103.8 mm], [-100 mm, 6.2 mm], [-17 mm, 103.8 mm], [-17 mm, 6.2 mm], [-45 mm, 103.8 mm], [-45 mm, 6.2 mm], [45 mm, 103.8 mm], [45 mm, 6.2 mm], [17 mm, 103.8 mm], [17 mm, 6.2 mm], [100 mm, 103.8 mm], [100 mm, 6.2 mm], [72 mm, 103.8 mm], [72 mm, 6.2 mm]]) }
+  bosses = extrude(boss_plan, 10 mm)
+  sketch boss_pilot on xz(-3.6 mm) { outline = repeat(circle(d: 2.6 mm), at: [[-72 mm, 103.8 mm], [-72 mm, 6.2 mm], [-100 mm, 103.8 mm], [-100 mm, 6.2 mm], [-17 mm, 103.8 mm], [-17 mm, 6.2 mm], [-45 mm, 103.8 mm], [-45 mm, 6.2 mm], [45 mm, 103.8 mm], [45 mm, 6.2 mm], [17 mm, 103.8 mm], [17 mm, 6.2 mm], [100 mm, 103.8 mm], [100 mm, 6.2 mm], [72 mm, 103.8 mm], [72 mm, 6.2 mm]]) }
+  boss_holes = cut(boss_pilot, depth: 20 mm)
+  // Columns for the back cover's screws
+  sketch column_plan on xz(-83 mm) { outline = repeat(circle(d: 8 mm), at: [[0, 103.4 mm], [0, 6.6 mm], [111.5 mm, 102.3 mm], [-111.5 mm, 102.3 mm], [111.5 mm, 7.7 mm], [-111.5 mm, 7.7 mm]]) }
+  columns = extrude(column_plan, 81.4 mm)
+  sketch column_pilot on xz(-71 mm) { outline = repeat(circle(d: 2.6 mm), at: [[0, 103.4 mm], [0, 6.6 mm], [111.5 mm, 102.3 mm], [-111.5 mm, 102.3 mm], [111.5 mm, 7.7 mm], [-111.5 mm, 7.7 mm]]) }
+  column_holes = cut(column_pilot, depth: 20 mm)
+  // Openings with a tight front edge that widen inward, so the square bars can turn
+  sketch front_a on xz(0.5 mm) { outline = polygon([[-97.78 mm, 84.046 mm], [-97.78 mm, 86.954 mm], [-94.604 mm, 90.13 mm], [-77.396 mm, 90.13 mm], [-74.22 mm, 86.954 mm], [-74.22 mm, 84.046 mm], [-77.396 mm, 80.87 mm], [-94.604 mm, 80.87 mm]]) }
+  sketch rear_a on xz(-2.9 mm) { outline = polygon([[-99.62 mm, 83.284 mm], [-99.62 mm, 87.716 mm], [-95.366 mm, 91.97 mm], [-76.634 mm, 91.97 mm], [-72.38 mm, 87.716 mm], [-72.38 mm, 83.284 mm], [-76.634 mm, 79.03 mm], [-95.366 mm, 79.03 mm]]) }
+  opening_a = cut(loft: [front_a, rear_a])
+  sketch front_b on xz(0.5 mm) { outline = polygon([[-72.204 mm, 82.03 mm], [-69.296 mm, 82.03 mm], [-66.12 mm, 78.854 mm], [-66.12 mm, 61.646 mm], [-69.296 mm, 58.47 mm], [-72.204 mm, 58.47 mm], [-75.38 mm, 61.646 mm], [-75.38 mm, 78.854 mm]]) }
+  sketch rear_b on xz(-2.9 mm) { outline = polygon([[-72.966 mm, 83.87 mm], [-68.534 mm, 83.87 mm], [-64.28 mm, 79.616 mm], [-64.28 mm, 60.884 mm], [-68.534 mm, 56.63 mm], [-72.966 mm, 56.63 mm], [-77.22 mm, 60.884 mm], [-77.22 mm, 79.616 mm]]) }
+  opening_b = cut(loft: [front_b, rear_b])
+  sketch front_c on xz(0.5 mm) { outline = polygon([[-72.204 mm, 51.53 mm], [-69.296 mm, 51.53 mm], [-66.12 mm, 48.354 mm], [-66.12 mm, 31.146 mm], [-69.296 mm, 27.97 mm], [-72.204 mm, 27.97 mm], [-75.38 mm, 31.146 mm], [-75.38 mm, 48.354 mm]]) }
+  sketch rear_c on xz(-2.9 mm) { outline = polygon([[-72.966 mm, 53.37 mm], [-68.534 mm, 53.37 mm], [-64.28 mm, 49.116 mm], [-64.28 mm, 30.384 mm], [-68.534 mm, 26.13 mm], [-72.966 mm, 26.13 mm], [-77.22 mm, 30.384 mm], [-77.22 mm, 49.116 mm]]) }
+  opening_c = cut(loft: [front_c, rear_c])
+  sketch front_d on xz(0.5 mm) { outline = polygon([[-97.78 mm, 23.046 mm], [-97.78 mm, 25.954 mm], [-94.604 mm, 29.13 mm], [-77.396 mm, 29.13 mm], [-74.22 mm, 25.954 mm], [-74.22 mm, 23.046 mm], [-77.396 mm, 19.87 mm], [-94.604 mm, 19.87 mm]]) }
+  sketch rear_d on xz(-2.9 mm) { outline = polygon([[-99.62 mm, 22.284 mm], [-99.62 mm, 26.716 mm], [-95.366 mm, 30.97 mm], [-76.634 mm, 30.97 mm], [-72.38 mm, 26.716 mm], [-72.38 mm, 22.284 mm], [-76.634 mm, 18.03 mm], [-95.366 mm, 18.03 mm]]) }
+  opening_d = cut(loft: [front_d, rear_d])
+  sketch front_e on xz(0.5 mm) { outline = polygon([[-102.704 mm, 51.53 mm], [-99.796 mm, 51.53 mm], [-96.62 mm, 48.354 mm], [-96.62 mm, 31.146 mm], [-99.796 mm, 27.97 mm], [-102.704 mm, 27.97 mm], [-105.88 mm, 31.146 mm], [-105.88 mm, 48.354 mm]]) }
+  sketch rear_e on xz(-2.9 mm) { outline = polygon([[-103.466 mm, 53.37 mm], [-99.034 mm, 53.37 mm], [-94.78 mm, 49.116 mm], [-94.78 mm, 30.384 mm], [-99.034 mm, 26.13 mm], [-103.466 mm, 26.13 mm], [-107.72 mm, 30.384 mm], [-107.72 mm, 49.116 mm]]) }
+  opening_e = cut(loft: [front_e, rear_e])
+  sketch front_f on xz(0.5 mm) { outline = polygon([[-102.704 mm, 82.03 mm], [-99.796 mm, 82.03 mm], [-96.62 mm, 78.854 mm], [-96.62 mm, 61.646 mm], [-99.796 mm, 58.47 mm], [-102.704 mm, 58.47 mm], [-105.88 mm, 61.646 mm], [-105.88 mm, 78.854 mm]]) }
+  sketch rear_f on xz(-2.9 mm) { outline = polygon([[-103.466 mm, 83.87 mm], [-99.034 mm, 83.87 mm], [-94.78 mm, 79.616 mm], [-94.78 mm, 60.884 mm], [-99.034 mm, 56.63 mm], [-103.466 mm, 56.63 mm], [-107.72 mm, 60.884 mm], [-107.72 mm, 79.616 mm]]) }
+  opening_f = cut(loft: [front_f, rear_f])
+  sketch front_g on xz(0.5 mm) { outline = polygon([[-97.78 mm, 53.546 mm], [-97.78 mm, 56.454 mm], [-94.604 mm, 59.63 mm], [-77.396 mm, 59.63 mm], [-74.22 mm, 56.454 mm], [-74.22 mm, 53.546 mm], [-77.396 mm, 50.37 mm], [-94.604 mm, 50.37 mm]]) }
+  sketch rear_g on xz(-2.9 mm) { outline = polygon([[-99.62 mm, 52.784 mm], [-99.62 mm, 57.216 mm], [-95.366 mm, 61.47 mm], [-76.634 mm, 61.47 mm], [-72.38 mm, 57.216 mm], [-72.38 mm, 52.784 mm], [-76.634 mm, 48.53 mm], [-95.366 mm, 48.53 mm]]) }
+  opening_g = cut(loft: [front_g, rear_g])
+  more_openings = repeat(opening_a + opening_b + opening_c + opening_d + opening_e + opening_f + opening_g, at: [[0, 0, 0], [55 mm, 0, 0], [117 mm, 0, 0], [172 mm, 0, 0]])
+  // Holes for the two colon studs
+  sketch colon_plan on xz { outline = repeat(circle(d: 5 mm), at: [[0, 68 mm], [0, 42 mm]]) }
+  colon_holes = cut(colon_plan, depth: 8 mm)
+  frame rear = place(origin: [0, 4 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(slab.front, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
