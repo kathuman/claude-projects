@@ -1,0 +1,50 @@
+{
+ "title": "Test shin",
+ "format": "5.159",
+ "target": 2,
+ "body": "front_left.shin",
+ "inputs": [
+  "(trunk.mass + cover.mass + neck.mass + head.mass + battery.mass + battery_door.mass + regulator.mass + 4 * front_left_fuse.mass + 12 * front_left.hip_servo.mass + 4 * front_left.thigh.mass) * gravity",
+  "front_left.shin.length"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1ltzxta2166136261;axis=z;parts=1y3aj,12,1 3iv3f,1,0 4h9r5,12,1 9scao,1,0 afa9j,4,0 bziac,4,0 c3aqo,4,0 cie9w,4,1 dm4tu,1,0 et57y,4,0 hav2y,2,0 khzcp,1,0 ksg22,1,0 mhaxs,1,0 npji3,1,0 os1s0,4,0 p1ejs,1,0 q1b6r,1,0 qb1be,1,0 ssfip,1,0 stak5,1,0 u5ljz,1,0 y7wq4,3,0 ydcwa,1,0 yud2a,1,0;1y3aj:contact=-19.7,-12.2,-15.6,-12.2 -12,12,-3.5,3.5 -67,12,-16,3.5;4h9r5:contact=-19.7,-12.2,-14.8,-12.2 -12,12,-12,12 -67,12,-8.9,12;cie9w:contact=-19.7,-12.2,-19.7,-12.2 -12,12,-9,9 -67,12,-67,-59.8;4h9r5:material=Servo;1y3aj:material=Nylon;(trunk.mass + cover.mass + neck.mass + head.mass + battery.mass + battery_door.mass + regulator.mass + 4 * front_left_fuse.mass + 12 * front_left.hip_servo.mass + 4 * front_left.thigh.mass) * gravity @ trunk.mass:g1:67.65457 cover.mass:g1:50.67577 neck.mass:g1:23.8155 head.mass:g1:37.47863 battery.mass:g1:48 battery_door.mass:g1:17.42565 regulator.mass:g1:15 front_left_fuse.mass:g1:5 front_left.hip_servo.mass:g1:13.8 front_left.thigh.mass:g1:18.50108 @ (((trunk.mass+cover.mass+neck.mass+head.mass+battery.mass+battery_door.mass+regulator.mass+4*front_left_fuse.mass+12*front_left.hip_servo.mass+4*front_left.thigh.mass)*9806.65)/1000000)=5.096069;front_left.shin.length @ front_left.shin.length:mm1:65 @ front_left.shin.length=65;9scao:layout=10300,0,-50.4,-3.5,68.2,7.5,24,79;3iv3f:layout=10300,0,-44.6,-19.4,90.5,7.5,24,79;ssfip:layout=2470,0,-37.2,-73.7,94.3,7.5,24,79;qb1be:layout=3890,0,-37,-109.7,69.9,7.5,24,79;ksg22:layout=3740,0,-71.5,0,54.7,7.5,24,79;stak5:layout=1680,0,-71,11.1,65.8,7.5,24,79;q1b6r:layout=1370,0,-34.4,1.8,60.8,7.5,24,79;c3aqo:layout=1060,8.6,-67.5,5.1,81.9,7.5,24,79;4h9r5:layout=11900,81,-52.6,12,66.2,7.5,24,79;et57y:layout=10600,95.9,-54.7,24,62.5,7.5,24,79;cie9w:layout=1300,93.8,-71.7,53.8,-14,7.5,24,79;making=bv744y;weighed=1bjukvn,1pwshzv 1s6owp8,jbqc2c 1sbo1wk,1pwshzv 18s25o7,1j6gptw 1r75feu,1pwshzv 102t6c8,qhhciq 9gc24i,qhhciq 16y5eag,1o5yncp 1lzvqw3,1z0r8wh 1uoz5vg,1dk8oaf;#=4ow7gz",
+  "touches": "0=1;0:4h9r5=0.53;0:1y3aj=1;1=1;1:cie9w=1;2=1;2:cie9w=1",
+  "strength": "formed=",
+  "answer": "source=d1ltzxta2166136261;axis=z;solid=2230757998;strength=2769698765;up=[0.208,-0.568,0.796];asked=2141516949;seconds=8"
+ },
+ "partBox": [
+  [-19.7,-11.99,-67],
+  [-12.2,11.98,12]
+ ],
+ "partUp": [0.208,-0.568,0.796],
+ "down": [-0.208,0.568,-0.796],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Servo horn",
+   "faces": [
+    "horn_pocket flat [1,0,0] from [-15.8,-3.68,-16.2] to [-15.8,3.68,3.7] 0t7z-lpm3-58-@2tz3"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Hard landing",
+   "faces": [
+    "tongue flat [0,0,-1] from [-19.7,-3.5,-67] to [-12.2,3.5,-67] 0t7z-lpm3-100-@o466"
+   ],
+   "force": ["4.58 N","-12.5 N","17.51 N"],
+   "supports": false
+  },
+  {
+   "name": "Side slip",
+   "faces": [
+    "tongue flat [0,0,-1] from [-19.7,-3.5,-67] to [-12.2,3.5,-67] 0t7z-lpm3-100-@o466"
+   ],
+   "force": ["5.5 N",0,0],
+   "supports": false
+  }
+ ]
+}

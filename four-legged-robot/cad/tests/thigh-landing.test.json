@@ -1,0 +1,56 @@
+{
+ "title": "Test thigh",
+ "format": "5.159",
+ "target": 2,
+ "body": "front_left.thigh",
+ "inputs": [
+  "(trunk.mass + cover.mass + neck.mass + head.mass + battery.mass + battery_door.mass + regulator.mass + 4 * front_left_fuse.mass + 12 * front_left.hip_servo.mass + 4 * front_left.thigh.mass) * gravity",
+  "front_left.thigh.length",
+  "front_left.shin.length"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=d1ltzxta2166136261;axis=z;parts=1y3aj,12,1 3iv3f,1,0 4h9r5,12,2 9scao,1,0 afa9j,4,0 bziac,4,1 c3aqo,4,0 cie9w,4,0 dm4tu,1,0 et57y,3,0 hav2y,2,0 khzcp,1,0 ksg22,1,0 mhaxs,1,0 npji3,1,0 os1s0,4,1 p1ejs,1,0 q1b6r,1,0 qb1be,1,0 ssfip,1,0 stak5,1,0 u5ljz,1,0 y7wq4,4,0 ydcwa,1,0 yud2a,1,0;1y3aj:contact=12.2,20.7,12.2,15.6 -14.5,14.5,-3.5,3.5 -77,14.5,-16,3.5;4h9r5:contact=12.2,20.7,12.2,12.2,14.8,20.7 -14.5,14.5,-11.3,-6.1,6.1,14.5 -77,14.5,-72.6,-12.2,-40.4,14.5;bziac:contact=12.2,20.7,18.7,20.7 -14.5,14.5,-12,12 -77,14.5,-12,12;os1s0:contact=12.2,20.7,20.7,20.7 -14.5,14.5,-12,12 -77,14.5,-77,-33;4h9r5:material=Servo;1y3aj:material=Nylon;(trunk.mass + cover.mass + neck.mass + head.mass + battery.mass + battery_door.mass + regulator.mass + 4 * front_left_fuse.mass + 12 * front_left.hip_servo.mass + 4 * front_left.thigh.mass) * gravity @ trunk.mass:g1:67.65457 cover.mass:g1:50.67577 neck.mass:g1:23.8155 head.mass:g1:37.47863 battery.mass:g1:48 battery_door.mass:g1:17.42565 regulator.mass:g1:15 front_left_fuse.mass:g1:5 front_left.hip_servo.mass:g1:13.8 front_left.thigh.mass:g1:18.50108 @ (((trunk.mass+cover.mass+neck.mass+head.mass+battery.mass+battery_door.mass+regulator.mass+4*front_left_fuse.mass+12*front_left.hip_servo.mass+4*front_left.thigh.mass)*9806.65)/1000000)=5.096069;front_left.thigh.length @ front_left.thigh.length:mm1:62 @ front_left.thigh.length=62;front_left.shin.length @ front_left.shin.length:mm1:65 @ front_left.shin.length=65;9scao:layout=10300,0,-38.2,64.2,-38.7,8.5,29,91.5;3iv3f:layout=10300,0,-32.4,80.8,-17,8.5,29,91.5;ssfip:layout=2470,0,-25,68.7,36.1,8.5,29,91.5;qb1be:layout=3890,0,-24.8,34.7,63.4,8.5,29,91.5;ksg22:layout=3740,0,-59.3,52.3,-46,8.5,29,91.5;stak5:layout=1680,0,-58.8,66.1,-53.4,8.5,29,91.5;q1b6r:layout=1370,0,-22.2,58.7,-45.9,8.5,29,91.5;c3aqo:layout=1060,8.6,-55.3,79.8,-42.9,8.5,29,91.5;4h9r5:layout=11900,81,-40.4,66.8,-54.1,8.5,29,91.5;y7wq4:layout=7580,89.9,-52.9,39.2,-107.1,8.5,29,91.5;making=bv744y;weighed=1bjukvn,1pwshzv 1s6owp8,jbqc2c 1sbo1wk,1pwshzv 18s25o7,1j6gptw 1r75feu,1pwshzv 102t6c8,qhhciq 9gc24i,qhhciq 16y5eag,1o5yncp 1lzvqw3,1z0r8wh 1uoz5vg,1dk8oaf;#=x6cxsy",
+  "touches": "0=1;0:4h9r5=0.77;0:1y3aj=1;1=1;1:4h9r5=1;2=1;2:4h9r5=1",
+  "strength": "formed=",
+  "answer": "source=d1ltzxta2166136261;axis=z;solid=1709761705;strength=3538421375;up=[0.208,0.595,0.776];asked=1480171591;seconds=10",
+  "edges": "1f8zfwn-=x -3.75~-3.75 12.2~20.7 near min:12.2 min:12.2,y -62.2~-62.2 -1.15~1.15 near min:-1.15 min:-1.15,z -81~-81 -71.5~-41.5 near min:-71.5 min:-71.5;1f8zfwn+=x -3.75~-3.75 12.2~20.7 near min:12.2 min:12.2,y -62.2~-62.2 -1.15~1.15 near min:-1.15 min:-1.15,z -81~-81 -71.5~-41.5 near min:-71.5 min:-71.5"
+ },
+ "partBox": [
+  [12.2,-14.5,-77],
+  [20.7,14.5,14.5]
+ ],
+ "partUp": [0.208,0.595,0.776],
+ "down": [-0.208,-0.595,-0.776],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Servo horn",
+   "faces": [
+    "horn_pocket flat [-1,0,0] from [15.8,-3.68,-16.2] to [15.8,3.68,3.7] 0t7z-lpm3-58-@r269"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Hard landing",
+   "faces": [
+    "tab_screws hole [-1,0,0] from [12.2,-1.15,-71.5] to [20.7,1.15,-69.2] 0t7z-m3x4-314-1528-@papc",
+    "tab_screws hole [-1,0,0] from [12.2,-1.15,-43.8] to [20.7,1.15,-41.5] 0t7z-bt4j-314-6a2c-@cnt3"
+   ],
+   "through": ["-3.75 mm","-62.2 mm","-81 mm"],
+   "force": ["4.58 N","13.09 N","17.07 N"],
+   "supports": false
+  },
+  {
+   "name": "Side slip",
+   "faces": [
+    "tab_screws hole [-1,0,0] from [12.2,-1.15,-71.5] to [20.7,1.15,-69.2] 0t7z-m3x4-314-1528-@papc",
+    "tab_screws hole [-1,0,0] from [12.2,-1.15,-43.8] to [20.7,1.15,-41.5] 0t7z-bt4j-314-6a2c-@cnt3"
+   ],
+   "through": ["-3.75 mm","-62.2 mm","-81 mm"],
+   "force": ["5.5 N",0,0],
+   "supports": false
+  }
+ ]
+}

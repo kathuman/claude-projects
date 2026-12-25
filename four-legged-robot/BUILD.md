@@ -4,6 +4,8 @@
 
 The electronics are modelled at typical sizes. **Buy and measure one servo and the boards before you print the trunk, cover and legs.**
 
+**Drawings:** [all seven sheets as a PDF](drawings/four-legged-robot-drawings.pdf). Keep the [exploded view](drawings/2-exploded-view-and-parts-list.svg), [leg assembly](drawings/3-leg-assembly.svg), [wiring diagram](drawings/6-wiring-diagram.svg) and [build sequence](drawings/7-build-sequence.svg) beside you.
+
 ## Shopping list
 
 | Qty | Part | Notes |

@@ -1,6 +1,6 @@
 // The movements shown on the page: joint angles over time. The robot's own program (firmware/walker/gait.h) uses the same
 // foot paths, and tests/firmware.test.js compares the two. Here they are an animation, with no forces or balance.
-import { LEGS, legAngles } from "./kinematics.js?v=0.2.0";
+import { LEGS, legAngles } from "./kinematics.js?v=0.3.0";
 
 export const TROT = { height: 105, stride: 44, lift: 16, duty: 0.55, period: 0.3, trim: 0, lean: 12 };
 const PHASE = { front_left: 0, rear_right: 0, front_right: 0.5, rear_left: 0.5 };   // diagonal pairs step together
