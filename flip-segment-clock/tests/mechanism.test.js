@@ -1,7 +1,7 @@
 // Run with: node tests/mechanism.test.js
 // The page's cam, lever and bar motion against the CAD model: its poses, and the grooves drawn in the cam parts.
 import fs from "fs";
-import { SEGMENTS, STEP, pose, lit, forwardTo, digitAt, Drums } from "../src/mechanism.js";
+import { SEGMENTS, LEVER, STEP, pose, lit, forwardTo, digitAt, Drums } from "../src/mechanism.js";
 const text = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { if (ok) pass++; else { fail++; console.log("FAIL " + name, detail ?? ""); } };
@@ -19,6 +19,7 @@ for (const [digit, shown] of [["hour_tens", 1], ["hour_ones", 2], ["minute_tens"
 }
 
 // ---------- the lever's pin stays in the middle of the groove cut in its cam, all the way round ----------
+const drawn = JSON.parse(text("models/cams.json"));
 const pair = String.raw`\[(-?[\d.]+)(?: mm)?, (-?[\d.]+)(?: mm)?\]`;
 for (const s of SEGMENTS) {
   const cam = text(`cad/source/cam_${s}.part`), lever = text(`cad/source/lever_${s}.part`);
@@ -29,6 +30,9 @@ for (const s of SEGMENTS) {
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }));
   const pin = lever.match(new RegExp(String.raw`sketch (?:pin|stub)\w* on [^\n]*center: ` + pair)).slice(1).map(Number);
   const pivot = lever.match(/frame pivot = place\(origin: \[(-?[\d.]+) mm, [^,]+, (-?[\d.]+) mm/).slice(1).map(Number);
+  check(`lever ${s} has the CAD's pin and post`, String(LEVER[s].pin) === String(pin) && String(LEVER[s].pivot) === String(pivot), [LEVER[s], pin, pivot]);
+  const drawnLoop = (d) => d.flat().join(), round = (l) => l.map((p) => p.map((v) => +v.toFixed(2)));
+  check(`cams.json has the CAD's groove ${s}`, drawnLoop(drawn[s].slice(0, 2).map(round)) === drawnLoop([outer, inner].map(round)));
   let worst = 0;
   for (let drum = 0; drum < 360; drum += 1.5) {
     const turn = (v, a) => { const c = Math.cos(a * Math.PI / 180), n = Math.sin(a * Math.PI / 180); return [c * v[0] - n * v[1], n * v[0] + c * v[1]]; };

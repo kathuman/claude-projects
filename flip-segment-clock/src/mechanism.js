@@ -4,12 +4,12 @@ export const STEP = 36;                    // drum angle from one digit to the n
 const LIT = { a: "02356789", b: "01234789", c: "013456789", d: "0235689", e: "0268", f: "045689", g: "2345689" };
 const RAMP = 34, CRANK = 4.6;              // the part of each step in which bars turn, and the bar's crank radius
 const RAD = Math.PI / 180;
-// lever: pivot, fork centre with the lever level, the fork's working direction, and its shift from there when the bar is black
-const LEVER = {
-  a: { pivot: [-23, 12], fork: [5, 30.5], along: 1, shift: -3.25 }, b: { pivot: [23, -12], fork: [15.25, 21.75], along: 0, shift: 3.25 },
-  c: { pivot: [23, 12], fork: [15.25, -21.75], along: 0, shift: -3.25 }, d: { pivot: [23, -12], fork: [-5, -30.5], along: 1, shift: 3.25 },
-  e: { pivot: [-23, 12], fork: [-15.25, -21.75], along: 0, shift: -3.25 }, f: { pivot: [-23, -12], fork: [-15.25, 21.75], along: 0, shift: 3.25 },
-  g: { pivot: [23, 12], fork: [-6, 0], along: 1, shift: 3.25 },
+// lever: pivot, the pin in the cam's groove, fork centre with the lever level, the fork's working direction, and its shift from there when the bar is black
+export const LEVER = {
+  a: { pivot: [-23, 12], pin: [-3.415, 16.143], fork: [5, 30.5], along: 1, shift: -3.25 }, b: { pivot: [23, -12], pin: [15.194, 6.434], fork: [15.25, 21.75], along: 0, shift: 3.25 },
+  c: { pivot: [23, 12], pin: [15.194, -6.434], fork: [15.25, -21.75], along: 0, shift: -3.25 }, d: { pivot: [23, -12], pin: [3.415, -16.143], fork: [-5, -30.5], along: 1, shift: 3.25 },
+  e: { pivot: [-23, 12], pin: [-15.194, -6.434], fork: [-15.25, -21.75], along: 0, shift: -3.25 }, f: { pivot: [-23, -12], pin: [-15.194, 6.434], fork: [-15.25, 21.75], along: 0, shift: 3.25 },
+  g: { pivot: [23, 12], pin: [3.415, 16.143], fork: [-6, 0], along: 1, shift: 3.25 },
 };
 
 export const lit = (segment, digit) => LIT[segment].includes(String(digit));
