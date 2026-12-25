@@ -1,8 +1,8 @@
-// The movements shown on the page: joint angles over time. These are the same foot paths that were run in the
-// design's physics simulation, played here as an animation with no forces, friction or balance.
-import { LEGS, legAngles } from "./kinematics.js?v=0.1.0";
+// The movements shown on the page: joint angles over time. The robot's own program (firmware/walker/gait.h) uses the same
+// foot paths, and tests/firmware.test.js compares the two. Here they are an animation, with no forces or balance.
+import { LEGS, legAngles } from "./kinematics.js?v=0.2.0";
 
-export const TROT = { height: 102, stride: 50, lift: 16, duty: 0.55, period: 0.3, trim: -4, lean: 12 };
+export const TROT = { height: 105, stride: 44, lift: 16, duty: 0.55, period: 0.3, trim: 0, lean: 12 };
 const PHASE = { front_left: 0, rear_right: 0, front_right: 0.5, rear_left: 0.5 };   // diagonal pairs step together
 const lean = (leg) => (leg.startsWith("front") ? TROT.lean : -TROT.lean);
 
@@ -24,7 +24,7 @@ export function dance(t, amount = 1) {
   const pose = {}, sway = 7 * amount * Math.sin(t / 1.8 * 2 * Math.PI);
   for (const leg of LEGS) {
     const rear = leg.startsWith("rear");
-    const a = legAngles(TROT.trim, TROT.height - amount * 15 * (1 + Math.sin(t / 0.9 * 2 * Math.PI + (rear ? Math.PI : 0))));
+    const a = legAngles(TROT.trim, TROT.height - amount * 13 * (1 + Math.sin(t / 0.9 * 2 * Math.PI + (rear ? Math.PI : 0))));
     pose[`${leg}.swing`] = lean(leg) + (PHASE[leg] ? -sway : sway);
     pose[`${leg}.hip`] = a.hip; pose[`${leg}.knee`] = a.knee;
   }

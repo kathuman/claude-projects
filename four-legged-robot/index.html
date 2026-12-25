@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
@@ -49,8 +49,9 @@
       <tr><th>Weight</th><td>678 g</td></tr>
       <tr><th>Joints</th><td>12 (side swing, hip and knee in each leg)</td></tr>
       <tr><th>Servos</th><td>12 × MG92B at 6 V</td></tr>
-      <tr><th>Walking</th><td>0.57 m in a 10 s scene, stays upright</td></tr>
-      <tr><th>Sideways shove</th><td>Stays upright at 2 N for 0.25 s</td></tr>
+      <tr><th>Walking</th><td>About 17 cm/s, stays upright</td></tr>
+      <tr><th>Turning on the spot</th><td>About 90° in 5 s</td></tr>
+      <tr><th>Sideways shove, 0.25 s</th><td>Standing: takes 2 N. Walking: takes 1 N, falls at 2 N</td></tr>
       <tr><th>Servo stall margin</th><td>2.1× walking, 1.8× dancing</td></tr>
       <tr><th>Hard landing</th><td>Thigh 2.1, shin 2.43 (target 2)</td></tr>
       <tr><th>Filament</th><td>About 369 g PETG and 10 g TPU</td></tr>
@@ -61,6 +62,7 @@
     <p>Print one hip bracket and check that your servo fits before you print the rest.</p>
     <ul class="files">
       <li><a href="https://github.com/kathuman/claude-projects/blob/main/four-legged-robot/BUILD.md">Build guide and shopping list</a></li>
+      <li><a href="https://github.com/kathuman/claude-projects/tree/main/four-legged-robot/firmware/walker">Walking program for the ESP32</a></li>
       <li><a href="print/plate-1-petg.3mf" download>Plate 1, PETG (3MF)</a></li>
       <li><a href="print/plate-2-petg.3mf" download>Plate 2, PETG (3MF)</a></li>
       <li><a href="print/plate-3-tpu.3mf" download>Plate 3, TPU (3MF)</a></li>
@@ -71,7 +73,7 @@
   <div>
     <h2>Not proven yet</h2>
     <ul>
-      <li>There is no walking program yet, so a finished robot will not walk.</li>
+      <li>The walking program has only run in simulation, never on a real robot.</li>
       <li>The circuit, the regulator's temperature and the press fits are untested.</li>
       <li>Front and rear legs can hit each other at full reach, and so can the front legs swung fully inward.</li>
       <li>A poor print of a thigh or shin could break on a hard landing.</li>
@@ -79,6 +81,6 @@
   </div>
 </section>
 <footer class="foot">Part of <a href="../">AI Projects</a> · <a href="https://github.com/kathuman/claude-projects/tree/main/four-legged-robot">Source</a> · Built with Claude · 3D: three.js</footer>
-<script type="module" src="app.js?v=0.1.0"></script>
+<script type="module" src="app.js?v=0.2.0"></script>
 </body>
 </html>

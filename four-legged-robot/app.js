@@ -3,10 +3,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { LEGS, KINDS, feet, restPose, clampPose } from "./src/kinematics.js?v=0.1.0";
-import { TROT, trot, dance } from "./src/gait.js?v=0.1.0";
+import { LEGS, KINDS, feet, restPose, clampPose } from "./src/kinematics.js?v=0.2.0";
+import { TROT, trot, dance } from "./src/gait.js?v=0.2.0";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const $ = (id) => document.getElementById(id);
 $("ver").textContent = "v" + VERSION;
 const NAMES = { swing: "Side swing", hip: "Hip", knee: "Knee" };

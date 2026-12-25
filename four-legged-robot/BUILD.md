@@ -96,7 +96,7 @@ Single parts are in [`print/stl`](print/stl), already lying the right way up. ST
 
 5. **Put the shins on the knees**  
    Hold the leg in the standing pose (swing 12° outward, hip 37.5°, knee 73°) and push the horn onto the shaft.  
-   The nearest tooth is close enough. Your program can trim the rest.  
+   The nearest tooth is close enough. You trim the rest in software later.  
    Fix it with the small screw from the servo's bag.  
 
 6. **Push on the rubber feet**  
@@ -197,11 +197,12 @@ Single parts are in [`print/stl`](print/stl), already lying the right way up. ST
    Within each leg go side swing, hip, knee.  
    The brown or black wire goes to the GND row.  
 
-26. **Load a first test program**  
-   Unplug the battery and keep fingers clear of the legs, then connect USB.  
-   In the Arduino IDE, install the Adafruit PWM Servo Driver library.  
-   Set 50 Hz and send 1500 µs to channels 0 to 11, which is the standing pose.  
-   The legs should stay limp on USB. If any moves, unplug at once: the diode is backwards or V+ is connected.  
+26. **Load the program**  
+   Take the battery out and keep it out. **Never have USB and the battery connected together**: the controller may only have one power source, and two can damage it or your computer.  
+   In the Arduino IDE, install the "esp32" boards by Espressif and the library "Adafruit PWM Servo Driver Library".  
+   Open [`firmware/walker/walker.ino`](firmware/walker/walker.ino). In `config.h`, choose your own `WIFI_PASSWORD` of 8 or more characters.  
+   Connect USB, choose "ESP32 Dev Module" and upload. The Serial Monitor at 115200 should greet you and name the robot's Wi-Fi.  
+   Unplug USB. The legs should have stayed limp throughout. If any moved, stop: the diode is backwards or V+ is connected.  
 
 27. **Fit the battery and its door**  
    Switch off. Turn the robot on its back.  
@@ -209,11 +210,15 @@ Single parts are in [`print/stl`](print/stl), already lying the right way up. ST
    Lay the battery in the tray against the tail end, with a thin strip of foam on top, and the plugs in front of the stop.  
    Hook the door's tongue in at the tail end, swing it shut and add the M3 × 10 mm screw. Don't force it over a wire.  
 
-28. **Test it off the ground**  
-   Rest the trunk's edges on two blocks, with the legs hanging free and fingers clear.  
-   Switch on. Switch off at once if a servo buzzes hard or anything gets hot.  
-   Then move one joint at a time, in small steps.  
-   Turn each leg off by pulling its fuse, to check that all four fuses are wired.  
+28. **Calibrate it off the ground**  
+   Rest the trunk's edges on two blocks, with the legs hanging free and fingers clear. USB stays unplugged.  
+   Switch on. The legs should stay limp. Switch off at once if a servo buzzes hard or anything gets hot.  
+   Join the robot's Wi-Fi with your phone, open `http://192.168.4.1` and open Setup. Type `help` for the commands.  
+   **Direction:** send `test 0`. That servo goes to its middle, then turns 10 degrees and back, and the text says which way it should go. If it goes the other way, send `dir 0`. Repeat for 0 to 11. If every one is wrong, send `flip` instead.  
+   **Scale:** hold an angle gauge to a thigh, then compare its middle with `test 1 -30`. If it turns by some angle A instead of 30, send `scale` with the old value (11.1) times 30, divided by A. If it turns too far, the number gets smaller. Repeat the test.  
+   **Middle:** test each joint again and shift it with `trim`, such as `trim 5 40`, until its middle matches the standing pose (swing 12° outward, hip 37.5°, knee 73°).  
+   Send `show` to see the values, then `save`. Walking stays locked until you do.  
+   Send `stand`, then hold Forward and watch the legs step in the air. Pull each leg's fuse with the power off, and check that only that leg goes limp.  
 
 29. **Close the back**  
    Switch off. Lead the cables over the battery bay's roof, clear of the regulator and the servos.  
@@ -226,9 +231,11 @@ Single parts are in [`print/stl`](print/stl), already lying the right way up. ST
    If any is too hot to keep a finger on, or the battery is more than warm, stop and find out why.  
    Keep the slots in the belly, side and back clear.  
 
-31. **Teach it to walk**  
-   Walking needs a program that you write or adapt. This design doesn't include one.  
-   Keep each joint inside the limits in [`models/robot.json`](models/robot.json), and keep the legs from reaching each other.  
+31. **Let it walk**  
+   Set it on a hard floor with a clear 1 m around it, never on a table. Hold it lightly by the trunk and tap Stand up, since the legs jump to their places.  
+   Hold Forward for a second, then let go. Letting go stops it, and so does losing the connection. Try Back, Left and Right the same way.  
+   If it falls, tap Limp, which turns every servo off. Expect to tune it: the walk has only run in simulation. `STRIDE`, `LIFT` and `PERIOD` in [`gait.h`](firmware/walker/gait.h) are the first values to try, in small steps.  
+   It stops walking forward when something is closer than about 17 cm ahead. It sees nothing beside or behind it, and no drop such as a stair.  
    When the alarm sounds, stop and switch off. The cutoff board is only a backup.  
    Take the battery out by its door to store or charge it. Never charge it inside the robot or alone, or if it's swollen or below 3 V per cell.  
-   Run the robot on the floor, not on a table. It isn't a toy for young children.
+   It isn't a toy for young children.

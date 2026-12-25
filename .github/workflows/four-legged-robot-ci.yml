@@ -23,6 +23,22 @@ jobs:
           node-version: 22
       - run: node four-legged-robot/tests/kinematics.test.js
       - run: node four-legged-robot/tests/files.test.js
+      - run: node four-legged-robot/tests/firmware.test.js
       - name: Syntax-check the page scripts
         run: for f in four-legged-robot/src/*.js four-legged-robot/app.js; do node --check "$f"; done
         shell: bash
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile for the ESP32, with the phone remote on
+        run: |
+          sed -i 's/WIFI_PASSWORD ""/WIFI_PASSWORD "test-only-123"/' four-legged-robot/firmware/walker/config.h
+          export ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.13
+          arduino-cli lib install "Adafruit PWM Servo Driver Library"
+          arduino-cli compile --fqbn esp32:esp32:esp32 four-legged-robot/firmware/walker
