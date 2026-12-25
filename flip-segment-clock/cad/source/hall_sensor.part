@@ -1,0 +1,10 @@
+partdown 3
+part "Hall sensor" {
+  material "Epoxy" (density: 1800 kg/m3)
+  color "#26282b"
+  bought
+  designation "A3144 or similar, TO-92 case"
+  sketch plan on xz(-56.4 mm) { outline = rect(4.1 mm, 3 mm, center: [0, 9 mm]) }
+  case = extrude(plan, 1.5 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

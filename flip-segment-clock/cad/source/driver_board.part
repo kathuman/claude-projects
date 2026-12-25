@@ -1,0 +1,17 @@
+partdown 3
+part "Motor driver board" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#2d6a4a"
+  bought
+  designation ""
+  // rough: a common ULN2003 board, 35 x 32 mm
+  sketch board_plan on xz(-75 mm) { outline = rect(35 mm, 32 mm) - repeat(circle(d: 3 mm), at: [[14.5 mm, 13 mm], [-14.5 mm, 13 mm], [14.5 mm, -13 mm], [-14.5 mm, -13 mm]]) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch chip_plan on xz(-73.6 mm) { outline = rect(20 mm, 7 mm, center: [-2 mm, -2 mm]) }
+  chip = extrude(chip_plan, 4 mm)
+  sketch plug_plan on xz(-73.6 mm) { outline = rect(15 mm, 6 mm, center: [0, 8 mm]) }
+  plug = extrude(plug_plan, 7 mm)
+  color chip "#26282b"
+  color plug "#f1f0ec"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

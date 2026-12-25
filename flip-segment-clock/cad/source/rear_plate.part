@@ -1,0 +1,26 @@
+partdown 3
+part "Rear plate" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+  sketch plate_plan on xz(-57.8 mm) { outline = rect(54.4 mm, 86 mm, corner: 3 mm) }
+  plate = extrude(plate_plan, 3 mm)
+  // Pillars that carry the front plate
+  sketch pillar_plan on xz(-55 mm) { outline = repeat(circle(d: 7.2 mm), at: [[20.5 mm, 39.4 mm], [-20.5 mm, 39.4 mm], [20.5 mm, -39.4 mm], [-20.5 mm, -39.4 mm]]) }
+  pillars = extrude(pillar_plan, 40.4 mm)
+  sketch pilot_plan on xz(-14.6 mm) { outline = repeat(circle(d: 2.6 mm), at: [[20.5 mm, 39.4 mm], [-20.5 mm, 39.4 mm], [20.5 mm, -39.4 mm], [-20.5 mm, -39.4 mm]]) }
+  pilot_holes = cut(pilot_plan, depth: 10 mm)
+  // Motor collar in the middle, and its two screws
+  sketch motor_plan on xz { outline = circle(d: 10.4 mm) + repeat(circle(d: 2.6 mm), at: [[17.5 mm, -8 mm], [-17.5 mm, -8 mm]]) }
+  motor_holes = cut(motor_plan)
+  sketch post_plan on xz(-54.8 mm) { outline = repeat(circle(d: 3.1 mm), at: [[23 mm, 12 mm], [-23 mm, 12 mm], [23 mm, -12 mm], [-23 mm, -12 mm]]) }
+  post_holes = cut(post_plan, depth: 2.4 mm)
+  // Pocket for the Hall sensor, facing the magnet, with a slot for its three legs
+  sketch sensor_plan on xz(-54.8 mm) { outline = rect(4.5 mm, 3.4 mm, center: [0, 9 mm]) }
+  sensor_pocket = cut(sensor_plan, depth: 1.6 mm)
+  sketch leg_plan on xz { outline = rect(4.5 mm, 1.6 mm, center: [0, 10.7 mm]) }
+  leg_slot = cut(leg_plan)
+  frame print_bed = place(plate.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

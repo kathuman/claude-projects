@@ -1,0 +1,55 @@
+partdown 3
+part "Front carrier plate" {
+  material "PLA"
+  color "#f1f0ec"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+  // Plate behind the bars, with its corners cut away for the case's screw columns
+  sketch plate_plan on xz(-14.6 mm) { outline = rect(54.4 mm, 104 mm) - repeat(rect(12 mm, 20 mm), at: [[27 mm, 52.9 mm], [-27 mm, 52.9 mm], [27 mm, -52.9 mm], [-27 mm, -52.9 mm]]) }
+  plate = extrude(plate_plan, 3 mm)
+  // Windows for the seven lever fingers
+  sketch window_plan on xz { outline = rect(5.81 mm, 12.9 mm, center: [-5.785 mm, 0], corner: 1.2 mm) + rect(7.437 mm, 12.9 mm, center: [4.726 mm, 30.5 mm], corner: 1.2 mm) + rect(7.437 mm, 12.9 mm, center: [-4.726 mm, -30.5 mm], corner: 1.2 mm) + rect(12.9 mm, 4.6 mm, center: [-15.25 mm, 21.585 mm], corner: 1.2 mm) + rect(12.9 mm, 4.6 mm, center: [15.25 mm, -21.585 mm], corner: 1.2 mm) + rect(12.9 mm, 4.6 mm, center: [15.25 mm, 21.585 mm], corner: 1.2 mm) + rect(12.9 mm, 4.6 mm, center: [-15.25 mm, -21.585 mm], corner: 1.2 mm) }
+  windows = cut(window_plan)
+  // Snap clips that hold the bars' steel axles
+  sketch top_clip_1_plan on yz(-3 mm) { outline = circle(r: 2 mm, center: [4.8 mm, 30.5 mm]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, 30.5 mm]) - circle(r: 1.05 mm, center: [4.8 mm, 30.5 mm]) - rect(3 mm, 1.7 mm, center: [3.3 mm, 30.5 mm]) }
+  top_clip_1 = extrude(top_clip_1_plan, 2.4 mm)
+  sketch top_clip_2_plan on yz(-7.7 mm) { outline = circle(r: 2 mm, center: [4.8 mm, 30.5 mm]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, 30.5 mm]) - circle(r: 1.05 mm, center: [4.8 mm, 30.5 mm]) - rect(3 mm, 1.7 mm, center: [3.3 mm, 30.5 mm]) }
+  top_clip_2 = extrude(top_clip_2_plan, 2.4 mm)
+  sketch middle_clip_1_plan on yz(0.6 mm) { outline = circle(r: 2 mm, center: [4.8 mm, 0]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, 0]) - circle(r: 1.05 mm, center: [4.8 mm, 0]) - rect(3 mm, 1.7 mm, center: [3.3 mm, 0]) }
+  middle_clip_1 = extrude(middle_clip_1_plan, 2.4 mm)
+  sketch middle_clip_2_plan on yz(5.3 mm) { outline = circle(r: 2 mm, center: [4.8 mm, 0]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, 0]) - circle(r: 1.05 mm, center: [4.8 mm, 0]) - rect(3 mm, 1.7 mm, center: [3.3 mm, 0]) }
+  middle_clip_2 = extrude(middle_clip_2_plan, 2.4 mm)
+  sketch bottom_clip_1_plan on yz(0.6 mm) { outline = circle(r: 2 mm, center: [4.8 mm, -30.5 mm]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, -30.5 mm]) - circle(r: 1.05 mm, center: [4.8 mm, -30.5 mm]) - rect(3 mm, 1.7 mm, center: [3.3 mm, -30.5 mm]) }
+  bottom_clip_1 = extrude(bottom_clip_1_plan, 2.4 mm)
+  sketch bottom_clip_2_plan on yz(5.3 mm) { outline = circle(r: 2 mm, center: [4.8 mm, -30.5 mm]) + rect(7.4 mm, 3.2 mm, center: [8.5 mm, -30.5 mm]) - circle(r: 1.05 mm, center: [4.8 mm, -30.5 mm]) - rect(3 mm, 1.7 mm, center: [3.3 mm, -30.5 mm]) }
+  bottom_clip_2 = extrude(bottom_clip_2_plan, 2.4 mm)
+  sketch upper_clips_1_plan on xy(12.25 mm) {
+    left = circle(r: 2 mm, center: [-15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [-15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [-15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [-15.25 mm, 3.3 mm])
+    right = circle(r: 2 mm, center: [15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [15.25 mm, 3.3 mm])
+  }
+  upper_clips_1 = extrude(upper_clips_1_plan, 2.4 mm)
+  sketch upper_clips_2_plan on xy(7.55 mm) {
+    left = circle(r: 2 mm, center: [-15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [-15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [-15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [-15.25 mm, 3.3 mm])
+    right = circle(r: 2 mm, center: [15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [15.25 mm, 3.3 mm])
+  }
+  upper_clips_2 = extrude(upper_clips_2_plan, 2.4 mm)
+  sketch lower_clips_1_plan on xy(-14.65 mm) {
+    left = circle(r: 2 mm, center: [-15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [-15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [-15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [-15.25 mm, 3.3 mm])
+    right = circle(r: 2 mm, center: [15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [15.25 mm, 3.3 mm])
+  }
+  lower_clips_1 = extrude(lower_clips_1_plan, 2.4 mm)
+  sketch lower_clips_2_plan on xy(-9.95 mm) {
+    left = circle(r: 2 mm, center: [-15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [-15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [-15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [-15.25 mm, 3.3 mm])
+    right = circle(r: 2 mm, center: [15.25 mm, 4.8 mm]) + rect(3.2 mm, 7.4 mm, center: [15.25 mm, 8.5 mm]) - circle(r: 1.05 mm, center: [15.25 mm, 4.8 mm]) - rect(1.7 mm, 3 mm, center: [15.25 mm, 3.3 mm])
+  }
+  lower_clips_2 = extrude(lower_clips_2_plan, 2.4 mm)
+  // Blind holes for the four lever posts and the spindle pin
+  sketch post_plan on xz(-12.4 mm) { outline = repeat(circle(d: 3.1 mm), at: [[23 mm, 12 mm], [-23 mm, 12 mm], [23 mm, -12 mm], [-23 mm, -12 mm]]) + circle(d: 3.3 mm) }
+  post_holes = cut(post_plan, depth: 4 mm)
+  // Screws into the pillars, and into the case
+  sketch screw_plan on xz { outline = repeat(circle(d: 3.4 mm), at: [[20.5 mm, 39.4 mm], [-20.5 mm, 39.4 mm], [20.5 mm, -39.4 mm], [-20.5 mm, -39.4 mm], [14 mm, 48.8 mm], [-14 mm, 48.8 mm], [14 mm, -48.8 mm], [-14 mm, -48.8 mm]]) }
+  screw_holes = cut(screw_plan)
+  frame posts = place(origin: [23 mm, 12.6 mm, 12 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(plate.back, at: [0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

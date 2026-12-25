@@ -1,0 +1,6 @@
+{
+  "name": "flip-segment-clock",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tests/mechanism.test.js && node tests/files.test.js && sh tests/run.sh" }
+}

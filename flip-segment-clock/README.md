@@ -1,96 +1,55 @@
-# Flip-segment clock: firmware
+# Flip-segment Clock
 
-The ESP32 program for a 3D-printed clock whose four 7-segment digits are black and white bars that turn over.
-One 28BYJ-48 stepper per digit turns a drum of seven cams, and a Hall sensor finds a magnet at digit 0.
+A desk clock to 3D print. Each of its four digits has seven black and white bars that turn over, so the time is shown by
+moving parts and stays readable with the lights on and the motors off. One small motor per digit turns a drum of seven
+cams, and a lever carries each cam's movement to its bar.
 
-**Status:** tested against simulated motors, sensors and Wi-Fi. It has not run on a real clock yet.
+**[Open the page](https://kathuman.github.io/claude-projects/flip-segment-clock/)** · [Build guide](BUILD.md) · [Firmware](firmware/README.md)
 
-## Load it
+> **Status: early design. Nobody has built it yet.** One digit's mechanism was checked in CAD every 6° of a full turn and
+> nothing collided. The firmware compiles for the ESP32 and passes its tests against simulated hardware.
 
-1. Install the [Arduino IDE](https://www.arduino.cc/en/software), open *Boards Manager*, and install **esp32 by Espressif Systems**, version 3.
-2. Open `firmware/flip_clock/flip_clock.ino`. No extra libraries are needed.
-3. Choose the board **ESP32 Dev Module** and its port, then *Upload*.
-4. Open the *Serial Monitor* at **115200 baud**, set to **Newline**, and type `help`.
+**Not proven:** friction, print tolerances, the press and snap fits, the wiring, and the motors' torque, which a hand
+estimate puts at about twice what is needed. The sensors see the drums and not the bars, so the clock can't tell if a bar
+sticks. Print and test one digit first.
 
-Keep the clock's own charger unplugged while the ESP32 is connected to a computer.
+## The clock
 
-## First: one digit
-
-It starts in test mode, and nothing moves until you ask. Before you connect the motor, turn the digit by hand and
-check that no bar binds.
-
-| Type | What should happen |
+| | |
 |---|---|
-| `digit 1` | Chooses the hours tens driver and sensor. Use 1 to 4 for wherever you wired it. |
-| `sensor` | Turn the drum by hand *before the motor is fitted*: it reports the magnet once a turn. Type it again to stop. |
-| `home` | Up to two turns, about 20 s, then 0. |
-| `next` | 1. **If you get 9, type `flip`, then `home`.** |
-| `jog 10`, `jog -10` | Nudges the drum about 1 degree. Repeat until all seven bars sit flat, then type `zero` to save. |
-| `measure` | Measures one full turn and saves it. Gearboxes differ by 0.5%. |
-| `cycle 10` | Ten full turns, stopping at every digit, about 3 minutes. It reports lost steps. |
+| Size | 240 × 110 × 86 mm |
+| Drive | 4 × 28BYJ-48 steppers with ULN2003 boards, a tenth of a turn per digit, forward only |
+| Finding zero | A magnet on each drum and an A3144 Hall sensor |
+| Electronics | ESP32 DevKit, time over Wi-Fi, 5 V USB-C |
+| Speed | About 1.1 s per digit, 6 s for 09:59 to 10:00, 13 s at midnight |
+| Filament | About 625 g PLA in two colors, sized for a 256 mm bed |
 
-**Pass:** `cycle 10` ends with "The motor kept its place", and all seven bars were right at every digit. Watch them,
-because the sensor only sees the drum and can't tell if a bar sticks. Then print the other three digits.
+## Files
 
-If it loses steps, find the bar or lever that binds. As a stopgap, `speed 200` gives the motor more torque.
-
-`off` cuts all motor current at once.
-
-## Then: the clock
-
-```
-ssid My network
-pass my password
-tz CET-1CEST,M3.5.0,M10.5.0/3
-clock
-```
-
-Calibrate all four digits first (`digit 2`, `home`, `next`, …). The settings are stored on the ESP32, not in this
-code, and the password is stored unencrypted. The ESP32 only uses 2.4 GHz Wi-Fi.
-
-| Place | `tz` rule |
+| Path | What |
 |---|---|
-| Central Europe | `CET-1CEST,M3.5.0,M10.5.0/3` |
-| UK, Ireland, Portugal | `GMT0BST,M3.5.0/1,M10.5.0` |
-| US Eastern | `EST5EDT,M3.2.0,M11.1.0` |
-| US Pacific | `PST8PDT,M3.2.0,M11.1.0` |
+| `index.html`, `app.js`, `style.css` | The page. No build step, three.js is vendored |
+| `src/mechanism.js` | Lever and bar angles for a drum angle, and the order in which the drums move |
+| `firmware/` | The ESP32 program and its guide |
+| `models/` | `clock.glb` with a pivot for each joint, and `clock.json` with each joint's axis and rest angle |
+| `print/` | 3MF plates with their settings: one test digit, and the whole clock |
+| `cad/source/` | The CAD sources (Partdown text, from Claude's 3D Builds) |
+| `tools/make_model.py` | Rebuilds `models/` from the CAD tool's mesh export |
 
-Summer time then changes by itself. `12h` and `24h` set the format; in 12-hour mode one o'clock shows as 01:00, since
-a drum has no blank position. `time 14:05` sets the time without Wi-Fi, until the next power cut.
+The page's bars follow the real cam grooves, with no forces or friction. Small screws are left out of its model.
 
-## What to expect
-
-- At power-up all four digits find zero, which takes up to about 40 s. It shows 00:00 until it has the time.
-- One digit takes about 1.1 s. 09:59 to 10:00 takes about 6 s, and midnight about 13 s, because the drums only go
-  forward and pass through other digits.
-- At most two motors run at once, to suit a computer's USB port. On a 2 A charger, set `MAX_MOVING` to 4 in `config.h`.
-- `speed 900` halves these times, but these motors have little torque left there. Raise it only if `cycle 10` still passes.
-- A digit whose sensor or drum fails stops, and gets three more tries a minute apart. The others carry on.
-
-## How it finds zero
-
-A Hall sensor trips well before the magnet is centered, about half a digit early. So the program notes where the signal
-starts and ends, and takes the middle. It checks this again on every turn and corrects small drift.
-
-## Pins
-
-In `firmware/flip_clock/config.h`. They suit an ESP32 DevKit with a WROOM module. On WROVER boards pins 16 and 17 are
-taken, so move those.
-
-| Digit | IN1–IN4 | Sensor |
-|---|---|---|
-| Hours tens | 4, 5, 13, 14 | 34 |
-| Hours ones | 16, 17, 18, 19 | 35 |
-| Minutes tens | 21, 22, 23, 25 | 36 |
-| Minutes ones | 26, 27, 32, 33 | 39 |
-
-The sensors run on 5 V, but each output needs its 10 kΩ resistor to **3.3 V**, never to 5 V.
-
-## Tests
+## Run and test
 
 ```bash
-sh tests/run.sh
+python3 -m http.server 8000
 ```
 
-This runs the real sketch on a computer (it needs g++), against geared motors with backlash, sensors with hysteresis,
-jams, lost steps, a dead sensor, clock changes and ten hours of running. CI also compiles it for the ESP32.
+Open `http://localhost:8000/flip-segment-clock/` if you started it in the repository's root.
+
+```bash
+npm test
+```
+
+The tests need Node and `g++`. They compare the page's bars and levers with the CAD tool's poses, follow each lever's pin
+around the groove in its cam, check that the print files, build guide and versions agree, and run the firmware against
+simulated motors, sensors, Wi-Fi and time.

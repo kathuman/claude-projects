@@ -14,6 +14,7 @@
 [![Ripple tests](https://github.com/kathuman/claude-projects/actions/workflows/ripple-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/ripple-ci.yml)
 [![Cube Studio tests](https://github.com/kathuman/claude-projects/actions/workflows/cube-studio-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/cube-studio-ci.yml)
 [![AI Expectations Gap Map tests](https://github.com/kathuman/claude-projects/actions/workflows/gap-map-validate.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/gap-map-validate.yml)
+[![Flip-segment Clock tests](https://github.com/kathuman/claude-projects/actions/workflows/flip-segment-clock-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/flip-segment-clock-ci.yml)
 [![Four-Legged Robot tests](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
@@ -77,6 +78,7 @@ simulator, a live view of every phone sensor (streamable to a computer), live fa
 | AI Expectations Gap Map | 14 checks: the data files are complete and consistent (blocks a bad refresh), the signal pipeline on an offline fixture, and the projection model (logistic evidence, expectations adjusting to evidence plus a premium, scenario drivers) | CI |
 | Lag Lab | 73 checks: delay and smoothing against exact solutions, exact conservation, the textbook stock-management and workforce results, a decomposition that adds up and vanishes when its cause is removed, and every published equation reproducing the model | CI |
 | Sensor Deck | 93 checks: step and shake detection, compass, FFT, GPS distance, altitude, dew point, CSV, phone-to-computer message checks; the USB bridge's WebSocket framing, relay, origin check and adb handling; the Android app's bridge timing (Flutter) | CI |
+| Flip-segment Clock | About 250 checks: bars and levers against the CAD tool's poses, each lever's pin along the groove in its cam, the ESP32 firmware run against simulated motors, sensors, Wi-Fi and faults, and print files, build guide and versions that agree; the firmware also compiles for the ESP32 | CI |
 | Four-Legged Robot | About 310 checks: leg kinematics against poses computed by the CAD tool, the ESP32 program run against simulated hardware and its faults, its walk against the page's, joint limits, and print files, build guide and versions that agree; the program also compiles for the ESP32 | CI |
 
 If you use any of this, [CITATION.cff](CITATION.cff) has the citation.
@@ -167,6 +169,7 @@ heat-pump-studio/index.html        — https://kathuman.github.io/claude-project
 tech-uni-atlas/index.html          — https://kathuman.github.io/claude-projects/tech-uni-atlas/
 escapement/index.html              — https://kathuman.github.io/claude-projects/escapement/
 string-art/ (built into app/)       — https://kathuman.github.io/claude-projects/string-art/
+flip-segment-clock/index.html      — https://kathuman.github.io/claude-projects/flip-segment-clock/
 four-legged-robot/index.html       — https://kathuman.github.io/claude-projects/four-legged-robot/
 ```
 

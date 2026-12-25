@@ -1,5 +1,16 @@
 [
   {
+    "title": "Flip-segment Clock",
+    "discipline": "mechanical",
+    "status": "early",
+    "thumb": "assets/thumbs/flip-segment-clock.webp",
+    "description": "A desk clock to 3D print whose digits are made of moving parts: each has seven black and white bars that turn over, driven by a drum of seven cams and one small motor. Watch the interactive 3D model tell your local time, step any digit, slow it down, and look inside at the cams and levers. Download the print plates, ESP32 firmware, shopping list and build guide. The motion on the page is tested against the grooves in the CAD parts, and the firmware against simulated motors, sensors and Wi-Fi. It has never run on real hardware: nobody has built the clock yet.",
+    "date": "2026-12-25",
+    "tags": ["javascript", "web", "3d", "three.js", "mechanism", "3d-printing", "cad", "esp32"],
+    "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/flip-segment-clock",
+    "demoUrl": "https://kathuman.github.io/claude-projects/flip-segment-clock/"
+  },
+  {
     "title": "Four-Legged Robot",
     "discipline": "mechanical",
     "status": "early",

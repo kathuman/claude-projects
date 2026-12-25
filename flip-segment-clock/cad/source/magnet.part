@@ -1,0 +1,11 @@
+partdown 3
+part "Magnet" {
+  material "Neodymium" (density: 7500 kg/m3)
+  color "#c9ccd0"
+  bought
+  designation "Neodymium cylinder 4 x 4 mm"
+  sketch plan on xz(-53 mm) { outline = circle(d: 4 mm, center: [0, 9 mm]) }
+  disc = extrude(plan, 4 mm)
+  frame axis = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
