@@ -2,5 +2,5 @@
   "name": "four-legged-robot",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node tests/kinematics.test.js && node tests/firmware.test.js && node tests/files.test.js" }
+  "scripts": { "test": "node tests/kinematics.test.js && node tests/firmware.test.js && node tests/torque.test.js && node tests/files.test.js" }
 }

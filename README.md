@@ -77,7 +77,7 @@ simulator, a live view of every phone sensor (streamable to a computer), live fa
 | AI Expectations Gap Map | 14 checks: the data files are complete and consistent (blocks a bad refresh), the signal pipeline on an offline fixture, and the projection model (logistic evidence, expectations adjusting to evidence plus a premium, scenario drivers) | CI |
 | Lag Lab | 73 checks: delay and smoothing against exact solutions, exact conservation, the textbook stock-management and workforce results, a decomposition that adds up and vanishes when its cause is removed, and every published equation reproducing the model | CI |
 | Sensor Deck | 93 checks: step and shake detection, compass, FFT, GPS distance, altitude, dew point, CSV, phone-to-computer message checks; the USB bridge's WebSocket framing, relay, origin check and adb handling; the Android app's bridge timing (Flutter) | CI |
-| Four-Legged Robot | About 310 checks: leg kinematics against poses computed by the CAD tool, the ESP32 program run against simulated hardware and its faults, its walk against the page's, joint limits, and print files, build guide and versions that agree; the program also compiles for the ESP32 | CI |
+| Four-Legged Robot | About 400 checks: leg kinematics against poses computed by the CAD tool, the ESP32 program run against simulated hardware and its faults, its walk against the page's, joint limits, the torque formulas against the CAD tool, and print files, drawings, build guide and versions that agree; the program also compiles for the ESP32 | CI |
 
 If you use any of this, [CITATION.cff](CITATION.cff) has the citation.
 

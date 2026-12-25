@@ -23,6 +23,7 @@ jobs:
           node-version: 22
       - run: node four-legged-robot/tests/kinematics.test.js
       - run: node four-legged-robot/tests/files.test.js
+      - run: node four-legged-robot/tests/torque.test.js
       - run: node four-legged-robot/tests/firmware.test.js
       - name: Syntax-check the page scripts
         run: for f in four-legged-robot/src/*.js four-legged-robot/app.js; do node --check "$f"; done

@@ -1,0 +1,136 @@
+{
+ "title": "Check torque",
+ "about": "Can the servos lift the robot?",
+ "show": "model",
+ "format": "4.159",
+ "headline": "{margin:1}× the torque it needs",
+ "look": "left",
+ "faint": "rest",
+ "let": {
+  "thigh_l": "front_left.thigh.length",
+  "shin_l": "front_left.shin.length",
+  "stall": "0.32 N·m",
+  "weight": "(all.mass + load) * gravity",
+  "upright": "cos(front_left.lean)",
+  "reach": "sqrt(thigh_l^2 + shin_l^2 + 2 * thigh_l * shin_l * cos(bend))",
+  "lever": "thigh_l * shin_l * sin(bend) / reach",
+  "per_foot": "weight / feet",
+  "knee_need": "per_foot * upright * lever",
+  "side_need": "per_foot * (reach * sin(front_left.lean) + 4 mm)",
+  "worst": "max(knee_need, side_need)",
+  "margin": "stall / worst",
+  "spare": "max(0 kg, stall / 2 / (upright * lever) * feet / gravity - all.mass)",
+  "fold": "atan2(shin_l * sin(bend), thigh_l + shin_l * cos(bend))",
+  "front_left.knee": "bend",
+  "front_left.hip": "fold",
+  "front_right.knee": "bend",
+  "front_right.hip": "fold",
+  "rear_left.knee": "bend",
+  "rear_left.hip": "fold",
+  "rear_right.knee": "bend",
+  "rear_right.hip": "fold"
+ },
+ "note": "Hand calculation of steady lifting, with each foot under its hip. Walking adds jolts on top, so aim for 2× or more.",
+ "rows": [
+  {
+   "name": "Knee bend",
+   "slider": "bend",
+   "range": [
+    "20 deg",
+    "105 deg"
+   ],
+   "start": "73 deg",
+   "step": "1 deg",
+   "shownAs": "angle"
+  },
+  {
+   "name": "Feet carrying",
+   "slider": "feet",
+   "range": [
+    2,
+    4
+   ],
+   "start": 2,
+   "step": 1
+  },
+  {
+   "name": "Extra load",
+   "slider": "load",
+   "range": [
+    "0 g",
+    "500 g"
+   ],
+   "start": "0 g",
+   "step": "10 g",
+   "shownAs": "mass (g)"
+  },
+  {
+   "name": "Knee servo",
+   "parts": [
+    "front_left.knee_servo",
+    "front_right.knee_servo",
+    "rear_left.knee_servo",
+    "rear_right.knee_servo"
+   ],
+   "color": "orange",
+   "value": "{knee_need as torque}",
+   "bar": "knee_need / stall",
+   "warn": "knee_need > stall / 2",
+   "label": true,
+   "note": "An MG92B stalls at about 0.32 N·m on 6 V. Sellers quote 0.30 to 0.34."
+  },
+  {
+   "name": "Side-swing servo",
+   "parts": [
+    "front_left.swing_servo",
+    "front_right.swing_servo",
+    "rear_left.swing_servo",
+    "rear_right.swing_servo"
+   ],
+   "color": "blue",
+   "value": "{side_need as torque}",
+   "bar": "side_need / stall",
+   "warn": "side_need > stall / 2",
+   "note": "The outward lean makes these work, even standing still."
+  },
+  {
+   "name": "Robot weight",
+   "parts": [
+    "trunk"
+   ],
+   "value": "{all.mass as mass}"
+  },
+  {
+   "name": "Load at 2× margin",
+   "value": "{spare as mass}",
+   "note": "Extra load that leaves the knees twice the torque they need, in this pose."
+  }
+ ],
+ "charts": [
+  {
+   "name": "Knee torque needed",
+   "shownAs": "torque",
+   "x": "bend",
+   "label": "Knee bend",
+   "lines": [
+    {
+     "name": "Needed",
+     "y": "knee_need"
+    },
+    {
+     "name": "Half of stall",
+     "y": "stall / 2",
+     "dashed": true
+    },
+    {
+     "name": "Stall",
+     "y": "stall",
+     "dashed": true
+    }
+   ]
+  }
+ ],
+ "inputs": [
+  "front_left.hip_servo.torque_limit = 0.19 N·m"
+ ]
+}

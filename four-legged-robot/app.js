@@ -3,15 +3,19 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { LEGS, KINDS, feet, restPose, clampPose } from "./src/kinematics.js?v=0.2.0";
-import { TROT, trot, dance } from "./src/gait.js?v=0.2.0";
+import { LEGS, KINDS, feet, restPose, clampPose } from "./src/kinematics.js?v=0.3.0";
+import { TROT, trot, dance } from "./src/gait.js?v=0.3.0";
+import { startTorque } from "./src/torque_view.js?v=0.3.0";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const $ = (id) => document.getElementById(id);
 $("ver").textContent = "v" + VERSION;
 const NAMES = { swing: "Side swing", hip: "Hip", knee: "Knee" };
 const SHELL = new Set(["trunk", "cover", "head", "neck", "battery_door"]);
 const nice = (s) => { s = s.replace(/_/g, " "); return s[0].toUpperCase() + s.slice(1); };
+
+let poseLegs = () => {};                                             // set once the 3D model has loaded
+startTorque((p) => { poseLegs(p); $("stage").scrollIntoView({ behavior: "smooth", block: "center" }); });
 
 const loading = $("loading");
 start().catch((e) => { console.error(e); loading.hidden = false; loading.textContent = "The 3D model could not be shown. Your browser may have WebGL turned off."; });
@@ -101,6 +105,11 @@ async function start() {
     for (const b of document.querySelectorAll("[data-move]")) b.setAttribute("aria-pressed", b.dataset.move === m);
     if (m === "stand") { pose = restPose(robot); show(); syncSliders(); }
   }
+  poseLegs = ({ hip, knee }) => {
+    setMove("hold"); pose = restPose(robot);
+    for (const l of LEGS) { pose[l + ".hip"] = hip; pose[l + ".knee"] = knee; }
+    pose = clampPose(robot, pose); show(); syncSliders();
+  };
   for (const b of document.querySelectorAll("[data-move]")) b.onclick = () => setMove(b.dataset.move);
   $("resetView").onclick = resetView;
   $("inside").onchange = (e) => { for (const m of parts) if (SHELL.has(m.userData.part)) {
