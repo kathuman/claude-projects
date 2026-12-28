@@ -4,9 +4,9 @@
     "discipline": "mechanical",
     "status": "early",
     "thumb": "assets/thumbs/neural-flight-lab-pendulum.webp",
-    "description": "Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum on a cart and to take off and hold an airplane at a target altitude. The network drives, a hand-designed teacher controller marks the correct action in every state it visits, and backpropagation shrinks the gap: imitation learning, not reinforcement learning. See its weights, its error, its output against the correct one, and a map of every decision while it trains; scrub back to earlier epochs, push the pole, send a gust, or take the controls. The gradients are tested against finite differences and the pole's swing against its exact period. The airplane is a simplified side-view model.",
+    "description": "Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum on a cart and to take off and hold an airplane at a target altitude. Then read the trained network as PID gains, fly those gains on their own, add an integral term, and see where they stop standing in for the network. Compare the network, its hand-designed teacher and the PID on the same disturbance, scored on settling time, overshoot, steady error and effort, and test how far each survives a longer pole, a heavier airplane, delay, sensor noise and wind. The network learns by imitation with backpropagation, not reinforcement learning. The gradients are tested against finite differences, the pole's swing against its exact period, and the steady error in wind against the balance of forces. The airplane is a simplified side-view model.",
     "date": "2026-12-28",
-    "tags": ["javascript", "web", "neural-network", "machine-learning", "control", "simulation", "aircraft"],
+    "tags": ["javascript", "web", "neural-network", "machine-learning", "control", "pid", "simulation", "aircraft"],
     "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/neural-flight-lab",
     "demoUrl": "https://kathuman.github.io/claude-projects/neural-flight-lab/"
   },

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.2.0">
+  <link rel="stylesheet" href="style.css?v=0.3.0">
 </head>
 <body>
 <header class="topbar">
@@ -17,7 +17,7 @@
 </header>
 <div class="doc">
 <nav class="toc" aria-label="Sections">
-  <a href="#simulation">Simulation</a><a href="#view">Live view</a><a href="#training">Training</a><a href="#epoch">Epoch</a><a href="#history">Epoch shown</a><a href="#control">Who is in control</a><a href="#run">Run</a><a href="#altitude">Target altitude</a><a href="#speed">Speed</a><a href="#time">Run time</a><a href="#error">Training error</a><a href="#match">Decision match</a><a href="#network">Network</a><a href="#output">Output</a><a href="#map">Decision map</a><a href="#limits">Limits</a>
+  <a href="#simulation">Simulation</a><a href="#view">Live view</a><a href="#training">Training</a><a href="#epoch">Epoch</a><a href="#history">Epoch shown</a><a href="#control">Who is in control</a><a href="#run">Run</a><a href="#altitude">Target altitude</a><a href="#speed">Speed</a><a href="#time">Run time</a><a href="#error">Training error</a><a href="#match">Decision match</a><a href="#network">Network</a><a href="#output">Output</a><a href="#map">Decision map</a><a href="#conditions">Conditions</a><a href="#gains">PID gains</a><a href="#settling">Gains during training</a><a href="#validity">Where the gains hold</a><a href="#compare">Compare</a><a href="#scores">Scores</a><a href="#robust">Robustness</a><a href="#limits">Limits</a>
 </nav>
 <article>
 <h2>A network learns by copying a teacher</h2>
@@ -55,7 +55,7 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <p>While you train, the network is saved after every epoch. The slider puts any saved version in control and restarts the run, so you can compare epoch 5 with epoch 50. Training continues in the background; drag back to the right end to follow it live. The network you get from Load trained comes with 11 saved versions, from epoch 0 to 400.</p></section>
 
 <section id="control"><h2>Who is in control</h2>
-<ul><li><b>Network:</b> the learner.</li><li><b>Teacher:</b> the controller it copies. This is the best the network can hope to match.</li><li><b>You:</b> the arrow keys, or drag on the live view. For the pendulum, left and right move the cart. For the airplane, up and down pitch the nose and left and right set the throttle.</li></ul>
+<ul><li><b>Network:</b> the learner.</li><li><b>PID:</b> only the gains read out of the network. They hold near one operating point, so these runs start there: the pole tilted by 10°, or the airplane in level flight.</li><li><b>Teacher:</b> the controller it copies. This is the best the network can hope to match.</li><li><b>You:</b> the arrow keys, or drag on the live view. For the pendulum, left and right move the cart. For the airplane, up and down pitch the nose and left and right set the throttle.</li></ul>
 <h3>How the teachers work</h3>
 <p>The <b>pendulum teacher</b> has two parts. While the pole is low it moves the cart in time with the swing to pump in energy. Near the top it switches smoothly to a balancing rule. That rule was calculated by pole placement: the four feedback gains are chosen so that small errors die out at chosen rates.</p>
 <p>The <b>airplane teacher</b> is a chain. The altitude error sets a climb rate, the climb rate sets a pitch angle, and the pitch angle sets the elevator. The throttle holds the airspeed near 56 m/s and adds power for climbing.</p></section>
@@ -93,6 +93,43 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <p>The left map is the network's answer in every situation at once, and the right map is the teacher's. Bright colours are strong commands and dark ones weak. The yellow dot is the situation in the live view right now.</p>
 <ul><li><b>Pendulum:</b> pole angle across, swing speed up, to 8 rad/s each way. Green drives right and red left. The cart is taken as standing still in the middle.</li><li><b>Airplane:</b> metres to the target across, climb rate up, to 15 m/s each way. Green raises the nose and red lowers it. Pitch and airspeed are held at cruise.</li></ul>
 <p>The map is a slice: the network has five inputs and a map can show two. The dot's real situation can therefore differ a little from the colour under it.</p></section>
+
+<section id="conditions"><h2>Conditions</h2>
+<p>These sliders change the machine, not the controllers. Nothing is retrained: training always uses normal conditions.</p>
+<ul><li><b>Pole length or mass.</b> The cart follows a speed command, so the pole's mass would make no difference; its length does. For the airplane, only the mass changes, not its resistance to pitching.</li>
+<li><b>Delay.</b> Commands reach the machine late, by up to 233 ms.</li>
+<li><b>Sensor noise.</b> Random errors on every reading at every step, with a standard deviation given as a share of that reading's scale. For example, 5% is 15 cm of cart position or 4 m of altitude.</li>
+<li><b>Steady wind.</b> For the pole, a constant sideways push, given as the acceleration it causes. For the airplane, air that rises or sinks at a constant speed.</li></ul></section>
+
+<section id="gains"><h2>PID gains</h2>
+<p>Near one operating point, a smooth network behaves almost like a straight-line rule. The app finds that rule by nudging each input a little and measuring how much the output moves. The operating points are the pole upright and at rest in the middle, and level flight at 200 m.</p>
+<div class="eq">pendulum:  cart acceleration = P·angle + D·angular velocity + P·position + D·cart speed
+airplane:  elevator = trim + P·altitude error − D·climb rate − P·pitch − D·pitch rate</div>
+<p>Each machine gets two P and D pairs, because it has two things to control at once. The airplane controller also uses the small remaining slopes: the elevator's reaction to airspeed and the whole throttle rule. The table leaves those out.</p>
+<h3>Why there is no I</h3>
+<p>An integral term adds up past errors, and this network has no memory. Under a steady disturbance it therefore stops with a steady error. The slider adds an I term to the PID controller only. It works on the cart position or on the altitude error, and only near the target (within 2.5 m, or 10 m of altitude), so that a large move does not wind it up. An I term is not free: with no wind, it makes the pendulum settle more slowly.</p>
+<p>These are gains for the simulated machines. Do not use them on real hardware without new tuning and safety checks.</p></section>
+
+<section id="settling"><h2>Gains during training</h2>
+<p>Each line is one gain divided by the teacher's gain, so 1× is a perfect copy at the operating point. The lines swing at first and then flatten. They do not have to end at 1×: for the pendulum they usually end higher. The network is judged on its answers in all the situations it meets, not on its slope at one point, and a small smooth network spreads its error where it costs least.</p></section>
+
+<section id="validity"><h2>Where the gains hold</h2>
+<p>The left map is the network's answer and the right map is the answer of its gains. The right map is dimmed wherever they differ by more than 0.15. For the pendulum the bright band runs through upright, from a pole tilted one way and swinging back, to the reverse. Away from it the network does something no fixed set of gains can: it swings the pole up. For the airplane the limits come from the network easing off when the target is far away, which straight-line gains never do.</p></section>
+
+<section id="compare"><h2>Compare</h2>
+<p>The three controllers get identical runs: the same start, the same disturbance and the same random noise, under the conditions set in the control panel. The runs are recalculated whenever the network, the conditions or the I term change.</p>
+<div class="scroll"><table><tr><th>Test</th><th>What happens</th></tr>
+<tr><td>Shove</td><td>From balance, the pole is pushed by 1.5 rad/s after 1 second</td></tr><tr><td>Swing up</td><td>The pole starts hanging down</td></tr>
+<tr><td>Climb 40 m</td><td>From level flight, the target jumps up by 40 m</td></tr><tr><td>Gust</td><td>In level flight, the air rises at up to 9 m/s for 1.6 seconds</td></tr><tr><td>Take off</td><td>From a standstill on the runway to 200 m</td></tr></table></div>
+<p>The PID gains are expected to fail Swing up and Take off, which start far from the operating point.</p></section>
+
+<section id="scores"><h2>Scores</h2>
+<ul><li><b>Settling time:</b> how long until the result stays within 10 cm of the centre with the pole up, or within 2 m of the target. "Never" means not within the test.</li><li><b>Largest cart travel, overshoot, or largest deviation:</b> the worst moment.</li><li><b>Steady error:</b> the average distance from the target over the last 3 seconds.</li><li><b>Effort:</b> the root mean square of the cart's acceleration, or of the elevator's movement around its average.</li></ul></section>
+
+<section id="robust"><h2>Robustness</h2>
+<p>Each square is one value of one condition, with everything else normal. A full green square means the controller passes both tests: Shove and Swing up, or Climb 40 m and Take off. A half yellow one passes only the first. A cross means it fails. The first row is different: it changes the start, from a small tilt or climb to a large one, and squares are either green or a cross.</p>
+<p>Passing means the pole is still up at the end, or the airplane is within 10 m of its target. Reaching the end of the track is allowed; the cart stops there. Because each square is one run, a lone odd result near the edge of a range is normal.</p>
+<p>The network is often no more robust than the teacher it copied. It learned from normal conditions only, so any margin it has comes from the teacher's design and from its own smoothness.</p></section>
 
 <section id="limits"><h2>Limits</h2>
 <ul><li>The network copies a good controller. It does not invent a strategy, and it cannot be expected to beat its teacher.</li><li>The airplane flies in a vertical plane only. It cannot turn or bank, and this is not an engineering-grade flight simulator.</li><li>Neither machine was fitted to real hardware.</li></ul>

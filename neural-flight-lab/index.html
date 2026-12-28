@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.2.0">
+  <link rel="stylesheet" href="style.css?v=0.3.0">
 </head>
 <body>
 <!--APP-->
@@ -27,12 +27,18 @@
     <section data-info="history"><h2>Epoch shown</h2>
       <div class="ctl"><label class="row" for="hist"><span>Go back to epoch</span><output id="hv"></output></label><input id="hist" type="range" min="0" max="1" step="1"></div></section>
     <section data-info="control"><h2>Who is in control</h2>
-      <div class="seg" role="group" aria-label="Who is in control"><button id="d-net" aria-pressed="true">Network</button><button id="d-teach" aria-pressed="false">Teacher</button><button id="d-you" aria-pressed="false">You</button></div>
+      <div class="seg" role="group" aria-label="Who is in control"><button id="d-net" aria-pressed="true">Network</button><button id="d-pid" aria-pressed="false">PID</button><button id="d-teach" aria-pressed="false">Teacher</button><button id="d-you" aria-pressed="false">You</button></div>
       <p class="hint" id="hint"></p></section>
     <section data-info="run"><h2>Run</h2>
       <div class="btns"><button class="btn" id="push">Push pole</button><button class="btn" id="again">Restart run</button><button class="btn" id="pause">Pause</button></div></section>
     <section data-info="altitude" id="tl"><h2>Target altitude</h2>
       <div class="ctl"><label class="row" for="tgt"><span>Metres above the runway</span><output id="tv"></output></label><input id="tgt" type="range" min="50" max="420" step="5" value="200"></div></section>
+    <section data-info="conditions"><h2>Conditions</h2>
+      <div class="ctl"><label class="row" for="c-size"><span id="cn-size"></span><output id="cv-size"></output></label><input id="c-size" type="range"></div>
+      <div class="ctl"><label class="row" for="c-delay"><span>Delay</span><output id="cv-delay"></output></label><input id="c-delay" type="range" min="0" max="14" step="1"></div>
+      <div class="ctl"><label class="row" for="c-noise"><span>Sensor noise</span><output id="cv-noise"></output></label><input id="c-noise" type="range" min="0" step="0.01"></div>
+      <div class="ctl"><label class="row" for="c-wind"><span id="cn-wind"></span><output id="cv-wind"></output></label><input id="c-wind" type="range"></div>
+      <div class="btns"><button class="btn" id="normal">Back to normal</button></div></section>
     <section data-info="speed"><h2>Speed</h2>
       <div class="seg" role="group" aria-label="Speed"><button id="s1" aria-pressed="true">1×</button><button id="s2" aria-pressed="false">2×</button><button id="s4" aria-pressed="false">4×</button></div></section>
   </aside>
@@ -44,17 +50,46 @@
       <div class="tile" data-info="error"><h3>Training error</h3><b id="lv">–</b><small>mean squared gap to the teacher</small></div>
       <div class="tile" data-info="match"><h3>Decision match</h3><b id="mv">–</b><small>of the map agrees with the teacher</small></div>
     </div>
+    <div class="tabs" role="tablist" aria-label="Views"><button role="tab" id="t-learn" aria-controls="v-learn">Learning</button><button role="tab" id="t-pid" aria-controls="v-pid">PID gains</button><button role="tab" id="t-compare" aria-controls="v-compare">Compare</button><button role="tab" id="t-robust" aria-controls="v-robust">Robustness</button></div>
+    <div id="v-learn" class="view" role="tabpanel" aria-labelledby="t-learn">
     <div class="low">
       <section class="panel" data-info="network"><h3>Network</h3><canvas id="n" role="img" aria-label="Neural network diagram"></canvas><small id="stats"></small></section>
       <section class="panel" id="out" data-info="output"><h3><span id="on"></span><span id="ov"></span></h3><canvas id="o" role="img" aria-label="Network output over time, with the correct action dotted"></canvas></section>
       <section class="panel" data-info="curve"><h3>Training error</h3><canvas id="l" role="img" aria-label="Training error by epoch"></canvas></section>
       <section class="panel" id="mind" data-info="map"><h3><span id="mt"></span></h3><canvas id="q" role="img" aria-label="Map of the network's action in every situation beside the correct action"></canvas></section>
     </div>
-    <p id="note"></p>
+    <p id="note" class="note"></p>
+    </div>
+    <div id="v-pid" class="view" role="tabpanel" aria-labelledby="t-pid" hidden>
+      <div class="two">
+        <section class="panel auto" data-info="gains"><h3>The network as a PID</h3>
+          <div class="scroll"><table class="grid" id="gt"></table></div>
+          <div class="ctl"><label class="row" for="ki"><span id="kn"></span><output id="kv"></output></label><input id="ki" type="range" min="0"></div>
+          <small id="kh"></small>
+          <div class="btns"><button class="btn primary" id="fly">Fly with these gains</button></div></section>
+        <section class="panel" data-info="settling"><h3>Gains during training</h3><canvas id="g" role="img" aria-label="Each gain by epoch, as a multiple of the teacher's gain"></canvas><small id="gl" class="legend"></small></section>
+      </div>
+      <section class="panel mapbox" data-info="validity"><h3><span>Where the gains stand in for the network</span></h3><canvas id="v" role="img" aria-label="The network's decision map beside the map of its PID gains, dimmed where they differ"></canvas></section>
+      <p class="note" id="vn"></p>
+    </div>
+    <div id="v-compare" class="view" role="tabpanel" aria-labelledby="t-compare" hidden>
+      <div class="cmpbar"><div class="seg" id="tests" role="group" aria-label="Test"></div><small id="cc"></small></div>
+      <div class="two">
+        <section class="panel" data-info="response"><h3><span id="r1t"></span><span id="r1l" class="legend"></span></h3><canvas id="r1" role="img" aria-label="Response of the three controllers"></canvas></section>
+        <section class="panel" data-info="action"><h3><span id="r2t"></span></h3><canvas id="r2" role="img" aria-label="Pole angle or elevator of the three controllers"></canvas></section>
+      </div>
+      <section class="panel auto" data-info="scores"><h3>Scores</h3><div class="scroll"><table class="grid" id="st"></table></div><small id="sn"></small></section>
+    </div>
+    <div id="v-robust" class="view" role="tabpanel" aria-labelledby="t-robust" hidden>
+      <section class="panel auto" data-info="robust"><h3>What each controller survives</h3>
+        <small class="legend"><span class="key"><i class="cell g2"></i><span id="k2"></span></span><span class="key"><i class="cell g1"></i><span id="k1"></span></span><span class="key"><i class="cell g0"></i>fails</span></small>
+        <div id="sw"></div><small id="rs" role="status"></small></section>
+      <p class="note">One thing is changed at a time, and everything else stays normal. The network and the teacher only ever practised under normal conditions, which are outlined. Press a square to fly that case in the live view.</p>
+    </div>
   </main>
 </div>
 <footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude · The network, its training and the physics are plain JavaScript in this page</footer>
 <!--/APP-->
-<script type="module" src="app.js?v=0.2.0"></script>
+<script type="module" src="app.js?v=0.3.0"></script>
 </body>
 </html>
