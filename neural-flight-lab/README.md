@@ -15,6 +15,14 @@ error jumps at that hand-over.
 - Pendulum teacher: energy pumping while the pole is low, pole placement when it is high.
 - Airplane teacher: altitude error → climb rate → pitch → elevator; throttle holds airspeed.
 
+## The network as a PID
+
+`src/control.js` measures the slope of the trained network at its operating point (pole upright, or level flight) and
+writes it as P and D gains. The page flies those gains on their own, shows where they stop matching the network, and
+can add an I term, which a network without memory cannot have. **Compare** gives the network, the teacher and the PID
+the same disturbance and noise and scores them; **Robustness** changes tilt or climb, pole length or mass, delay,
+noise and wind one at a time.
+
 ## What it is not
 
 The airplane is a simplified side-view model (lift, drag, stall, pitch, thrust, ground contact) of an 850 kg light
@@ -25,12 +33,14 @@ controller; it does not discover its own strategy.
 
 - `src/core.js` — physics, teachers, network and trainer; no DOM.
 - `src/checkpoints.js` — weights saved during one training run, for **Load trained** and the epoch slider.
+- `src/control.js` — gains, PID controller, conditions, tests and scores; no DOM.
 - `app.js` — the page.
 
 ## Tests
 
 ```
 node neural-flight-lab/tests/core.test.js
+node neural-flight-lab/tests/control.test.js
 node neural-flight-lab/tests/release.test.js
 ```
 

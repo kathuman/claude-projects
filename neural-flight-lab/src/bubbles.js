@@ -1,6 +1,6 @@
 // Neural Flight Lab — info bubbles. Resting the pointer on a [data-info] section shows its bubble; the section's i
 // button does the same by click, touch or keyboard. The bubble stays while the pointer is on it, so its link can be used.
-import { INFO } from "./info.js?v=0.2.0";
+import { INFO } from "./info.js?v=0.3.0";
 const ABOUT = "about.html", WAIT = 450, GRACE = 350;
 
 export function bubbles(getMode) {

@@ -1,7 +1,8 @@
 name: Neural Flight Lab tests
 
 # The physics (the pole's exact period, free fall), backpropagation against finite differences, what the saved networks
-# achieve, both networks trained from zero, and the release checks (cache-busting versions).
+# achieve, both networks trained from zero, the gains read out of
+# them, the comparison and robustness tests, and the release checks (cache-busting versions).
 on:
   push:
     paths:
@@ -22,6 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: node neural-flight-lab/tests/core.test.js
+      - run: node neural-flight-lab/tests/control.test.js
       - run: node neural-flight-lab/tests/release.test.js
       - name: Syntax-check the page scripts
         run: for f in neural-flight-lab/src/*.js neural-flight-lab/app.js; do node --check "$f"; done

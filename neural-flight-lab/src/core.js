@@ -4,15 +4,15 @@ export const clamp=(v,a,b)=>v<a?a:v>b?b:v,G=9.81;
 /* ---------- physics ---------- */
 export const Pend={
  inputs:['Position','Direction x','Direction y','Angular vel','Cart speed'],outputs:['Cart speed'],T:22,dt:1/60,
- start(a=Math.PI){return{t:0,x:0,v:0,a,w:0,u:[0],hit:false}},
+ start(a=Math.PI){return{t:0,x:0,v:0,a,w:0,u:[0],hit:false,L:1,wind:0}},
  sense(s){return[s.x/3,Math.sin(s.a),Math.cos(s.a),s.w/8,s.v/4]},
- step(s,u,dt){ // cart is a speed-controlled drive; pole is a point mass on a light 1 m rod
+ step(s,u,dt){ // cart is a speed-controlled drive; pole is a point mass on a light rod of L metres; wind is a sideways push on it in m/s²
   s.u=u;const h=dt/4;
   for(let i=0;i<4;i++){
    let acc=clamp((u[0]*4-s.v)/.2,-30,30);
    let v=s.v+acc*h;
    if(Math.abs(s.x+v*h)>3){v=0;acc=clamp((v-s.v)/h,-60,60);s.x=clamp(s.x,-3,3);s.hit=true}else s.x+=v*h;
-   s.v=v;s.w+=(G*Math.sin(s.a)-acc*Math.cos(s.a)-.12*s.w)*h;s.a+=s.w*h}
+   s.v=v;s.w+=((G*Math.sin(s.a)+(s.wind-acc)*Math.cos(s.a))/s.L-.12*s.w)*h;s.a+=s.w*h}
   s.t+=dt},
  // teacher: pump energy while the pole is low, balance it when it is high
  K:[9.43,2.63,7.01,.92],
@@ -25,11 +25,11 @@ export const Pend={
  shake(s){if(Math.random()<.004)s.w+=(Math.random()-.5)*4},dead(s){return s.t>14}};
 export const Plane={
  inputs:['Altitude error','Climb rate','Pitch','Pitch rate','Airspeed'],outputs:['Elevator','Throttle'],T:75,dt:1/60,
- start(){return{t:0,x:0,h:0,vx:0,vz:0,a:0,w:0,u:[0,-1],thr:0,el:0,target:200,gx:0,gz:0,ground:true,crash:false,alpha:0,V:0}},
+ start(){return{t:0,x:0,h:0,vx:0,vz:0,a:0,w:0,u:[0,-1],thr:0,el:0,target:200,gx:0,gz:0,ground:true,crash:false,alpha:0,V:0,m:850}},
  sense(s){return[clamp((s.target-s.h)/80,-1.5,1.5),s.vz/15,s.a/.5,s.w,(s.V-50)/25]},
  step(s,u,dt){ // rigid-body longitudinal dynamics: lift, drag, moment, thrust, stall
   s.u=u;s.el+=(u[0]-s.el)*Math.min(1,dt/.08);s.thr+=((u[1]+1)/2-s.thr)*Math.min(1,dt/.5);
-  const n=2,h=dt/n,m=850,S=16.2,c=1.49,I=1825;
+  const n=2,h=dt/n,m=s.m,S=16.2,c=1.49,I=1825;
   for(let i=0;i<n;i++){
    const ax=s.vx-s.gx,az=s.vz-s.gz,V=Math.hypot(ax,az),ga=Math.atan2(az,ax);
    let al=V>1?s.a-ga:0;al=Math.atan2(Math.sin(al),Math.cos(al));
