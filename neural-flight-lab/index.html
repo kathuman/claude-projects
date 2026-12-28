@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Neural Flight Lab — Watch a Network Learn to Balance and Fly</title>
-  <meta name="description" content="Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum and to fly an airplane to a target altitude. See its weights, its error and a map of every decision while it trains." />
+  <meta name="description" content="Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum, to balance a double pendulum, and to fly an airplane to a target altitude. See its weights, its error and a map of every decision while it trains." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linecap=%22round%22><path d=%22M14 78h72M50 74L66 30%22/></g><circle cx=%2268%22 cy=%2224%22 r=%2212%22 fill=%22%23ffcf4a%22/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.3.0">
+  <link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <!--APP-->
@@ -21,7 +21,7 @@
 <div class="layout">
   <aside class="rail">
     <section data-info="simulation"><h2>Simulation</h2>
-      <div class="seg" role="group" aria-label="Simulation"><button id="m-pend" aria-pressed="true">Pendulum</button><button id="m-plane" aria-pressed="false">Airplane</button></div></section>
+      <div class="seg" role="group" aria-label="Simulation"><button id="m-pend" aria-pressed="true">Pendulum</button><button id="m-duo" aria-pressed="false">Double</button><button id="m-plane" aria-pressed="false">Airplane</button></div></section>
     <section data-info="training"><h2>Training</h2>
       <div class="btns"><button class="btn primary" id="train">Train from zero</button><button class="btn" id="more">Keep training</button><button class="btn" id="skip">Load trained</button></div></section>
     <section data-info="history"><h2>Epoch shown</h2>
@@ -90,6 +90,6 @@
 </div>
 <footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude · The network, its training and the physics are plain JavaScript in this page</footer>
 <!--/APP-->
-<script type="module" src="app.js?v=0.3.0"></script>
+<script type="module" src="app.js?v=0.4.0"></script>
 </body>
 </html>

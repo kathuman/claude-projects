@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.3.0">
+  <link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <header class="topbar">
@@ -24,10 +24,15 @@
 <p>The network drives a simulated machine. A hand-designed controller, the teacher, marks what the right action would have been in the situations the network gets into. Backpropagation then changes the weights so the next answer is closer. Everything runs in your browser.</p>
 
 <section id="simulation"><h2>Simulation</h2>
-<p>There are two machines, each with its own network and its own teacher.</p>
+<p>There are three machines, each with its own network and its own teacher.</p>
 <h3>Inverted pendulum</h3>
 <p>A point mass on a light 1 m pole, hinged on a cart. The cart follows a speed command of up to 4 m/s with a lag of 0.2 s, on a track 3 m long each way. The pole starts hanging down. Nothing drives the hinge: the only way to move the pole is to move the cart under it.</p>
 <div class="eq">θ″ = g·sin θ − a·cos θ − 0.12·θ′      θ = 0 is upright, a = cart acceleration</div>
+<h3>Double pendulum</h3>
+<p>Two poles of 0.5 m with equal masses, the second hinged on top of the first, on the same cart. Each pole pushes the other, so moving the cart to help one disturbs both. Left alone from a lean of half a degree, they fall in about a second.</p>
+<div class="eq">2·θ₁″ + cos(θ₁−θ₂)·θ₂″ = 2·(g·sin θ₁ − a·cos θ₁)/L − sin(θ₁−θ₂)·θ₂′²
+  θ₂″ + cos(θ₁−θ₂)·θ₁″ =   (g·sin θ₂ − a·cos θ₂)/L + sin(θ₁−θ₂)·θ₁′²</div>
+<p>Both angles are measured from upright, and the hinges have a little friction, not shown here. Runs start near upright. This network learns to balance, not to swing two poles up from hanging: that takes a planned sequence of moves, which this kind of teacher cannot show it.</p>
 <h3>Airplane</h3>
 <p>The side view of an 850 kg light aircraft. Forces and the pitching moment come from the angle of attack, the pitch rate and the elevator. Beyond about 15° angle of attack the wing stalls. Thrust falls with speed, air gets thinner with height, and the wheels roll on the runway until the wing carries the weight. The coefficients are typical of a small single-engine airplane, with a stronger engine.</p>
 <div class="eq">lift   CL = 0.31 + 5.14·α + 3.9·q̂ + 0.43·δ
@@ -48,8 +53,8 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <ul><li><b>Train from zero</b> throws away the current network and starts with random weights. It stops at epoch 400.</li><li><b>Keep training</b> continues from the newest network for up to 400 more epochs.</li><li><b>Load trained</b> brings back a network trained in advance for 400 epochs.</li></ul></section>
 
 <section id="epoch"><h2>Epoch</h2>
-<p>One epoch is 600 simulation steps (10 simulated seconds) of new practice, then 60 weight updates on batches of 64 examples. At normal speed the app runs about 1.5 epochs a second. The size of the steps shrinks as training goes on, so early epochs make bold changes and late ones refine.</p>
-<p>In test runs the pendulum usually balances reliably from around epoch 50. The airplane is an easier task and holds its altitude earlier. Each run starts from different random weights, so yours will differ.</p></section>
+<p>One epoch is 600 simulation steps (10 simulated seconds) of new practice, then 60 weight updates on batches of 64 examples. At normal speed the app runs about 1.5 epochs a second, or one every two seconds for the double pendulum. The size of the steps shrinks as training goes on, so early epochs make bold changes and late ones refine.</p>
+<p>In test runs the pendulum usually balances reliably from around epoch 50. The airplane is an easier task and holds its altitude earlier. The double pendulum balances after about 6 to 10 epochs: the machine is harder, but near upright the right action is almost a straight-line rule, which is easy to copy. Each run starts from different random weights, so yours will differ.</p></section>
 
 <section id="history"><h2>Epoch shown</h2>
 <p>While you train, the network is saved after every epoch. The slider puts any saved version in control and restarts the run, so you can compare epoch 5 with epoch 50. Training continues in the background; drag back to the right end to follow it live. The network you get from Load trained comes with 11 saved versions, from epoch 0 to 400.</p></section>
@@ -58,10 +63,11 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <ul><li><b>Network:</b> the learner.</li><li><b>PID:</b> only the gains read out of the network. They hold near one operating point, so these runs start there: the pole tilted by 10°, or the airplane in level flight.</li><li><b>Teacher:</b> the controller it copies. This is the best the network can hope to match.</li><li><b>You:</b> the arrow keys, or drag on the live view. For the pendulum, left and right move the cart. For the airplane, up and down pitch the nose and left and right set the throttle.</li></ul>
 <h3>How the teachers work</h3>
 <p>The <b>pendulum teacher</b> has two parts. While the pole is low it moves the cart in time with the swing to pump in energy. Near the top it switches smoothly to a balancing rule. That rule was calculated by pole placement: the four feedback gains are chosen so that small errors die out at chosen rates.</p>
+<p>The <b>double pendulum teacher</b> is a linear-quadratic regulator. The app calculates it when it loads: from a straight-line model of the machine near upright, it finds the gains with the lowest total of squared errors and effort.</p>
 <p>The <b>airplane teacher</b> is a chain. The altitude error sets a climb rate, the climb rate sets a pitch angle, and the pitch angle sets the elevator. The throttle holds the airspeed near 56 m/s and adds power for climbing.</p></section>
 
 <section id="run"><h2>Run</h2>
-<p><b>Push pole</b> adds 1.8 rad/s to the pole's swing, to alternate sides. <b>Send gust</b> blows air upwards for 1.6 seconds, peaking at 9 m/s; it does nothing while the airplane is on the ground. A gust changes the angle of attack at once, which is why the nose and the climb rate jump. <b>Restart run</b> starts a new attempt with the same network, and <b>Pause</b> stops the simulation and the training.</p></section>
+<p><b>Push pole</b> adds 1.8 rad/s to the pole's swing, to alternate sides. For two poles, <b>Nudge pole</b> adds 0.4 rad/s to the upper one. <b>Send gust</b> blows air upwards for 1.6 seconds, peaking at 9 m/s; it does nothing while the airplane is on the ground. A gust changes the angle of attack at once, which is why the nose and the climb rate jump. <b>Restart run</b> starts a new attempt with the same network, and <b>Pause</b> stops the simulation and the training.</p></section>
 
 <section id="altitude"><h2>Target altitude</h2>
 <p>From 50 to 420 m. The network is not told the target itself, only the difference between the target and its own height, capped at 120 m. That is why it can follow targets it never practised. Large changes take time because the teacher limits its climb rate command to 9 m/s.</p></section>
@@ -70,7 +76,7 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <p>Simulation and training both speed up. The simulation always advances in steps of 1/60 s, divided further inside the physics, so a faster run is not a less accurate one. On a slow device, 4× may not reach its full speed.</p></section>
 
 <section id="time"><h2>Run time</h2>
-<p>Simulated seconds since the attempt began. During training a pendulum attempt ends after 14 seconds, or after 9 if the pole is not balanced. An airplane attempt ends after 45 seconds, or after 9 if it has not taken off. Without training, an attempt goes on until you restart it or the airplane crashes.</p></section>
+<p>Simulated seconds since the attempt began. During training a pendulum attempt ends after 14 seconds, or after 9 if the pole is not balanced. A double pendulum attempt ends when the poles fall, or after 12 seconds. An airplane attempt ends after 45 seconds, or after 9 if it has not taken off. Without training, an attempt goes on until you restart it or the airplane crashes.</p></section>
 
 <section id="error"><h2>Training error</h2>
 <p>The mean squared error: the network's answer minus the teacher's, squared, averaged over the epoch's batches. Answers run from −1 to 1. An error of 0.01 is a typical miss of about 0.1, or 5% of the full range.</p>
@@ -81,8 +87,9 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <p>The decision map is a grid of 64 by 40 situations. The match is the share of them where the network's answer is within 0.15 of the teacher's. It is a stricter and wider test than control needs: many of those situations hardly ever happen. The trained pendulum network balances every start in the tests with a match of about 54%.</p></section>
 
 <section id="network"><h2>Network</h2>
-<p>Five inputs, two hidden layers of eight nodes, and one output for the cart or two for the airplane. Every node adds up its weighted inputs and passes the sum through tanh, which keeps it between −1 and 1. That makes 129 weights for the pendulum and 138 for the airplane, counting each node's own offset.</p>
+<p>Five inputs, two hidden layers of eight nodes, and one output for the cart or two for the airplane. Every node adds up its weighted inputs and passes the sum through tanh, which keeps it between −1 and 1. The double pendulum has a sixth input. That makes 129 weights for the pendulum, 137 for the double pendulum and 138 for the airplane, counting each node's own offset.</p>
 <div class="scroll"><table><tr><th>Pendulum input</th><th>What it is</th></tr><tr><td>Position</td><td>Cart position on the track</td></tr><tr><td>Direction x, y</td><td>Sine and cosine of the pole angle, so a full turn has no jump</td></tr><tr><td>Angular vel</td><td>How fast the pole swings</td></tr><tr><td>Cart speed</td><td>Without it, no smooth rule can hold this cart steady</td></tr></table></div>
+<div class="scroll"><table><tr><th>Double pendulum input</th><th>What it is</th></tr><tr><td>Position, cart speed</td><td>As for the pendulum</td></tr><tr><td>Lower and upper angle</td><td>Lean of each pole from upright</td></tr><tr><td>Lower and upper speed</td><td>How fast each pole turns</td></tr></table></div>
 <div class="scroll"><table><tr><th>Airplane input</th><th>What it is</th></tr><tr><td>Altitude error</td><td>Target minus height</td></tr><tr><td>Climb rate</td><td>Vertical speed</td></tr><tr><td>Pitch, pitch rate</td><td>Nose angle, and how fast it changes</td></tr><tr><td>Airspeed</td><td>Speed through the air, compared with 50 m/s</td></tr></table></div>
 <p>Green lines are positive weights and red lines negative. The thicker the line, the larger the weight; very small ones are left out. A node's colour is its value right now: green positive, red negative, dark near zero.</p></section>
 
@@ -91,7 +98,7 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 
 <section id="map"><h2>Decision map</h2>
 <p>The left map is the network's answer in every situation at once, and the right map is the teacher's. Bright colours are strong commands and dark ones weak. The yellow dot is the situation in the live view right now.</p>
-<ul><li><b>Pendulum:</b> pole angle across, swing speed up, to 8 rad/s each way. Green drives right and red left. The cart is taken as standing still in the middle.</li><li><b>Airplane:</b> metres to the target across, climb rate up, to 15 m/s each way. Green raises the nose and red lowers it. Pitch and airspeed are held at cruise.</li></ul>
+<ul><li><b>Pendulum:</b> pole angle across, swing speed up, to 8 rad/s each way. Green drives right and red left. The cart is taken as standing still in the middle.</li><li><b>Double pendulum:</b> lower pole angle across, upper pole angle up, to 20° each way. Green drives right and red left. Everything else is at rest in the middle.</li><li><b>Airplane:</b> metres to the target across, climb rate up, to 15 m/s each way. Green raises the nose and red lowers it. Pitch and airspeed are held at cruise.</li></ul>
 <p>The map is a slice: the network has five inputs and a map can show two. The dot's real situation can therefore differ a little from the colour under it.</p></section>
 
 <section id="conditions"><h2>Conditions</h2>
@@ -104,8 +111,9 @@ moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
 <section id="gains"><h2>PID gains</h2>
 <p>Near one operating point, a smooth network behaves almost like a straight-line rule. The app finds that rule by nudging each input a little and measuring how much the output moves. The operating points are the pole upright and at rest in the middle, and level flight at 200 m.</p>
 <div class="eq">pendulum:  cart acceleration = P·angle + D·angular velocity + P·position + D·cart speed
+double:    the same, with an angle and an angular velocity for each pole
 airplane:  elevator = trim + P·altitude error − D·climb rate − P·pitch − D·pitch rate</div>
-<p>Each machine gets two P and D pairs, because it has two things to control at once. The airplane controller also uses the small remaining slopes: the elevator's reaction to airspeed and the whole throttle rule. The table leaves those out.</p>
+<p>Each machine gets one P and D pair for everything it has to control at once: two for the pendulum and the airplane, and three for the double pendulum. With two poles, the gains on the lower and the upper pole have opposite signs. That is not a mistake: to catch the upper pole, the cart must first move the lower one the other way. The airplane controller also uses the small remaining slopes: the elevator's reaction to airspeed and the whole throttle rule. The table leaves those out.</p>
 <h3>Why there is no I</h3>
 <p>An integral term adds up past errors, and this network has no memory. Under a steady disturbance it therefore stops with a steady error. The slider adds an I term to the PID controller only. It works on the cart position or on the altitude error, and only near the target (within 2.5 m, or 10 m of altitude), so that a large move does not wind it up. An I term is not free: with no wind, it makes the pendulum settle more slowly.</p>
 <p>These are gains for the simulated machines. Do not use them on real hardware without new tuning and safety checks.</p></section>
@@ -114,25 +122,26 @@ airplane:  elevator = trim + P·altitude error − D·climb rate − P·pitch �
 <p>Each line is one gain divided by the teacher's gain, so 1× is a perfect copy at the operating point. The lines swing at first and then flatten. They do not have to end at 1×: for the pendulum they usually end higher. The network is judged on its answers in all the situations it meets, not on its slope at one point, and a small smooth network spreads its error where it costs least.</p></section>
 
 <section id="validity"><h2>Where the gains hold</h2>
-<p>The left map is the network's answer and the right map is the answer of its gains. The right map is dimmed wherever they differ by more than 0.15. For the pendulum the bright band runs through upright, from a pole tilted one way and swinging back, to the reverse. Away from it the network does something no fixed set of gains can: it swings the pole up. For the airplane the limits come from the network easing off when the target is far away, which straight-line gains never do.</p></section>
+<p>The left map is the network's answer and the right map is the answer of its gains. The right map is dimmed wherever they differ by more than 0.15. For the pendulum the bright band runs through upright, from a pole tilted one way and swinging back, to the reverse. Away from it the network does something no fixed set of gains can: it swings the pole up. For the double pendulum the gains match almost everywhere on the map, because its teacher is itself a straight-line rule. For the airplane the limits come from the network easing off when the target is far away, which straight-line gains never do.</p></section>
 
 <section id="compare"><h2>Compare</h2>
 <p>The three controllers get identical runs: the same start, the same disturbance and the same random noise, under the conditions set in the control panel. The runs are recalculated whenever the network, the conditions or the I term change.</p>
 <div class="scroll"><table><tr><th>Test</th><th>What happens</th></tr>
 <tr><td>Shove</td><td>From balance, the pole is pushed by 1.5 rad/s after 1 second</td></tr><tr><td>Swing up</td><td>The pole starts hanging down</td></tr>
+<tr><td>Shove, two poles</td><td>The upper pole is pushed by 0.4 rad/s after 1 second</td></tr><tr><td>Bent start</td><td>The lower pole leans 3° one way and the upper pole 3° the other</td></tr><tr><td>Off centre</td><td>Both poles upright, 1.5 m from the centre</td></tr>
 <tr><td>Climb 40 m</td><td>From level flight, the target jumps up by 40 m</td></tr><tr><td>Gust</td><td>In level flight, the air rises at up to 9 m/s for 1.6 seconds</td></tr><tr><td>Take off</td><td>From a standstill on the runway to 200 m</td></tr></table></div>
 <p>The PID gains are expected to fail Swing up and Take off, which start far from the operating point.</p></section>
 
 <section id="scores"><h2>Scores</h2>
-<ul><li><b>Settling time:</b> how long until the result stays within 10 cm of the centre with the pole up, or within 2 m of the target. "Never" means not within the test.</li><li><b>Largest cart travel, overshoot, or largest deviation:</b> the worst moment.</li><li><b>Steady error:</b> the average distance from the target over the last 3 seconds.</li><li><b>Effort:</b> the root mean square of the cart's acceleration, or of the elevator's movement around its average.</li></ul></section>
+<ul><li><b>Settling time:</b> how long until the result stays within 10 cm of the centre with the pole or poles up, or within 2 m of the target. "Never" means not within the test.</li><li><b>Largest cart travel, overshoot, or largest deviation:</b> the worst moment.</li><li><b>Steady error:</b> the average distance from the target over the last 3 seconds.</li><li><b>Effort:</b> the root mean square of the cart's acceleration, or of the elevator's movement around its average.</li></ul></section>
 
 <section id="robust"><h2>Robustness</h2>
-<p>Each square is one value of one condition, with everything else normal. A full green square means the controller passes both tests: Shove and Swing up, or Climb 40 m and Take off. A half yellow one passes only the first. A cross means it fails. The first row is different: it changes the start, from a small tilt or climb to a large one, and squares are either green or a cross.</p>
+<p>Each square is one value of one condition, with everything else normal. A full green square means the controller passes both tests: Shove and Swing up, Shove and Bent start, or Climb 40 m and Take off. A half yellow one passes only the first. A cross means it fails. Rows about the starting tilt, lean or climb are different: they change the start, and squares are either green or a cross.</p>
 <p>Passing means the pole is still up at the end, or the airplane is within 10 m of its target. Reaching the end of the track is allowed; the cart stops there. Because each square is one run, a lone odd result near the edge of a range is normal.</p>
 <p>The network is often no more robust than the teacher it copied. It learned from normal conditions only, so any margin it has comes from the teacher's design and from its own smoothness.</p></section>
 
 <section id="limits"><h2>Limits</h2>
-<ul><li>The network copies a good controller. It does not invent a strategy, and it cannot be expected to beat its teacher.</li><li>The airplane flies in a vertical plane only. It cannot turn or bank, and this is not an engineering-grade flight simulator.</li><li>Neither machine was fitted to real hardware.</li></ul>
+<ul><li>The double pendulum is only balanced. It is not swung up.</li><li>The network copies a good controller. It does not invent a strategy, and it cannot be expected to beat its teacher.</li><li>The airplane flies in a vertical plane only. It cannot turn or bank, and this is not an engineering-grade flight simulator.</li><li>None of the machines was fitted to real hardware.</li></ul>
 <p>The physics, the gradients and the trained networks are tested on every change. The <a href="https://github.com/kathuman/claude-projects/tree/main/neural-flight-lab">source code and tests</a> are on GitHub.</p></section>
 </article>
 </div>
