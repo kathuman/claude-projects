@@ -1,6 +1,6 @@
 // Neural Flight Lab — info bubbles. Resting the pointer on a [data-info] section shows its bubble; the section's i
 // button does the same by click, touch or keyboard. The bubble stays while the pointer is on it, so its link can be used.
-import { INFO } from "./info.js?v=0.3.0";
+import { INFO } from "./info.js?v=0.4.0";
 const ABOUT = "about.html", WAIT = 450, GRACE = 350;
 
 export function bubbles(getMode) {
@@ -14,7 +14,7 @@ export function bubbles(getMode) {
   function show(sec, pin) {
     hide(); open = sec; pinned = pin;
     const [title, text, id] = INFO[sec.dataset.info], h = document.createElement("b"), p = document.createElement("p"), a = document.createElement("a");
-    h.textContent = title; p.textContent = typeof text === "string" ? text : text[getMode()];
+    h.textContent = title; p.textContent = typeof text === "string" ? text : text[getMode()] ?? text.pend;
     a.href = ABOUT + "#" + id; a.target = "_blank"; a.rel = "noopener"; a.textContent = "More about this →";
     b.replaceChildren(h, p, a); b.setAttribute("aria-label", title); b.hidden = false;
     button(sec).setAttribute("aria-expanded", "true"); place(sec);

@@ -1,8 +1,8 @@
-// Neural Flight Lab — physics of the two machines, their teachers, and the network that learns from them. Pure, no DOM.
-// Pend: a 1 m pole on a speed-controlled cart. Plane: longitudinal (side-view) dynamics of an 850 kg light aircraft.
+// Neural Flight Lab — physics of the three machines, their teachers, and the network that learns from them. Pure, no DOM.
+// Pend: a 1 m pole on a speed-controlled cart. Duo: two 0.5 m poles, hinged end to end, on the same cart. Plane: longitudinal (side-view) dynamics of an 850 kg light aircraft.
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v,G=9.81;
 /* ---------- physics ---------- */
-export const Pend={
+export const Pend={key:'pend',
  inputs:['Position','Direction x','Direction y','Angular vel','Cart speed'],outputs:['Cart speed'],T:22,dt:1/60,
  start(a=Math.PI){return{t:0,x:0,v:0,a,w:0,u:[0],hit:false,L:1,wind:0}},
  sense(s){return[s.x/3,Math.sin(s.a),Math.cos(s.a),s.w/8,s.v/4]},
@@ -23,7 +23,43 @@ export const Pend={
   return[clamp((v+.2*clamp(up*hold+(1-up)*sw,-18,18))/4,-.98,.98)]},
  random(){const R=Math.random,s=Pend.start(R()<.5?Math.PI+(R()-.5)*.6:R()*6.283);s.x=(R()-.5)*4;s.v=(R()-.5)*3;s.w=(R()-.5)*(R()<.5?2:10);if(R()<.4){s.a=(R()-.5)*.7;s.w=(R()-.5)*3}return s},
  shake(s){if(Math.random()<.004)s.w+=(Math.random()-.5)*4},dead(s){return s.t>14}};
-export const Plane={
+/* two poles hinged end to end on the same cart: a, w are the lower pole's angle and speed, b, z the upper pole's */
+// equations of motion for equal point masses on light rods of L metres, cart acceleration given
+function duoAcc(a,w,b,z,L,acc){
+ const c=Math.cos(a-b),n=Math.sin(a-b),r=2*(G*Math.sin(a)-acc*Math.cos(a))/L-z*z*n-.05*w,q=(G*Math.sin(b)-acc*Math.cos(b))/L+w*w*n-.05*(z-w),d=2-c*c;
+ return[(r-c*q)/d,(2*q-c*r)/d]}
+export const bend=v=>Math.atan2(Math.sin(v),Math.cos(v));
+export const Duo={key:'duo',
+ inputs:['Position','Lower angle','Upper angle','Lower speed','Upper speed','Cart speed'],outputs:['Cart speed'],dt:1/60,
+ start(a=0,b=a){return{t:0,x:0,v:0,a,w:0,b,z:0,u:[0],hit:false,L:.5,wind:0}},
+ sense(s){return[s.x/3,bend(s.a)/.5,bend(s.b)/.5,s.w/4,s.z/4,s.v/4]},
+ step(s,u,dt){s.u=u;const h=dt/4;
+  for(let i=0;i<4;i++){
+   let acc=clamp((u[0]*4-s.v)/.2,-30,30),v=s.v+acc*h;
+   if(Math.abs(s.x+v*h)>3){v=0;acc=clamp((v-s.v)/h,-60,60);s.x=clamp(s.x,-3,3);s.hit=true}else s.x+=v*h;
+   s.v=v; // the poles by Runge-Kutta 4: they are fast and coupled
+   const y=[s.a,s.w,s.b,s.z],f=(k,d)=>{const[a,w,b,z]=y.map((v,i)=>v+(k?k[i]*d:0)),[p,q]=duoAcc(a,w,b,z,s.L,acc-s.wind);return[w,p,z,q]};
+   const k1=f(),k2=f(k1,h/2),k3=f(k2,h/2),k4=f(k3,h);
+   [s.a,s.w,s.b,s.z]=y.map((v,i)=>v+(k1[i]+2*k2[i]+2*k3[i]+k4[i])*h/6)}
+  s.t+=dt},
+ // teacher: the linear-quadratic regulator of the model linearised at upright (see lqr)
+ teach(i){const k=Duo.K??=lqr();return[clamp(k.reduce((u,v,j)=>u-v*i[j],0),-.98,.98)]},
+ random(){const R=Math.random,s=Duo.start((R()-.5)*.24);s.b=s.a+(R()-.5)*.2;s.x=(R()-.5)*3;s.v=(R()-.5)*2;s.w=(R()-.5)*1;s.z=(R()-.5)*1;return s},
+ shake(s){const R=Math.random;if(R()<.01){s.w+=(R()-.5)*.6;s.z+=(R()-.5)*.6}},
+ dead(s){return s.t>10||Math.abs(s.a)>.9||Math.abs(s.b)>.9}};
+// Riccati iteration on the simulator itself, linearised by small steps from upright, in the units of the readings
+export function lqr(Q=[1,1,1,.1,.1,.1],R=3){
+ const n=6,S=[3,.5,.5,4,4,4],put=x=>{const s=Duo.start();[s.x,s.a,s.b,s.w,s.z,s.v]=x.map((v,i)=>v*S[i]);return s},go=(x,u)=>{const s=put(x);Duo.step(s,[u],Duo.dt);return Duo.sense(s)},e=1e-5,z=Array(n).fill(0);
+ const A=z.map((_,j)=>{const p=[...z],m=[...z];p[j]=e;m[j]=-e;const a=go(p,0),b=go(m,0);return a.map((v,i)=>(v-b[i])/2/e)}),B=go(z,e).map((v,i)=>(v-go(z,-e)[i])/2/e); // A[column][row]
+ let P=z.map((_,i)=>z.map((_,j)=>i===j?Q[i]:0)),K=z;
+ for(let it=0;it<3000;it++){
+  const PB=P.map(r=>r.reduce((s,v,j)=>s+v*B[j],0)),d=R+B.reduce((s,v,i)=>s+v*PB[i],0);
+  K=A.map(c=>c.reduce((s,v,i)=>s+v*PB[i],0)/d);
+  // Joseph form, (A−BK)ᵀP(A−BK) + Q + RKᵀK: stays symmetric and positive, where the short form drifts
+  const C=A.map((c,j)=>c.map((v,i)=>v-B[i]*K[j])),PC=C.map(c=>P.map(r=>r.reduce((s,v,j)=>s+v*c[j],0)));
+  const N=z.map((_,i)=>z.map((_,j)=>(i===j?Q[i]:0)+R*K[i]*K[j]+C[i].reduce((s,v,k)=>s+v*PC[j][k],0)));P=N.map((r,i)=>r.map((v,j)=>(v+N[j][i])/2))}
+ return K}
+export const Plane={key:'plane',
  inputs:['Altitude error','Climb rate','Pitch','Pitch rate','Airspeed'],outputs:['Elevator','Throttle'],T:75,dt:1/60,
  start(){return{t:0,x:0,h:0,vx:0,vz:0,a:0,w:0,u:[0,-1],thr:0,el:0,target:200,gx:0,gz:0,ground:true,crash:false,alpha:0,V:0,m:850}},
  sense(s){return[clamp((s.target-s.h)/80,-1.5,1.5),s.vz/15,s.a/.5,s.w,(s.V-50)/25]},

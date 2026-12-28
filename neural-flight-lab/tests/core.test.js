@@ -1,5 +1,5 @@
 // Neural Flight Lab — model checks. Run with: node neural-flight-lab/tests/core.test.js
-import { Pend, Plane, Net, Trainer } from "../src/core.js";
+import { Pend, Duo, Plane, Net, Trainer, lqr } from "../src/core.js";
 import { CHECKPOINTS } from "../src/checkpoints.js";
 let pass = 0, fail = 0;
 function check(name, cond, detail) { if (cond) pass++; else fail++; if (!cond || process.env.VERBOSE) console.log((cond ? "ok   " : "FAIL ") + name + (detail !== undefined ? "  → " + detail : "")); }
@@ -13,6 +13,14 @@ let seed = 7; Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math
 { const s = Pend.start(1); for (let i = 0; i < 600; i++) { Pend.step(s, [1], 1 / 60); } check("the cart stops at the end of its track", s.x <= 3 && s.hit, s.x); }
 { const s = Plane.start(); s.ground = false; s.h = 400; Plane.step(s, [0, -1], 1 / 60); check("released at rest, the airplane accelerates down at g", Math.abs(-s.vz * 60 / 9.81 - 1) < .01, (-s.vz * 60).toFixed(3)); }
 { const s = Plane.start(); for (let i = 0; i < 1800; i++) Plane.step(s, [0, -1], 1 / 60); check("without throttle it stays on the runway", s.ground && s.x < 1); }
+
+// two poles against theory: hanging, equal poles have two pure swings, with ω² = (2 ∓ √2)·g/L and θ₂ = ±√2·θ₁
+for (const [n, sg] of [["slow", 1], ["fast", -1]]) { const s = Duo.start(Math.PI + .02, Math.PI + sg * Math.SQRT2 * .02); let last = null, T = []; for (let i = 0; i < 900; i++) { const a = s.a - Math.PI, t0 = s.t; Duo.step(s, [0], 1 / 60); const b = s.a - Math.PI; if (a < 0 && b >= 0) { const t = t0 - a / (b - a) / 60; if (last !== null) T.push(t - last); last = t; } }
+  const m = T.reduce((a, b) => a + b, 0) / T.length, exact = 2 * Math.PI / Math.sqrt((2 - sg * Math.SQRT2) * 9.81 / .5); check("two hanging poles: the " + n + " swing has its exact period", Math.abs(m / exact - 1) < .01, m.toFixed(4) + " s vs " + exact.toFixed(4)); }
+{ const s = Duo.start(.01); let i = 0; while (Math.abs(s.b) < 1 && i < 600) { Duo.step(s, [0], 1 / 60); i++; } check("two upright poles fall in about a second without control", i > 30 && i < 120, (i / 60).toFixed(2)); }
+// the teacher is optimal: changing any gain, either way, raises the cost it minimises
+{ const K = lqr(), Q = [1, 1, 1, .1, .1, .1], cost = (k) => { let J = 0; for (const st of [[.01, 0, 0], [0, .01, 0], [0, 0, .05]]) { const s = Duo.start(st[0], st[1]); s.x = st[2]; for (let i = 0; i < 1200; i++) { const x = Duo.sense(s), u = -k.reduce((a, v, j) => a + v * x[j], 0); J += x.reduce((a, v, j) => a + Q[j] * v * v, 0) + 3 * u * u; Duo.step(s, [u], 1 / 60); } } return J; }, J0 = cost(K);
+  let worse = 0; K.forEach((_, i) => { for (const f of [.97, 1.03]) { const k = [...K]; k[i] *= f; if (cost(k) > J0 * (1 - 1e-6)) worse++; } }); check("the two-pole teacher is optimal: every change of a gain costs more", worse === 12, worse + " of 12"); }
 
 // backpropagation against finite differences, every weight
 { const n = new Net(5, 2), x = [.3, -.6, .2, .9, -.4], y = [.5, -.3], loss = () => n.run(x).reduce((a, o, i) => a + (o - y[i]) ** 2 / 2, 0);
@@ -42,6 +50,9 @@ check("one saved error per epoch", CHECKPOINTS.pend.loss.length === 400 && CHECK
 // learning from zero, as on the page
 { const t = new Trainer(Pend); for (let i = 0; i < 200; i++) t.step(); const r = pendulum((x) => t.net.run(x)); check("trained from zero for 200 epochs, the pendulum network balances every start", r.ok === 4, JSON.stringify(r)); }
 { const t = new Trainer(Plane); for (let i = 0; i < 100; i++) t.step(); const r = plane((x) => t.net.run(x)); check("trained from zero for 100 epochs, the airplane network holds altitude", r.worst < 15 && !r.crash, JSON.stringify(r)); }
+
+{ const t = new Trainer(Duo); for (let i = 0; i < 30; i++) t.step(); const s = Duo.start(.05, -.03); for (let i = 0; i < 900; i++) Duo.step(s, t.net.run(Duo.sense(s)), 1 / 60); check("trained from zero for 30 epochs, the double pendulum network balances", Math.abs(s.a) < .05 && Math.abs(s.b) < .05 && Math.abs(s.x) < .2, s.x.toFixed(3)); }
+{ const s = Duo.start(.05, -.03), f = net(Duo, w("duo", 0)); let i = 0; while (Math.abs(s.b) < 1 && Math.abs(s.a) < 1 && i < 900) { Duo.step(s, f(Duo.sense(s)), 1 / 60); i++; } check("untrained, it falls", i < 300, (i / 60).toFixed(1) + " s"); }
 
 console.log(`core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

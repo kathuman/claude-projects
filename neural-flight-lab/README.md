@@ -1,7 +1,7 @@
 # Neural Flight Lab — watch a network learn to balance and fly
 
 **Early development.** A small neural network learns, live in the browser, to swing up and balance an inverted
-pendulum on a cart, and to take off and hold an airplane at a target altitude.
+pendulum on a cart, to balance a double pendulum, and to take off and hold an airplane at a target altitude.
 
 ## How it learns
 
@@ -10,9 +10,11 @@ correct action in every state it visits, and backpropagation (Adam) reduces the 
 the teacher steers the practice runs; after that the network does, so it learns to recover from its own mistakes. The
 error jumps at that hand-over.
 
-- Network: 5 inputs, two hidden layers of 8 (tanh), 1 output (cart speed) or 2 (elevator, throttle).
+- Network: 5 inputs (6 for the double pendulum), two hidden layers of 8 (tanh), 1 output (cart speed) or 2 (elevator, throttle).
 - One epoch: 600 simulated steps, then 60 minibatches of 64.
 - Pendulum teacher: energy pumping while the pole is low, pole placement when it is high.
+- Double pendulum teacher: a linear-quadratic regulator, solved from the simulator when it is first needed. It balances
+  near upright only; there is no swing-up.
 - Airplane teacher: altitude error → climb rate → pitch → elevator; throttle holds airspeed.
 
 ## The network as a PID
