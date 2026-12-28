@@ -1,7 +1,8 @@
 // Neural Flight Lab — the page: runs the simulation, trains the network beside it, and draws both.
-import { clamp, Pend, Plane, Net, Trainer } from "./src/core.js?v=0.1.0";
-import { CHECKPOINTS } from "./src/checkpoints.js?v=0.1.0";
-var VERSION = "0.1.0";
+import { clamp, Pend, Plane, Net, Trainer } from "./src/core.js?v=0.2.0";
+import { bubbles } from "./src/bubbles.js?v=0.2.0";
+import { CHECKPOINTS } from "./src/checkpoints.js?v=0.2.0";
+var VERSION = "0.2.0";
 const $=id=>document.getElementById(id),TAU=6.28319,OR='#ffcf4a',TICK='#7dd3fc',TE='#7ee0a0',GO='#ffcf4a',GN='#7ee0a0',PK='#ff8a7a',INK='#eaf6ff',DEEP='#082444',GRID='#2a5580',DIM='#8fd0f2';
 const P={pend:Pend,plane:Plane},mk=k=>{const d=CHECKPOINTS[k];return{hist:d.h.map(h=>({e:h[0],w:h[1]})),loss:[...d.loss],at:d.h.length-1,tr:null,on:false,net:null}};
 const S={pend:mk('pend'),plane:mk('plane')};
@@ -148,3 +149,4 @@ function frame(now){const d=Math.min(.05,(now-last)/1000);last=now;
 const first=()=>{const s=cur();if(!s.seen&&!paused)zero();else load();s.seen=1};
 first();run();ui();if(paused)for(let i=0;i<300;i++)step();document.fonts?.ready.then(draw);requestAnimationFrame(t=>{last=t;frame(t)});
 $('ver').textContent='v'+VERSION;
+bubbles(()=>mode);

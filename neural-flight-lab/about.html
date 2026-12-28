@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Neural Flight Lab</title>
+  <meta name="description" content="How Neural Flight Lab works: the pendulum and airplane physics, the teachers, the network, how it is trained, and how to read every panel." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>Neural Flight <span>Lab</span></h1><span class="sub">what each part shows, and how it works</span></div>
+  <nav class="topnav"><a class="back-link" href="./">Open the app</a><a class="back-link" href="../">← All projects</a></nav>
+</header>
+<div class="doc">
+<nav class="toc" aria-label="Sections">
+  <a href="#simulation">Simulation</a><a href="#view">Live view</a><a href="#training">Training</a><a href="#epoch">Epoch</a><a href="#history">Epoch shown</a><a href="#control">Who is in control</a><a href="#run">Run</a><a href="#altitude">Target altitude</a><a href="#speed">Speed</a><a href="#time">Run time</a><a href="#error">Training error</a><a href="#match">Decision match</a><a href="#network">Network</a><a href="#output">Output</a><a href="#map">Decision map</a><a href="#limits">Limits</a>
+</nav>
+<article>
+<h2>A network learns by copying a teacher</h2>
+<p>The network drives a simulated machine. A hand-designed controller, the teacher, marks what the right action would have been in the situations the network gets into. Backpropagation then changes the weights so the next answer is closer. Everything runs in your browser.</p>
+
+<section id="simulation"><h2>Simulation</h2>
+<p>There are two machines, each with its own network and its own teacher.</p>
+<h3>Inverted pendulum</h3>
+<p>A point mass on a light 1 m pole, hinged on a cart. The cart follows a speed command of up to 4 m/s with a lag of 0.2 s, on a track 3 m long each way. The pole starts hanging down. Nothing drives the hinge: the only way to move the pole is to move the cart under it.</p>
+<div class="eq">θ″ = g·sin θ − a·cos θ − 0.12·θ′      θ = 0 is upright, a = cart acceleration</div>
+<h3>Airplane</h3>
+<p>The side view of an 850 kg light aircraft. Forces and the pitching moment come from the angle of attack, the pitch rate and the elevator. Beyond about 15° angle of attack the wing stalls. Thrust falls with speed, air gets thinner with height, and the wheels roll on the runway until the wing carries the weight. The coefficients are typical of a small single-engine airplane, with a stronger engine.</p>
+<div class="eq">lift   CL = 0.31 + 5.14·α + 3.9·q̂ + 0.43·δ
+drag   CD = 0.031 + 0.054·CL²
+moment Cm = −0.015 − 0.89·sin α − 12.4·q̂ − 1.28·δ</div>
+<p>α is the angle of attack, q̂ the scaled pitch rate and δ the elevator angle. These hold below the stall; above it they blend into the forces on a flat plate.</p></section>
+
+<section id="view"><h2>Live view</h2>
+<p><b>Pendulum:</b> the ruler shows the cart's position in centimetres. The label nearest the cart grows. Tap or click one side of the cart to shove the pole.</p>
+<p><b>Airplane:</b> altitude is on the left and distance along the ground below, both in metres. The yellow line is the path flown and the dashed line is the target, which you can drag. Speed and climb rate are at the top right. The airplane is drawn larger than scale, or you could not see it.</p></section>
+
+<section id="training"><h2>Training</h2>
+<p>This is imitation learning. It is not reinforcement learning, because there is no reward to discover, and it is not a genetic algorithm, because there is no population of networks.</p>
+<ol><li>The simulation runs, and every third state it visits is stored with the teacher's answer for it.</li><li>Small random batches are drawn from everything stored so far, up to 40,000 examples.</li><li>Backpropagation works out how each weight contributed to the error, and the Adam optimiser moves each weight a little to reduce it.</li></ol>
+<p>For the first 15 epochs the teacher steers these practice runs. After that the network does, so it meets the consequences of its own mistakes and learns how to get out of them. Copying only the teacher's perfect runs would leave it lost after its first error. This method is known as DAgger (dataset aggregation), published by Ross, Gordon and Bagnell in 2011.</p>
+<p>The practice runs are separate from the run you see. They start from random situations; yours starts with the pole hanging or the airplane on the runway.</p>
+<h3>The buttons</h3>
+<ul><li><b>Train from zero</b> throws away the current network and starts with random weights. It stops at epoch 400.</li><li><b>Keep training</b> continues from the newest network for up to 400 more epochs.</li><li><b>Load trained</b> brings back a network trained in advance for 400 epochs.</li></ul></section>
+
+<section id="epoch"><h2>Epoch</h2>
+<p>One epoch is 600 simulation steps (10 simulated seconds) of new practice, then 60 weight updates on batches of 64 examples. At normal speed the app runs about 1.5 epochs a second. The size of the steps shrinks as training goes on, so early epochs make bold changes and late ones refine.</p>
+<p>In test runs the pendulum usually balances reliably from around epoch 50. The airplane is an easier task and holds its altitude earlier. Each run starts from different random weights, so yours will differ.</p></section>
+
+<section id="history"><h2>Epoch shown</h2>
+<p>While you train, the network is saved after every epoch. The slider puts any saved version in control and restarts the run, so you can compare epoch 5 with epoch 50. Training continues in the background; drag back to the right end to follow it live. The network you get from Load trained comes with 11 saved versions, from epoch 0 to 400.</p></section>
+
+<section id="control"><h2>Who is in control</h2>
+<ul><li><b>Network:</b> the learner.</li><li><b>Teacher:</b> the controller it copies. This is the best the network can hope to match.</li><li><b>You:</b> the arrow keys, or drag on the live view. For the pendulum, left and right move the cart. For the airplane, up and down pitch the nose and left and right set the throttle.</li></ul>
+<h3>How the teachers work</h3>
+<p>The <b>pendulum teacher</b> has two parts. While the pole is low it moves the cart in time with the swing to pump in energy. Near the top it switches smoothly to a balancing rule. That rule was calculated by pole placement: the four feedback gains are chosen so that small errors die out at chosen rates.</p>
+<p>The <b>airplane teacher</b> is a chain. The altitude error sets a climb rate, the climb rate sets a pitch angle, and the pitch angle sets the elevator. The throttle holds the airspeed near 56 m/s and adds power for climbing.</p></section>
+
+<section id="run"><h2>Run</h2>
+<p><b>Push pole</b> adds 1.8 rad/s to the pole's swing, to alternate sides. <b>Send gust</b> blows air upwards for 1.6 seconds, peaking at 9 m/s; it does nothing while the airplane is on the ground. A gust changes the angle of attack at once, which is why the nose and the climb rate jump. <b>Restart run</b> starts a new attempt with the same network, and <b>Pause</b> stops the simulation and the training.</p></section>
+
+<section id="altitude"><h2>Target altitude</h2>
+<p>From 50 to 420 m. The network is not told the target itself, only the difference between the target and its own height, capped at 120 m. That is why it can follow targets it never practised. Large changes take time because the teacher limits its climb rate command to 9 m/s.</p></section>
+
+<section id="speed"><h2>Speed</h2>
+<p>Simulation and training both speed up. The simulation always advances in steps of 1/60 s, divided further inside the physics, so a faster run is not a less accurate one. On a slow device, 4× may not reach its full speed.</p></section>
+
+<section id="time"><h2>Run time</h2>
+<p>Simulated seconds since the attempt began. During training a pendulum attempt ends after 14 seconds, or after 9 if the pole is not balanced. An airplane attempt ends after 45 seconds, or after 9 if it has not taken off. Without training, an attempt goes on until you restart it or the airplane crashes.</p></section>
+
+<section id="error"><h2>Training error</h2>
+<p>The mean squared error: the network's answer minus the teacher's, squared, averaged over the epoch's batches. Answers run from −1 to 1. An error of 0.01 is a typical miss of about 0.1, or 5% of the full range.</p>
+<p>The chart has a logarithmic scale, so equal steps down mean equal improvement factors. Two things to expect:</p>
+<ul><li><b>A jump after epoch 15.</b> The network takes over the practice runs and gets into situations the teacher never did. The task got harder; the network did not get worse.</li><li><b>A higher floor for the pendulum.</b> Its teacher switches sharply between swinging and balancing, and a small smooth network can only approximate that.</li></ul></section>
+
+<section id="match"><h2>Decision match</h2>
+<p>The decision map is a grid of 64 by 40 situations. The match is the share of them where the network's answer is within 0.15 of the teacher's. It is a stricter and wider test than control needs: many of those situations hardly ever happen. The trained pendulum network balances every start in the tests with a match of about 54%.</p></section>
+
+<section id="network"><h2>Network</h2>
+<p>Five inputs, two hidden layers of eight nodes, and one output for the cart or two for the airplane. Every node adds up its weighted inputs and passes the sum through tanh, which keeps it between −1 and 1. That makes 129 weights for the pendulum and 138 for the airplane, counting each node's own offset.</p>
+<div class="scroll"><table><tr><th>Pendulum input</th><th>What it is</th></tr><tr><td>Position</td><td>Cart position on the track</td></tr><tr><td>Direction x, y</td><td>Sine and cosine of the pole angle, so a full turn has no jump</td></tr><tr><td>Angular vel</td><td>How fast the pole swings</td></tr><tr><td>Cart speed</td><td>Without it, no smooth rule can hold this cart steady</td></tr></table></div>
+<div class="scroll"><table><tr><th>Airplane input</th><th>What it is</th></tr><tr><td>Altitude error</td><td>Target minus height</td></tr><tr><td>Climb rate</td><td>Vertical speed</td></tr><tr><td>Pitch, pitch rate</td><td>Nose angle, and how fast it changes</td></tr><tr><td>Airspeed</td><td>Speed through the air, compared with 50 m/s</td></tr></table></div>
+<p>Green lines are positive weights and red lines negative. The thicker the line, the larger the weight; very small ones are left out. A node's colour is its value right now: green positive, red negative, dark near zero.</p></section>
+
+<section id="output"><h2>Output</h2>
+<p>The last 6 seconds of commands. For the pendulum it is the cart speed in m/s. For the airplane, the yellow line is the elevator (positive pulls the nose up) and the green line the throttle, both in percent. The dotted line is the teacher's answer to the very same situation. Where the two lines part, the network is making a mistake it can learn from.</p></section>
+
+<section id="map"><h2>Decision map</h2>
+<p>The left map is the network's answer in every situation at once, and the right map is the teacher's. Bright colours are strong commands and dark ones weak. The yellow dot is the situation in the live view right now.</p>
+<ul><li><b>Pendulum:</b> pole angle across, swing speed up, to 8 rad/s each way. Green drives right and red left. The cart is taken as standing still in the middle.</li><li><b>Airplane:</b> metres to the target across, climb rate up, to 15 m/s each way. Green raises the nose and red lowers it. Pitch and airspeed are held at cruise.</li></ul>
+<p>The map is a slice: the network has five inputs and a map can show two. The dot's real situation can therefore differ a little from the colour under it.</p></section>
+
+<section id="limits"><h2>Limits</h2>
+<ul><li>The network copies a good controller. It does not invent a strategy, and it cannot be expected to beat its teacher.</li><li>The airplane flies in a vertical plane only. It cannot turn or bank, and this is not an engineering-grade flight simulator.</li><li>Neither machine was fitted to real hardware.</li></ul>
+<p>The physics, the gradients and the trained networks are tested on every change. The <a href="https://github.com/kathuman/claude-projects/tree/main/neural-flight-lab">source code and tests</a> are on GitHub.</p></section>
+</article>
+</div>
+<footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude</footer>
+</body>
+</html>

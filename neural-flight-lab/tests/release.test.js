@@ -25,5 +25,14 @@ for (const f of ["app.js", ...fs.readdirSync(path.join(dir, "src")).map((f) => "
   check(f + ": every local import exists", !missing.length, missing.join(", "));
 }
 
+// info bubbles: every section of the page has a text, and every text leads to a section of the about page
+const { INFO } = await import("../src/info.js"), about = read("about.html");
+const keys = [...html.matchAll(/data-info="([^"]+)"/g)].map((m) => m[1]);
+check("every section has an info text, and no text is unused", keys.length >= 16 && keys.every((k) => INFO[k]) && Object.keys(INFO).every((k) => keys.includes(k)), keys.length + " sections");
+check("every panel and control group is a section", (html.match(/class="(panel|tile)"/g) || []).length === (html.match(/class="(panel|tile)"[^>]*data-info/g) || []).length);
+check("every info text links to a section of about.html", Object.values(INFO).every((v) => about.includes(`<section id="${v[2]}">`)));
+check("about.html: every contents link has a target", [...about.matchAll(/href="#([^"]+)"/g)].every((m) => about.includes(`id="${m[1]}"`)));
+check("about.html uses the current stylesheet", about.includes("style.css?v=" + version));
+
 console.log(`release: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
