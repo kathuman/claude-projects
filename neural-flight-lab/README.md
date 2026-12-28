@@ -33,3 +33,9 @@ controller; it does not discover its own strategy.
 node neural-flight-lab/tests/core.test.js
 node neural-flight-lab/tests/release.test.js
 ```
+
+## Info bubbles
+
+Rest the pointer on a section, or press its **i**, for a short explanation with a link to the matching part of
+`about.html`. The texts are in `src/info.js`; the release test checks that every section has one and that every link
+has a target.
