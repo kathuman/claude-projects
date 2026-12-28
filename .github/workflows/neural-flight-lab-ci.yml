@@ -1,0 +1,28 @@
+name: Neural Flight Lab tests
+
+# The physics (the pole's exact period, free fall), backpropagation against finite differences, what the saved networks
+# achieve, both networks trained from zero, and the release checks (cache-busting versions).
+on:
+  push:
+    paths:
+      - 'neural-flight-lab/**'
+      - '.github/workflows/neural-flight-lab-ci.yml'
+  pull_request:
+    paths:
+      - 'neural-flight-lab/**'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node neural-flight-lab/tests/core.test.js
+      - run: node neural-flight-lab/tests/release.test.js
+      - name: Syntax-check the page scripts
+        run: for f in neural-flight-lab/src/*.js neural-flight-lab/app.js; do node --check "$f"; done
+        shell: bash
