@@ -16,6 +16,7 @@
 [![AI Expectations Gap Map tests](https://github.com/kathuman/claude-projects/actions/workflows/gap-map-validate.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/gap-map-validate.yml)
 [![Flip-segment Clock tests](https://github.com/kathuman/claude-projects/actions/workflows/flip-segment-clock-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/flip-segment-clock-ci.yml)
 [![Four-Legged Robot tests](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml)
+[![Neural Flight Lab tests](https://github.com/kathuman/claude-projects/actions/workflows/neural-flight-lab-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/neural-flight-lab-ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 Simulation and decision tools for engineering and supply chains, built with [Claude](https://claude.com) by
@@ -80,6 +81,7 @@ simulator, a live view of every phone sensor (streamable to a computer), live fa
 | Sensor Deck | 93 checks: step and shake detection, compass, FFT, GPS distance, altitude, dew point, CSV, phone-to-computer message checks; the USB bridge's WebSocket framing, relay, origin check and adb handling; the Android app's bridge timing (Flutter) | CI |
 | Flip-segment Clock | About 270 checks: bars and levers against the CAD tool's poses, each lever's pin along the groove in its cam, the ESP32 firmware run against simulated motors, sensors, Wi-Fi and faults, and print files, build guide and versions that agree; the firmware also compiles for the ESP32 | CI |
 | Four-Legged Robot | About 400 checks: leg kinematics against poses computed by the CAD tool, the ESP32 program run against simulated hardware and its faults, its walk against the page's, joint limits, the torque formulas against the CAD tool, and print files, drawings, build guide and versions that agree; the program also compiles for the ESP32 | CI |
+| Neural Flight Lab | 24 checks: the pole's period against the exact one, free fall, backpropagation against finite differences on every weight, saved networks that swing up, survive a shove and hold altitude, and both networks trained from zero to the same standard | CI |
 
 If you use any of this, [CITATION.cff](CITATION.cff) has the citation.
 

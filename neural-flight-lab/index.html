@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Flight Lab — Watch a Network Learn to Balance and Fly</title>
+  <meta name="description" content="Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum and to fly an airplane to a target altitude. See its weights, its error and a map of every decision while it trains." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linecap=%22round%22><path d=%22M14 78h72M50 74L66 30%22/></g><circle cx=%2268%22 cy=%2224%22 r=%2212%22 fill=%22%23ffcf4a%22/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<!--APP-->
+<header class="topbar">
+  <div class="brand"><h1>Neural Flight <span>Lab</span></h1><span class="ver" id="ver"></span><span class="sub">watch a network learn to balance and fly</span></div>
+  <a class="back-link" href="../">← All projects</a>
+</header>
+<p class="notice"><b>Early development.</b> The physics and training are tested, but features and layout may still change.</p>
+<div class="layout">
+  <aside class="rail">
+    <h2>Simulation</h2>
+    <div class="seg" role="group" aria-label="Simulation"><button id="m-pend" aria-pressed="true">Pendulum</button><button id="m-plane" aria-pressed="false">Airplane</button></div>
+    <h2>Training</h2>
+    <div class="btns"><button class="btn primary" id="train">Train from zero</button><button class="btn" id="more">Keep training</button><button class="btn" id="skip">Load trained</button></div>
+    <div class="ctl"><label class="row" for="hist"><span>Epoch shown</span><output id="hv"></output></label><input id="hist" type="range" min="0" max="1" step="1"></div>
+    <p class="hint">Drag back to see an earlier version of the network at work.</p>
+    <h2>Who is in control</h2>
+    <div class="seg" role="group" aria-label="Who is in control"><button id="d-net" aria-pressed="true">Network</button><button id="d-teach" aria-pressed="false">Teacher</button><button id="d-you" aria-pressed="false">You</button></div>
+    <p class="hint" id="hint"></p>
+    <h2>Run</h2>
+    <div class="btns"><button class="btn" id="push">Push pole</button><button class="btn" id="again">Restart run</button><button class="btn" id="pause">Pause</button></div>
+    <div class="ctl" id="tl"><label class="row" for="tgt"><span>Target altitude</span><output id="tv"></output></label><input id="tgt" type="range" min="50" max="420" step="5" value="200"></div>
+    <h2>Speed</h2>
+    <div class="seg" role="group" aria-label="Speed"><button id="s1" aria-pressed="true">1×</button><button id="s2" aria-pressed="false">2×</button><button id="s4" aria-pressed="false">4×</button></div>
+  </aside>
+  <main class="main">
+    <div class="stage" id="stage"><canvas id="c" role="img" aria-label="Live simulation"></canvas></div>
+    <div class="tiles">
+      <div class="tile"><h3>Epoch</h3><b id="ep">0</b><small id="tag"></small></div>
+      <div class="tile"><h3>Run time</h3><b id="clk">0.00</b><small>seconds in this attempt</small></div>
+      <div class="tile"><h3>Training error</h3><b id="lv">–</b><small>mean squared gap to the teacher</small></div>
+      <div class="tile"><h3>Decision match</h3><b id="mv">–</b><small>of the map agrees with the teacher</small></div>
+    </div>
+    <div class="low">
+      <section class="panel"><h3>Network</h3><canvas id="n" role="img" aria-label="Neural network diagram"></canvas><small id="stats"></small></section>
+      <section class="panel" id="out"><h3><span id="on"></span><span id="ov"></span></h3><canvas id="o" role="img" aria-label="Network output over time, with the correct action dotted"></canvas></section>
+      <section class="panel"><h3>Training error</h3><canvas id="l" role="img" aria-label="Training error by epoch"></canvas></section>
+      <section class="panel" id="mind"><h3 id="mt"></h3><canvas id="q" role="img" aria-label="Map of the network's action in every situation beside the correct action"></canvas></section>
+    </div>
+    <p id="note"></p>
+  </main>
+</div>
+<footer class="foot">Part of <a href="../">AI Projects</a> · Built with Claude · The network, its training and the physics are plain JavaScript in this page</footer>
+<!--/APP-->
+<script type="module" src="app.js?v=0.1.0"></script>
+</body>
+</html>

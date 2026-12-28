@@ -1,5 +1,16 @@
 [
   {
+    "title": "Neural Flight Lab",
+    "discipline": "mechanical",
+    "status": "early",
+    "thumb": "assets/thumbs/neural-flight-lab.webp",
+    "description": "Watch a small neural network learn, live in the browser, to swing up and balance an inverted pendulum on a cart and to take off and hold an airplane at a target altitude. The network drives, a hand-designed teacher controller marks the correct action in every state it visits, and backpropagation shrinks the gap: imitation learning, not reinforcement learning. See its weights, its error, its output against the correct one, and a map of every decision while it trains; scrub back to earlier epochs, push the pole, send a gust, or take the controls. The gradients are tested against finite differences and the pole's swing against its exact period. The airplane is a simplified side-view model.",
+    "date": "2026-12-28",
+    "tags": ["javascript", "web", "neural-network", "machine-learning", "control", "simulation", "aircraft"],
+    "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/neural-flight-lab",
+    "demoUrl": "https://kathuman.github.io/claude-projects/neural-flight-lab/"
+  },
+  {
     "title": "Flip-segment Clock",
     "discipline": "mechanical",
     "status": "early",
