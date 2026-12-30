@@ -1,5 +1,16 @@
 [
   {
+    "title": "World Radio Map",
+    "discipline": "other",
+    "status": "early",
+    "thumb": "assets/thumbs/world-radio-map.webp",
+    "description": "Find online radio stations on a world map and tune in. Drag and zoom the map, search by station, city, genre or country, play a random station, set a sleep timer, and keep a list of favourites in your browser. Stations come live from Radio Browser, a volunteer-run directory, so some locations are wrong and some streams are offline. Early version: stations that only stream without encryption may not play from this site.",
+    "date": "2026-12-30",
+    "tags": ["javascript", "web", "radio", "map", "audio"],
+    "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/world-radio-map",
+    "demoUrl": "https://kathuman.github.io/claude-projects/world-radio-map/"
+  },
+  {
     "title": "Neural Flight Lab",
     "discipline": "mechanical",
     "status": "early",
