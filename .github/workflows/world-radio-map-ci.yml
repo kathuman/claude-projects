@@ -1,0 +1,99 @@
+name: World Radio Map tests
+
+# The logic (categories, location check on real places, problem record, city names), the whole page in a browser against
+# a made-up directory, and the Android app: built, then run on an emulator against live stations.
+# On main, the signed app is published as a release.
+on:
+  push:
+    paths:
+      - 'world-radio-map/**'
+      - '.github/workflows/world-radio-map-ci.yml'
+  pull_request:
+    paths:
+      - 'world-radio-map/**'
+      - '.github/workflows/world-radio-map-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node world-radio-map/tests/core.test.js
+      - run: node --check world-radio-map/app.js
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 world-radio-map/tests/browser_test.py
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build and lint
+        working-directory: world-radio-map/android
+        run: gradle --no-daemon assembleDebug lintDebug
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Play live stations on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: world-radio-map/tests/android-smoke.sh world-radio-map/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: smoke-*.png
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build, sign and publish
+        env:
+          KEYSTORE_B64: ${{ secrets.WORLD_RADIO_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.WORLD_RADIO_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP 'versionName "\K[^"]+' world-radio-map/android/app/build.gradle); tag="world-radio-map-v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out"; exit 0; fi
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radio.jks"
+          else   # no key in the repository secrets: a one-off key, so a later version cannot install over this one
+            export KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/radio.jks" -storepass:env KEYSTORE_PASSWORD -alias radio -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=World Radio Map"
+          fi
+          export KEYSTORE="$RUNNER_TEMP/radio.jks"
+          cd world-radio-map/android && gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/world-radio-map.apk"
+          gh release create "$tag" "$RUNNER_TEMP/world-radio-map.apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "Android 8 or newer. Download world-radio-map.apk and open it on the phone. If an older version is installed, save a backup in it and uninstall it first."

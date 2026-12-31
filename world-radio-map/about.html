@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About World Radio Map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="How World Radio Map was made, where its list of radio stations comes from, how problems and categories work, and the Android app.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%227%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22/><path d=%22M12 50h76M50 12c-24 24-24 52 0 76M50 12c24 24 24 52 0 76%22/></g><circle cx=%2268%22 cy=%2234%22 r=%2211%22 fill=%22%23ffcf4a%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=0.3.0">
+</head>
+<body class="doc-page">
+<header class="topbar">
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.3.0</span><span class="sub">how it was made and where the stations come from</span></div>
+  <nav class="topnav"><a class="back-link" href="./">Open the map</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
+</header>
+<div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#categories">Categories</a><a href="#android">Android app</a><a href="#made">How it was made</a><a href="#privacy">Your data</a></nav>
+<article>
+<section id="stations"><h2>Where the stations come from</h2>
+<p>The list comes from <a href="https://www.radio-browser.info/">Radio Browser</a>, a free directory that volunteers have filled in by hand. Anyone can add or correct a station there. It is public domain, and it is not run by this site.</p>
+<p>When you open the map, your browser asks a Radio Browser server directly for stations that:</p>
+<ul><li>have coordinates;</li><li>answered the directory's own latest check.</li></ul>
+<p>They arrive with the most played first, and the map stops at 10,000. A copy of the directory from December 2026 held about 69,500 stations, of which about 26,400 had coordinates. The rest are not lost: choosing a country, or typing three letters or more in the search box, asks the whole directory. A station without coordinates then appears in the list, marked "exact location not published".</p>
+<p>The list is kept in your browser for a day, so that reopening the page is quick and the volunteers' servers are not asked again. If one server does not answer, the next is tried: <code>de1</code>, <code>fi1</code> and <code>all.api.radio-browser.info</code>.</p>
+<p>The sound does not pass through this site or through Radio Browser. Your browser connects straight to each station.</p>
+<h3>To correct a station</h3>
+<p>Marks you make here stay in your browser. To correct a station for everyone, change it on Radio Browser itself.</p></section>
+<section id="the-map"><h2>The map</h2>
+<p>Country outlines come from <a href="https://www.naturalearthdata.com/">Natural Earth</a> at 1:50 million, through the <a href="https://github.com/topojson/world-atlas">world-atlas</a> package. They follow Natural Earth's choices where borders are disputed. The map uses the Natural Earth projection, a compromise that keeps both shapes and sizes reasonable but exact for neither.</p>
+<h3>Cities</h3>
+<p>The 31,888 cities are the places with 15,000 people or more in <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), plus every national capital. As you zoom in, smaller ones appear. The largest get their names first, capitals count five-fold, and a name is left out if it would cover another. Capitals are bold. Type a city's name in the search box and press "Go to" to jump there.</p>
+<p>A square is a city and a circle is a station. A station's dot is only as precise as the person who entered it: many sit in the centre of their city or country.</p></section>
+<section id="problems"><h2>Stations with a problem</h2>
+<p>The app keeps a record of stations that do not work, shows them differently on the map, and lists them under <b>Problems</b>.</p>
+<div class="tw"><table><tr><th>Mark</th><th>Meaning</th><th>How it gets there</th></tr>
+<tr><td class="k-silent">✕ No answer</td><td>The stream did not start.</td><td>By itself, when every address of the station failed or 15 seconds passed for each. Also if you report "No sound".</td></tr>
+<tr><td class="k-blocked">○ Blocked by this browser</td><td>The station only streams without encryption, which browsers refuse on an encrypted page like this one.</td><td>By itself. The Android app can usually play these.</td></tr>
+<tr><td class="k-place">▲ Wrong location</td><td>The dot is more than 60 km outside the country the station says it belongs to.</td><td>Every loaded station is checked. You can also report one.</td></tr>
+<tr><td class="k-site">○ Wrong website</td><td>The link leads somewhere wrong or nowhere.</td><td>Only if you report it with the flag button. A web page cannot reliably check another website.</td></tr>
+<tr><td class="k-content">○ Wrong station</td><td>Something else is playing.</td><td>Only if you report it.</td></tr></table></div>
+<p>A station loses its "No answer" or "Blocked" mark as soon as it plays. <b>Test again</b> tries all of them in silence, three at a time. The random button skips them. Nothing is recorded while you are offline.</p>
+<p><b>What the marks do not prove.</b> A silent station may be off the air for an hour, or closed to your country. The location check catches a dot in the wrong country, not one in the wrong city. An internet station may also really be run from another country than the one it is listed under. In a sample of 21,248 real stations the check marked 94, among them a "Radio Köln" in Bosnia and one in the open Atlantic. Around disputed borders, either side counts as right.</p>
+<p>The record is yours alone. It is kept in this browser, is not shared with other visitors, and goes into the file you get with <b>Save backup</b> under Favourites.</p></section>
+<section id="categories"><h2>Categories</h2>
+<p>Radio Browser has no fixed categories. It has free tags such as "80s", "noticias" or "usa". The app sorts stations into 17 categories by looking for words in those tags, in several languages. If the tags say nothing useful, it looks at the station's name. A station can be in more than one category: "classic rock" is both Rock and metal and Oldies.</p>
+<p>The rules are simple word matches, so some stations end up in the wrong place. On the December 2026 copy of the directory, a little over half could be sorted. The rest usually carry only place names as tags, and are listed as "Not categorised".</p></section>
+<section id="android"><h2>Android app</h2>
+<p>The app shows the same map and adds what a web page cannot do:</p>
+<ul><li>it keeps playing with the screen off, with controls in the notification and on the lock screen;</li><li>it plays stations that stream without encryption, which browsers block.</li></ul>
+<p><a class="solid get" href="https://github.com/kathuman/claude-projects/releases/download/world-radio-map-v0.3.0/world-radio-map.apk">Download the Android app</a></p>
+<ol><li>Open this page on the phone and press the button. It needs Android 8 or newer.</li><li>Open the downloaded file. Android asks whether your browser may install apps: allow it.</li><li>Google Play Protect may warn that it does not know the app. That is because it is not on the Play Store.</li></ol>
+<p>Favourites are separate from the website's. To move them, use <b>Save backup</b> on one side and <b>Load backup</b> on the other. A later version may refuse to install over this one: if so, save a backup, uninstall, and install the new one.</p>
+<p>The app asks for internet access, notifications, and permission to keep running while it plays. It has no access to your location, contacts or files. It is <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/android">built from this source</a> by GitHub. There is no iPhone app; the website works there, but may stop when the screen locks.</p></section>
+<section id="made"><h2>How it was made</h2>
+<p>Daniel Sepulveda Estay asked for the app and decided what it should do. <a href="https://claude.com">Claude</a>, Anthropic's AI model, wrote the code and this page. The first version was made on 30 December 2026.</p>
+<ul><li><b>First attempt.</b> A page inside Claude itself could show the map but not play anything, because such pages may not load outside sound. So it became an ordinary web page.</li>
+<li><b>The date line.</b> The first map smeared Russia and Alaska across the Arctic, because their outlines cross from 180° east to 180° west. The outlines are now unrolled past the edge and drawn on both sides.</li>
+<li><b>First real test.</b> The code was written against a simulated directory. It met live stations for the first time in Daniel's browser.</li>
+<li><b>Version 0.3.</b> Cities, the problem record, categories, this page and the Android app.</li></ul>
+<h3>What it is built from</h3>
+<p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.5.17 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files.</p>
+<h3>How it is tested</h3>
+<ul><li>Checks of the logic: the location test on real places from Bornholm to Fiji, the categories, the problem record, and city names that never overlap.</li><li>A run of the whole page in a browser, against a made-up directory with working, dead and misplaced stations.</li><li>The Android app is installed on an emulator, where it has to load the live directory, play a real station, and still be playing after leaving the app.</li></ul>
+<p>They run on GitHub after every change. <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map">See the code and the tests.</a></p></section>
+<section id="privacy"><h2>Your data</h2>
+<p>There is no account, no advertising and no tracking by this app. Favourites, recent stations and the problem record stay in your browser. Clearing your browser data deletes them.</p>
+<p>These others can see your internet address, as with any website you visit:</p>
+<ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>GitHub, which hosts the page.</li></ul></section>
+</article></div>
+</body>
+</html>
