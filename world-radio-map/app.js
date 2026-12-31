@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.5.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+const C=window.RadioCore,VERSION='0.6.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -43,7 +43,9 @@ for(const f of topo){
 const cv=$('map'),cx=cv.getContext('2d');
 let W=1,H=1,D=1,view={k:200,x:0,y:0},kmin=100,moved=false;
 const TOP=proj(0,80)[1],BOT=proj(0,-56)[1],XM=proj(180,0)[0];
-function home(){const pad=W<600?44:56;view.k=Math.min(W/(2*XM),(H-pad)/(BOT-TOP));view.x=W/2;view.y=pad+(H-pad-(TOP+BOT)*view.k)/2-(W<600?2:8)}
+function home(whole){const pad=W<600?44:56;view.k=Math.min(W/(2*XM),(H-pad)/(BOT-TOP));view.x=W/2;view.y=pad+(H-pad-(TOP+BOT)*view.k)/2-(W<600?2:8)
+  if(H>W*1.05&&!whole){const k=Math.min(2.4,(H-pad)/((BOT-TOP)*view.k)),[x,y]=cur?.la!=null?proj(cur.lo,cur.la):proj(12,30);       // a tall screen: closer in, around the last station
+    view.k*=k;view.x=W/2-x*view.k;view.y=H/2-y*view.k}}
 const sx=x=>x*view.k+view.x, sy=y=>y*view.k+view.y;
 function clamp(){kmin=Math.min(W/(2*XM),H/(BOT-TOP))*.8;view.k=Math.min(Math.max(view.k,kmin),kmin*260);
   const m=.35;view.x=Math.min(Math.max(view.x,W*m-XM*view.k),W*(1-m)+XM*view.k);
@@ -158,6 +160,8 @@ function compute(){
   $('nfav').textContent=saved.favs.length||'';
   $('tools').hidden=tab!=='fav';$('ptools').hidden=tab!=='prob';if(tab==='prob')drawKinds();
   const np=problems().length;$('nprob').textContent=np||'';
+  const badge=(p,n)=>{document.querySelector('#dock [data-pane='+p+'] i').textContent=n>999?'999+':n||''};badge('fav',saved.favs.length);badge('prob',np);
+  $('clear').textContent=near?'Close':'Clear';document.body.classList.toggle('near',!!near);document.body.classList.toggle('few',tab!=='map'&&!q&&L.length<=12);
   draw();drawList();
 }
 const where=s=>[s.s,cname(s.c)].filter(Boolean).join(', ')||'Country not listed';
@@ -190,7 +194,7 @@ $('list').onclick=e=>{
   const s=shown.find(x=>x.id===b.closest('li').dataset.id);if(!s)return;
   if(b.className==='heart')toggleFav(s);else{play(s);reveal(s)}
 };
-function goCity(c){clearTimeout(qT);qN++;busy=false;$('q').value='';moved=true;const[x,y]=proj(c[2],c[1]);fly(x,y,Math.max(view.k,kmin*45));reset();compute()}
+function goCity(c){clearTimeout(qT);qN++;busy=false;$('q').value='';if(phone.matches)setPane('globe');moved=true;const[x,y]=proj(c[2],c[1]);fly(x,y,Math.max(view.k,kmin*45));reset();compute()}
 function reset(){limit=80;$('list').scrollTop=0}
 /* search also asks the directory, which holds far more stations than the map loads */
 function find(){
@@ -213,8 +217,16 @@ $('country').onchange=()=>{find();const c=$('country').value;if(!c)return;
   const xs=p.map(s=>s.x).sort((a,b)=>a-b),ys=p.map(s=>s.y).sort((a,b)=>a-b),at=(a,f)=>a[Math.round((a.length-1)*f)];
   const x0=at(xs,.04),x1=at(xs,.96),y0=at(ys,.04),y1=at(ys,.96);
   fly((x0+x1)/2,(y0+y1)/2,Math.min(W*.7/Math.max(x1-x0,.05),H*.7/Math.max(y1-y0,.05)))};
-$('clear').onclick=()=>{near=null;$('q').value='';$('country').value='';$('genre').value='';find()};
-function setTab(t){if(t!==tab&&t!=='map'){$('q').value='';$('country').value='';$('genre').value=''}tab=t;near=null;reset();document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));find()}
+$('clear').onclick=()=>{if(near){near=null;reset();compute();return}near=null;$('q').value='';$('country').value='';$('genre').value='';find()};
+function setTab(t){if(t!==tab&&t!=='map'){$('q').value='';$('country').value='';$('genre').value=''}tab=t;near=null;document.body.dataset.tab=t;reset();document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));find()}
+/* phones: 'globe' shows the map alone, the other panes show one list each */
+const phone=matchMedia('(max-width:760px),(max-height:480px) and (pointer:coarse)');
+function setPane(p){saved.pane=p;persist();document.body.dataset.pane=p==='globe'?'map':'list';setTab(p==='globe'?'map':p);
+  for(const b of document.querySelectorAll('#dock button'))p===b.dataset.pane?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+$('dock').onclick=e=>{const b=e.target.closest('button');if(b)setPane(b.dataset.pane)};
+function openPlayer(o){saved.open=o?1:0;persist();document.querySelector('footer').classList.toggle('open',o);$('more').setAttribute('aria-expanded',o);$('more').setAttribute('aria-label',o?'Fewer player controls':'More player controls');closeReport()}
+$('more').onclick=()=>openPlayer(!saved.open);$('now').onclick=()=>{if(phone.matches)openPlayer(!saved.open)};
+phone.onchange=()=>setPane(phone.matches?saved.pane||'globe':'map');
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)};
 
 /* ---------- drawing ---------- */
@@ -252,7 +264,8 @@ function paint(){
   if(cur){place(cur);if(cur.x!=null){const X=sx(cur.x),Y=sy(cur.y);
     cx.fillStyle='#1f9d5b';cx.strokeStyle='#fff';cx.lineWidth=2.500;cx.beginPath();cx.arc(X,Y,7.500,0,7);cx.fill();cx.stroke();
     cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;const tw=cx.measureText(t).width+18,left=X+tw+16>W;
-    cx.textAlign='left';const bx=left?X-14-tw:X+14;cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(bx,Y-14,tw,28,6):cx.rect(bx,Y-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,bx+9,Y+1)}}
+    cx.textAlign='left';let bx=left?X-14-tw:X+14,by=Y;if(bx<4){bx=Math.max(4,Math.min(W-tw-4,X-tw/2));by=Y+28}      // no room beside it: below
+    cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(bx,by-14,tw,28,6):cx.rect(bx,by-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,bx+9,by+1)}}
 }
 let lastTowns=0;
 const cityXY=c=>{const p=c._p||(c._p=proj(c[2],c[1]));return[sx(p[0]),sy(p[1])]};
@@ -293,10 +306,11 @@ function pick(x,y,r){
   if(h.length===1){play(h[0]);near=null;compute();return}
   if(tab!=='map')setTab('map');
   near={x:h[0].x,y:h[0].y,list:h};reset();compute();
+  if(phone.matches&&sy(near.y)>H*.36){moved=true;view.y-=sy(near.y)-H*.22;clamp();draw()}      // keep the spot above the sheet
 }
 function step(f){moved=true;near=null;cancelAnimationFrame(anim);zoomAt(f,W/2,H/2)}
 $('zin').onclick=()=>step(1.7);$('zout').onclick=()=>step(1/1.7);
-$('zhome').onclick=()=>{cancelAnimationFrame(anim);moved=false;near=null;home();changed()};
+$('zhome').onclick=()=>{cancelAnimationFrame(anim);moved=false;near=null;home(true);changed()};
 cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]}[e.key];
   if(m){e.preventDefault();moved=true;near=null;view.x+=m[0];view.y+=m[1];changed()}else if(e.key==='+'||e.key==='=')step(1.5);else if(e.key==='-')step(1/1.5)};
 
@@ -566,6 +580,6 @@ async function boot(){
 $('retry').onclick=load;
 addEventListener('online',()=>{if(!all.size)load()});
 $('play').innerHTML=ICON.play;heart();
-if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play to tune back in.';$('nheart').disabled=$('flag').disabled=false;heart()}
-compute();boot();
+if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play.';$('nheart').disabled=$('flag').disabled=false;heart()}
+openPlayer(!!saved.open);if(phone.matches)setPane(saved.pane||'globe');else setPane('map');boot();
 }
