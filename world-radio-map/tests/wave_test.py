@@ -42,6 +42,7 @@ with sync_playwright() as p:
     g.goto(PAGE+'/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");return g
   PEAK="""()=>{const c=document.getElementById('wave'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let bx=0,by=1e9;for(let i=3;i<d.length;i+=4)if(d[i]>99&&d[i-3]<200){const y=(i>>2)/c.width|0,x=(i>>2)%c.width;if(y<by){by=y;bx=x}}return bx/c.width}"""
   def tune(g,i):
+    if g.is_visible('#dock'):g.click('#dock [data-pane=map]')
     g.locator('#list .st').nth(i).click();g.wait_for_selector('#nsub.live',timeout=20000);g.wait_for_timeout(2500);return g.evaluate(INK)
   g=page();v=tune(g,0);ok(f'a readable station draws its spectrum ({v:.2f} of the height{g.inner_text("#wmsg") and ", "+g.inner_text("#wmsg")})',v>.5)
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/wave.png')
@@ -58,7 +59,7 @@ with sync_playwright() as p:
   ok('email carries the message',unquote(m).startswith('mailto:?subject=World Radio Map&body=Hør & se?\r\n') and '%26%20se%3F%0D%0A' in m);ok('text message too',s.startswith('sms:?&body=H%C3%B8r%20%26'))
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/share.png')
   g.click('#share [data-close]');ok('closes',not g.is_visible('#share'));ok('no script errors '+str(g.errs),not g.errs)
-  g=page(True,390);v=tune(g,0);ok(f'the spectrum in the Android layout ({v:.2f})',v>.5)
+  g=page(True,390);v=tune(g,0);ok(f'closed player: the sound moves behind the name ({v:.2f})',v>.3);g.click('#more');v=tune(g,0);ok(f'the spectrum in the Android layout ({v:.2f})',v>.5)
   mk=lambda v,body='':dict(tag_name='world-radio-map-v'+v,published_at='2027-01-05T00:00:00Z',body=body,assets=[dict(name='world-radio-map.apk',browser_download_url=f'https://github.com/kathuman/claude-projects/releases/download/world-radio-map-v{v}/world-radio-map.apk')])
   REL=[mk('0.3.0')];g.click('#update');g.wait_for_timeout(400);ok('up to date: '+g.inner_text('#umsg'),'newest' in g.inner_text('#umsg') and not g.is_visible('#uget'))
   REL=[mk('99.1.0','uninstall it first'),mk('0.3.0')];g.click('#uagain');g.wait_for_timeout(400);ok('update found: '+g.inner_text('#umsg'),'99.1.0' in g.inner_text('#umsg') and '99.1.0' in g.get_attribute('#uget','href') and g.is_visible('#unote'))

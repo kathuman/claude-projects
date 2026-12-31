@@ -116,10 +116,7 @@ dialog label{display:block;font-size:15px;margin-bottom:6px}dialog textarea{widt
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;border-radius:7px;padding:0 15px;text-decoration:none;font:700 14px var(--head);letter-spacing:.05em;text-transform:uppercase}
 .acts button{border:1px solid var(--line)}.acts button:hover{color:var(--accent);border-color:var(--accent)}
 @media(max-width:1000px){body{grid-template-columns:320px minmax(0,1fr)}footer .t,#site{display:none}#wbox{width:150px}}
-@media(max-width:760px){body{grid-template:auto auto 34% minmax(0,1fr) auto/minmax(0,1fr)}#mapbox{grid-column:1;grid-row:3}aside{grid-column:1;grid-row:4;border-right:0;border-top:1px solid var(--line)}footer{grid-row:5;padding:8px 10px;gap:2px 4px;flex-wrap:wrap;justify-content:space-between}
-.topbar{padding:8px 16px;flex-wrap:nowrap}.back-link{white-space:nowrap}.sub,.ver{display:none}.notice{padding:5px 16px;font-size:13px}.notice span{display:none}h1{font-size:19px}
-#stat{left:8px;top:8px}#zoom{right:8px;top:8px}#zoom [data-z=home],#vol,#prev,.topnav span{display:none}#legend{left:8px;bottom:8px;font-size:13px}#key{gap:1px;padding-bottom:6px}.topnav{flex-wrap:nowrap;gap:5px}.topnav .back-link{padding:6px 7px}#report{right:12px}#find{padding-top:10px}
-#now{order:-2;flex:1 0 100%;padding:0 6px 2px}#wbox{order:-1;flex:1 0 calc(100% - 100px);width:auto;height:40px}#wmode{order:-1}body:not(.native) #about{display:none}.phone{display:inline}.native h1{display:none}.native .ver{display:inline}#nname{font-size:19px}#nsub{-webkit-line-clamp:3}#sleep{width:72px}}
+#dock,#more{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* About page */
@@ -133,5 +130,38 @@ article section{padding:22px 0;border-top:1px solid var(--line);scroll-margin-to
 article code{font:14px var(--mono);overflow-wrap:anywhere}
 .get{display:inline-flex;align-items:center;min-height:46px;text-decoration:none;border-radius:7px;color:var(--accent-ink)!important}
 @media(max-width:800px){.doc{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:16px}.toc{position:static;display:flex;overflow-x:auto;gap:14px}.toc a{flex:none}}
-/* narrow phones: the player in one row */
-@media(max-width:400px){footer{gap:2px}footer>button{min-width:38px}#play{width:50px;height:50px}#sleep{width:66px;padding:0 4px}}
+/* Phones: one thing at a time. The map or a list fills the screen, the bottom bar switches, and the player is one row that opens on demand. */
+@media (max-width:760px),(max-height:480px) and (pointer:coarse){
+body{grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr)}
+.topbar{padding:7px 12px;flex-wrap:nowrap;gap:8px}.brand{flex-wrap:nowrap;align-items:center}.sub,.ver{display:none}h1{font-size:18px;white-space:nowrap}
+.topnav{flex-wrap:nowrap;gap:5px}.topnav .back-link{padding:6px 7px;white-space:nowrap}.topnav span{display:none}
+body:not(.native) #about{display:none}.phone{display:inline}.native h1{display:none}.native .ver{display:inline}
+.notice{padding:4px 12px;font-size:13px}.notice span{display:none}body[data-pane=list] .notice{display:none}
+#mapbox{grid-column:1;grid-row:3}
+aside{grid-column:1;grid-row:3;border:0;z-index:2}
+body[data-pane=map] aside{display:none}
+body[data-pane=map].near aside{display:flex;align-self:end;height:56%;border-top:1px solid var(--accent);box-shadow:0 -10px 30px rgba(2,16,32,.5)}   /* several stations under one tap */
+.near[data-pane=map] #find{display:none}
+#tabs{display:none}#find{padding:10px 12px 6px}#head{padding:2px 12px 2px 16px;min-height:40px}#kinds{padding-inline:12px}
+body:not([data-tab=map]) :is(#country,#genre),.few #find{display:none}
+#list{padding-bottom:6px;order:1}#list .st{padding-block:8px}.st small,.st small+small{display:inline;font:14px/1.35 var(--body);color:var(--ink-dim)}.st small+small::before{content:' · '}
+#tools{border-top:0;padding:0 8px}body[data-tab=fav] #head{display:none}                                                      /* the backup buttons take the heading's row */
+#stat{left:8px;top:8px}#zoom{right:8px;top:8px}#legend{left:8px;bottom:8px}
+footer{grid-row:4;z-index:3;padding:6px 8px;gap:0;flex-wrap:wrap}
+footer>*{position:relative;z-index:1}
+#play{order:1;width:48px;height:48px}#now{order:2;flex:1 1 calc(100% - 200px);padding:0 10px;cursor:pointer}#nheart{order:3}#next{order:4}#more{order:5;display:block}
+#nname{font-size:18px}#nsub{font-size:14px;-webkit-line-clamp:1}#nsub.bad{-webkit-line-clamp:3}
+#more svg{transition:transform .15s}#more[aria-expanded=true] svg{transform:rotate(180deg)}
+#wbox{order:6;position:absolute;inset:0;width:auto;height:auto;z-index:0;opacity:.24;pointer-events:none}#wmsg{display:none}                       /* closed: the sound moves behind the name */
+footer:not(.open) :is(#wmode,#prev,#rand,#outbtn,#flag),footer:not(.open)>label,#vol{display:none}
+.open #wbox{position:relative;flex:1 0 calc(100% - 100px);height:44px;margin-top:8px;opacity:1}.open #wmsg{display:grid}
+.open #wmode{order:7;margin:8px 0 0 8px}
+.open :is(#prev,#rand,#outbtn,#flag),.open>label{margin-top:4px;flex:1 0 44px}.open #prev{order:8}.open #rand{order:9}.open #outbtn{order:10}.open #flag{order:11}.open>label:last-of-type{order:12;flex:1 0 76px}.open>label:not(:last-of-type){display:none}#sleep{width:100%}
+#report{position:absolute;right:8px;z-index:6}#toast{bottom:136px;z-index:7}
+#dock{grid-row:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel-2);border-top:1px solid var(--line);z-index:3}
+#dock button{min-height:54px;min-width:0;padding:6px 0 4px;border-radius:0;font:500 12.5px/1.2 var(--body);color:var(--ink-dim);position:relative}
+#dock svg{margin:0 auto 2px}#dock svg[fill=none]{fill:none}#dock [aria-current=page]{color:var(--accent-ink);background:var(--accent)}
+#dock i{position:absolute;left:calc(50% + 8px);top:3px;font:500 11.5px/16px var(--mono);min-width:16px;padding:0 4px;border-radius:8px;background:#14496f;color:#fff}#dock i:empty{display:none}
+}
+@media (max-height:480px) and (pointer:coarse){#dock button{min-height:36px;padding:2px 0}#dock svg{display:none}#find{grid-template-columns:2fr 1fr 1fr}#q{grid-column:auto}body[data-pane=list] .topbar{display:none}body:not([data-tab=map]) #find{display:none}#dock i{left:auto;right:6px;top:10px}body[data-pane=map].near aside{height:75%}}
+@media (max-width:380px){.topnav .back-link{padding:6px 5px}h1{font-size:16px}}

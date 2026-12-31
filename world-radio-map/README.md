@@ -14,7 +14,7 @@ data/iso.json                   country codes: letters to numbers
 vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
 android/                        a Java shell around the same files: background play, lock screen controls, http stations, Google Cast, output picker
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by

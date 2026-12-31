@@ -19,6 +19,8 @@ tap() {                                                        # presses whateve
   set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 live=no; wave=no
+for i in 1 2 3; do tap "More player controls" && break; sleep 8; done   # the phone layout keeps the other buttons folded away
+sleep 2
 for try in 1 2 3 4 5 6 7 8 9 10; do                                 # the random button skips to another station each time
 tap "Play a random station" || { sleep 10; continue; }
   sleep 14

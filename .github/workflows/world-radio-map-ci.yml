@@ -33,6 +33,7 @@ jobs:
       - run: python3 world-radio-map/tests/browser_test.py
       - run: python3 world-radio-map/tests/wave_test.py chromium
       - run: python3 world-radio-map/tests/cast_test.py
+      - run: python3 world-radio-map/tests/phone_test.py
       - name: The same in Firefox, which needs a sound card
         run: |
           sudo apt-get install -y -q pulseaudio >/dev/null

@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.5.0">
+<link rel="stylesheet" href="style.css?v=0.6.0">
 </head>
 <body class="doc-page">
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.5.0</span><span class="sub">how it was made and where the stations come from</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.6.0</span><span class="sub">how it was made and where the stations come from</span></div>
   <nav class="topnav"><a class="back-link" href="./">Open the map</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#sound">Seeing the sound</a><a href="#speakers">Other speakers</a><a href="#categories">Categories</a><a href="#android">Android app</a><a href="#made">How it was made</a><a href="#privacy">Your data</a></nav>
@@ -73,7 +73,8 @@
 <li><b>First real test.</b> The code was written against a simulated directory. It met live stations for the first time in Daniel's browser.</li>
 <li><b>Version 0.3.</b> Cities, the problem record, categories, this page and the Android app.</li>
 <li><b>Version 0.4.</b> Spectrum analyser and oscilloscope, sharing, and the update check in the Android app.</li>
-<li><b>Version 0.5.</b> Google speakers and groups, Bluetooth output, and one signing key for all Android releases.</li></ul>
+<li><b>Version 0.5.</b> Google speakers and groups, Bluetooth output, and one signing key for all Android releases.</li>
+<li><b>Version 0.6.</b> A new phone layout. Map, search, filters and player used to share one screen, which left room for a single favourite. Now the map or one list fills the screen, a bar at the bottom switches between them, and the player is one row that opens when you press the arrow.</li></ul>
 <h3>What it is built from</h3>
 <p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.5.17 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files.</p>
 <h3>How it is tested</h3>
@@ -86,7 +87,7 @@
 <p>These others can see your internet address, as with any website you visit:</p>
 <ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>Google, once you open the speaker choices in a browser, and whenever you cast;</li><li>GitHub, which hosts the page and answers the Android app's update check.</li></ul></section>
 </article></div>
-<script src="src/core.js?v=0.5.0"></script>
+<script src="src/core.js?v=0.6.0"></script>
 <script>
 fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100').then(r=>r.json()).then(j=>{
   const l=RadioCore.latest(j);if(l){const a=document.getElementById('apk');a.href=l.url;a.textContent='Download the Android app, version '+l.version}}).catch(()=>{});   // otherwise the link leads to the list of releases

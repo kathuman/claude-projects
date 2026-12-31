@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.5.0">
+<link rel="stylesheet" href="style.css?v=0.6.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.5.0</span><span class="sub">tune in to stations around the world</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.6.0</span><span class="sub">tune in to stations around the world</span></div>
   <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
@@ -80,7 +80,15 @@
     <div><button data-k="place">Wrong location</button><button data-k="site">Wrong website</button><button data-k="content">Another station is playing</button><button data-k="silent">No sound</button><button>Close</button></div></div>
   <label><span class="t">Volume</span><input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"></label>
   <label><span class="t">Sleep</span><select id="sleep" aria-label="Sleep timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="90">90 min</option></select></label>
+  <button id="more" aria-label="More player controls" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 8l7 7-1.500 1.500L12 11l-5.500 5.500L5 15z"/></svg></button>
 </footer>
+<nav id="dock" aria-label="Views">
+  <button data-pane="globe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5.500 5.500-5.500 12.500 0 18M12 3c5.500 5.500 5.500 12.500 0 18"/></svg>Map</button>
+  <button data-pane="map"><svg viewBox="0 0 24 24"><path d="M4 5h3v3H4zM9 5.500h11v2H9zM4 10.500h3v3H4zM9 11h11v2H9zM4 16h3v3H4zM9 16.500h11v2H9z"/></svg>Stations</button>
+  <button data-pane="fav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><path d="M12 20.500S3.500 15.500 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 6.300-8.500 11.300-8.500 11.300z"/></svg>Favourites<i></i></button>
+  <button data-pane="recent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/></svg>Recent</button>
+  <button data-pane="prob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><path d="M12 4l9 16H3zM12 10v5M12 17v1.500"/></svg>Problems<i></i></button>
+</nav>
 <dialog id="share" aria-labelledby="sh">
   <h2 id="sh">Share World Radio Map</h2>
   <label for="smsg">Your message. Change it as you like.</label>
@@ -108,9 +116,9 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.5.0"></script>
-<script src="vendor/hls.light.min.js?v=0.5.0"></script>
-<script src="src/core.js?v=0.5.0"></script>
-<script src="app.js?v=0.5.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.6.0"></script>
+<script src="vendor/hls.light.min.js?v=0.6.0"></script>
+<script src="src/core.js?v=0.6.0"></script>
+<script src="app.js?v=0.6.0"></script>
 </body>
 </html>
