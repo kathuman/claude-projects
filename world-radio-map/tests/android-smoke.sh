@@ -24,7 +24,7 @@ why() { adb logcat -d -b all | grep -E "Killing [0-9]+:$PKG|Force stopping $PKG|
 if ! adb shell dumpsys activity activities | grep -E "topResumedActivity" | grep -q $PKG; then
   echo "the app is not in front:"; why
   adb shell dumpsys activity activities | grep -m1 topResumedActivity
-  why | grep -qE "installPackage|stop com\.google|pkg removed|package.*(update|replaced)|depends on provider" || echo "for no known outside reason"
+  why | grep -qE "installPackage|stop com\.google|pkg removed|package.*(update|replaced)|depends on provider" || { echo "closed for no known outside reason"; adb logcat -d -b all | grep -E "ActivityTaskManager|ActivityManager|WindowManager" | grep -iE "$PKG|nexuslauncher|HOME" | tail -30; exit 1; }
   adb shell am start -W -n $PKG/.MainActivity; sleep 30
 fi
 live=no; wave=no
