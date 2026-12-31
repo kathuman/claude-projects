@@ -17,7 +17,7 @@
   <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.4.0</span><span class="sub">how it was made and where the stations come from</span></div>
   <nav class="topnav"><a class="back-link" href="./">Open the map</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
-<div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#categories">Categories</a><a href="#android">Android app</a><a href="#made">How it was made</a><a href="#privacy">Your data</a></nav>
+<div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#sound">Seeing the sound</a><a href="#categories">Categories</a><a href="#android">Android app</a><a href="#made">How it was made</a><a href="#privacy">Your data</a></nav>
 <article>
 <section id="stations"><h2>Where the stations come from</h2>
 <p>The list comes from <a href="https://www.radio-browser.info/">Radio Browser</a>, a free directory that volunteers have filled in by hand. Anyone can add or correct a station there. It is public domain, and it is not run by this site.</p>
@@ -44,6 +44,12 @@
 <p>A station loses its "No answer" or "Blocked" mark as soon as it plays. <b>Test again</b> tries all of them in silence, three at a time. The random button skips them. Nothing is recorded while you are offline.</p>
 <p><b>What the marks do not prove.</b> A silent station may be off the air for an hour, or closed to your country. The location check catches a dot in the wrong country, not one in the wrong city. An internet station may also really be run from another country than the one it is listed under. In a sample of 21,248 real stations the check marked 94, among them a "Radio Köln" in Bosnia and one in the open Atlantic. Around disputed borders, either side counts as right.</p>
 <p>The record is yours alone. It is kept in this browser, is not shared with other visitors, and goes into the file you get with <b>Save backup</b> under Favourites.</p></section>
+<section id="sound"><h2>Seeing the sound</h2>
+<p>The display beside the station's name shows the sound that is playing. The button next to it switches between two views.</p>
+<ul><li><b>Spectrum analyser.</b> Each bar is a band of pitches, from 50 Hz on the left to 16,000 Hz on the right, spaced evenly by octave. The taller the bar, the louder the band. The yellow caps show the highest recent level. High pitches are raised by 3 dB per octave, because music gets weaker upwards by about that much.</li>
+<li><b>Oscilloscope.</b> The shape of the sound itself, about a twentieth of a second at a time.</li></ul>
+<p>Both adjust to how loud the station is, so they show shape and balance, not the exact volume.</p>
+<p><b>Why some stations show a flat line.</b> A browser lets a page read a station's sound only if the station's server allows it. When it does not, the station still plays, and the app says so instead of inventing a picture. On 31 December 2026, 179 of 195 popular stations that answered allowed it. Safari and iPhones play the stations but cannot show the sound.</p></section>
 <section id="categories"><h2>Categories</h2>
 <p>Radio Browser has no fixed categories. It has free tags such as "80s", "noticias" or "usa". The app sorts stations into 17 categories by looking for words in those tags, in several languages. If the tags say nothing useful, it looks at the station's name. A station can be in more than one category: "classic rock" is both Rock and metal and Oldies.</p>
 <p>The rules are simple word matches, so some stations end up in the wrong place. On the December 2026 copy of the directory, a little over half could be sorted. The rest usually carry only place names as tags, and are listed as "Not categorised".</p></section>
@@ -52,23 +58,27 @@
 <ul><li>it keeps playing with the screen off, with controls in the notification and on the lock screen;</li><li>it plays stations that stream without encryption, which browsers block.</li></ul>
 <p><a class="solid get" href="https://github.com/kathuman/claude-projects/releases/download/world-radio-map-v0.4.0/world-radio-map.apk">Download the Android app</a></p>
 <ol><li>Open this page on the phone and press the button. It needs Android 8 or newer.</li><li>Open the downloaded file. Android asks whether your browser may install apps: allow it.</li><li>Google Play Protect may warn that it does not know the app. That is because it is not on the Play Store.</li></ol>
-<p>Favourites are separate from the website's. To move them, use <b>Save backup</b> on one side and <b>Load backup</b> on the other. A later version may refuse to install over this one: if so, save a backup, uninstall, and install the new one.</p>
+<p>Favourites are separate from the website's. To move them, use <b>Save backup</b> on one side and <b>Load backup</b> on the other. </p>
+<p><b>Updates.</b> Press Updates at the top of the app. It asks GitHub whether there is a newer version, and only when you press it. A new version may not install over the old one; if so, the app tells you to save a backup, uninstall, and install the new one. Version 0.3.0 has no such button.</p>
 <p>The app asks for internet access, notifications, and permission to keep running while it plays. It has no access to your location, contacts or files. It is <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/android">built from this source</a> by GitHub. There is no iPhone app; the website works there, but may stop when the screen locks.</p></section>
 <section id="made"><h2>How it was made</h2>
 <p>Daniel Sepulveda Estay asked for the app and decided what it should do. <a href="https://claude.com">Claude</a>, Anthropic's AI model, wrote the code and this page. The first version was made on 30 December 2026.</p>
 <ul><li><b>First attempt.</b> A page inside Claude itself could show the map but not play anything, because such pages may not load outside sound. So it became an ordinary web page.</li>
 <li><b>The date line.</b> The first map smeared Russia and Alaska across the Arctic, because their outlines cross from 180° east to 180° west. The outlines are now unrolled past the edge and drawn on both sides.</li>
 <li><b>First real test.</b> The code was written against a simulated directory. It met live stations for the first time in Daniel's browser.</li>
-<li><b>Version 0.3.</b> Cities, the problem record, categories, this page and the Android app.</li></ul>
+<li><b>Version 0.3.</b> Cities, the problem record, categories, this page and the Android app.</li>
+<li><b>Version 0.4.</b> Spectrum analyser and oscilloscope, sharing, and the update check in the Android app.</li></ul>
 <h3>What it is built from</h3>
 <p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.5.17 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files.</p>
 <h3>How it is tested</h3>
-<ul><li>Checks of the logic: the location test on real places from Bornholm to Fiji, the categories, the problem record, and city names that never overlap.</li><li>A run of the whole page in a browser, against a made-up directory with working, dead and misplaced stations.</li><li>The Android app is installed on an emulator, where it has to load the live directory, play a real station, and still be playing after leaving the app.</li></ul>
+<ul><li>Checks of the logic: the location test on real places from Bornholm to Fiji, the categories, the problem record, and city names that never overlap.</li><li>A run of the whole page in a browser, against a made-up directory with working, dead and misplaced stations.</li><li>The Android app is installed on an emulator, where it has to load the live directory, play a real station, show its sound, get an answer about updates, open a text message, and still be playing after leaving the app.</li>
+<li>The sound display, in Chrome and Firefox: a pure 220 Hz tone has to appear at the bar for 220 Hz.</li></ul>
 <p>They run on GitHub after every change. <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map">See the code and the tests.</a></p></section>
 <section id="privacy"><h2>Your data</h2>
 <p>There is no account, no advertising and no tracking by this app. Favourites, recent stations and the problem record stay in your browser. Clearing your browser data deletes them.</p>
+<p><b>Sharing.</b> The Share button opens your own email or messages app with a text you can change. You choose who gets it and you send it. The app never sees the address or number.</p>
 <p>These others can see your internet address, as with any website you visit:</p>
-<ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>GitHub, which hosts the page.</li></ul></section>
+<ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>GitHub, which hosts the page and answers the Android app's update check.</li></ul></section>
 </article></div>
 </body>
 </html>

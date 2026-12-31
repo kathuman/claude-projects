@@ -1,6 +1,6 @@
 # The spectrum analyser and oscilloscope against real local streams, sharing, and the Android update check: python3 tests/wave_test.py [chromium|firefox]
-import functools,http.server,json,math,os,re,struct,sys,threading,time
-from urllib.parse import urlparse,parse_qs,unquote
+import functools,http.server,math,os,re,struct,sys,threading,time
+from urllib.parse import urlparse,unquote
 from playwright.sync_api import sync_playwright
 KIND=sys.argv[1] if len(sys.argv)>1 else 'chromium'
 HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,7 +9,6 @@ class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
   def do_GET(self):
     p=urlparse(self.path).path
-    if p=='/stream':p='/live/'+unquote(parse_qs(urlparse(self.path).query)['u'][0]).rsplit('/',1)[1]   # what the Android app does
     if not p.startswith('/live/'):return super().do_GET()
     self.send_response(200);self.send_header('Content-Type','audio/wav')
     if 'open' in p:self.send_header('Access-Control-Allow-Origin','*')
@@ -59,7 +58,7 @@ with sync_playwright() as p:
   ok('email carries the message',unquote(m).startswith('mailto:?subject=World Radio Map&body=Hør & se?\r\n') and '%26%20se%3F%0D%0A' in m);ok('text message too',s.startswith('sms:?&body=H%C3%B8r%20%26'))
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/share.png')
   g.click('#share [data-close]');ok('closes',not g.is_visible('#share'));ok('no script errors '+str(g.errs),not g.errs)
-  g=page(True,390);v=tune(g,1);ok(f'in the Android app the same unreadable station has a spectrum ({v:.2f})',v>.5)
+  g=page(True,390);v=tune(g,0);ok(f'the spectrum in the Android layout ({v:.2f})',v>.5)
   mk=lambda v,body='':dict(tag_name='world-radio-map-v'+v,published_at='2027-01-05T00:00:00Z',body=body,assets=[dict(name='world-radio-map.apk',browser_download_url=f'https://github.com/kathuman/claude-projects/releases/download/world-radio-map-v{v}/world-radio-map.apk')])
   REL=[mk('0.3.0')];g.click('#update');g.wait_for_timeout(400);ok('up to date: '+g.inner_text('#umsg'),'newest' in g.inner_text('#umsg') and not g.is_visible('#uget'))
   REL=[mk('99.1.0','uninstall it first'),mk('0.3.0')];g.click('#uagain');g.wait_for_timeout(400);ok('update found: '+g.inner_text('#umsg'),'99.1.0' in g.inner_text('#umsg') and '99.1.0' in g.get_attribute('#uget','href') and g.is_visible('#unote'))

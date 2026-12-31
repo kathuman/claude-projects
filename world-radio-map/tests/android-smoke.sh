@@ -20,7 +20,7 @@ live=no; wave=no
 for try in 1 2 3 4 5 6 7 8 9 10; do                                 # the random button skips to another station each time
 tap "Play a random station" || { sleep 10; continue; }
   sleep 14
-  if log | grep "state: " | tail -1 | grep -q "state: live"; then live=yes; log | grep -q "wave: signal" && { wave=yes; break; }; fi
+  if log | grep "state: " | tail -1 | grep -q "state: live"; then live=yes; log | grep -q "wave: signal direct" && { wave=yes; break; }; fi
 done
 adb exec-out screencap -p > smoke-playing.png
 echo "live: $live, wave: $wave"

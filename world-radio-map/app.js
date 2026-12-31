@@ -304,7 +304,7 @@ cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],Arr
 /* Two players. A station's sound can only be drawn if its server lets this page read it (CORS), and asking for that makes other
    servers refuse to play at all. So each address is tried as readable first, then plainly. Chrome copies the sound of the one
    player (captureStream); Firefox has to route it through the analyser, so there readable stations get a player of their own;
-   Safari offers no dependable way. In the Android app every stream comes through the app itself, which makes it readable. */
+   Safari offers no dependable way. tests/cors_survey.py: 179 of 195 popular stations were readable on 31 December 2026. */
 const TAP=HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElement.prototype.mozCaptureStream?'route':'';
 const plain=$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
 let au=plain,now={u:'',tap:0};const unreadable=new Set;
@@ -348,8 +348,8 @@ function attempt(t){
   const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
   if(h){el.removeAttribute('crossorigin');
     hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(el);go();
-  }else{if(tap&&!NATIVE)el.crossOrigin='anonymous';else el.removeAttribute('crossorigin');
-    el.src=tap&&NATIVE?'stream?u='+encodeURIComponent(u):u;go()}
+  }else{if(tap)el.crossOrigin='anonymous';else el.removeAttribute('crossorigin');
+    el.src=u;go()}
 }
 for(const p of players){
 p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':''));wave()};
@@ -383,7 +383,7 @@ function wdraw(t){
   wraf=requestAnimationFrame(wdraw);
   if(t-wlast<(calm.matches?500:30))return;wlast=t;
   an.getFloatTimeDomainData(buf);const[w,h]=wsize(),top=C.peak(buf);
-  if(top>.002&&!heard){heard=true;if(NATIVE)console.info('wave: signal')}
+  if(top>.002&&!heard){heard=true;if(NATIVE)console.info('wave: signal '+(hls?'hls':'direct'))}
   wx.clearRect(0,0,w,h);
   if(scope()){
     loud=Math.max(top,loud*.985,.02);                          // quiet stations fill the strip too
