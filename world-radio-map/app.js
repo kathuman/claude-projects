@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.4.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+const C=window.RadioCore,VERSION='0.5.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -308,10 +308,10 @@ cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],Arr
 const TAP=HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElement.prototype.mozCaptureStream?'route':'';
 const plain=$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
 let au=plain,now={u:'',tap:0};const unreadable=new Set;
-let ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
+let castTo='',ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
 function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
   $('nsub').textContent=msg;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
-  try{NATIVE?.state(st,cur?.n||'',cur?where(cur):'')}catch{}}
+  try{NATIVE?.state(st,cur?.n||'',castTo?'On '+castTo:cur?where(cur):'')}catch{}}
 function silence(){clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}for(const a of players){a.pause();a.removeAttribute('src');a.load()}if(ac&&TAP==='copy')ac.suspend()}
 const isHls=u=>cur.hls||/\.m3u8(\?|$)/i.test(u);
 const hlsjs=!!window.Hls?.isSupported(),ownHls=!!plain.canPlayType('application/vnd.apple.mpegurl');
@@ -323,6 +323,7 @@ function play(s,keep){
   $('nname').textContent=s.n;$('nheart').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
   saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
   heart();$('flag').disabled=false;closeReport();
+  if(castTo){castPlay();if(tab==='recent')compute();else{draw();mark()}return}
   const t=turn;if(TAP==='route'&&ac&&ac.state!=='running')Promise.race([ac.resume(),new Promise(k=>setTimeout(k,600))]).catch(()=>{}).then(()=>attempt(t));else attempt(t);
   fetch('https://'+servers[0]+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});   // counts the listen, as the directory asks
   if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:where(s),album:'World radio map'});
@@ -406,12 +407,12 @@ $('wmode').onclick=()=>{saved.view=scope()?'spectrum':'scope';persist();wname();
 wname();
 document.addEventListener('visibilitychange',()=>{if(ac&&TAP==='copy')document.hidden?ac.suspend():state==='live'&&ac.resume()});   // saves battery; the radio itself plays on
 new ResizeObserver(()=>{if(!wraf)flat()}).observe(wv);
-function stop(msg){turn++;silence();say('idle',msg||'Stopped')}
+function stop(msg){turn++;silence();if(castTo){clearTimeout(cwd);curl='';CAST?.stop()}say('idle',msg||'Stopped')}
 const toggle=()=>{if(state==='live'||state==='wait')stop();else if(cur)play(cur,true);else if(shown.length)play(shown[0])};
 function hop(d){const q=queue.length?queue:shown;if(!q.length)return;const i=q.findIndex(s=>s.id===cur?.id);const s=q[i<0?0:(i+d+q.length)%q.length];play(s,true);reveal(s)}
 function random(){const ok=dots.filter(s=>!saved.issues[s.id]?.k.silent&&!saved.issues[s.id]?.k.blocked),p=ok.length?ok:shown;if(!p.length)return;const s=p[Math.random()*p.length|0];play(s);reveal(s)}
 $('play').onclick=toggle;$('next').onclick=()=>hop(1);$('prev').onclick=()=>hop(-1);$('rand').onclick=random;
-$('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').oninput=e=>{saved.vol=+e.target.value;for(const p of players)p.volume=saved.vol/100;persist()};
+$('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').oninput=e=>{if(castTo){CAST?.volume(e.target.value/100);return}saved.vol=+e.target.value;for(const p of players)p.volume=saved.vol/100;persist()};
 if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
 let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;if(m){slT=setTimeout(()=>{if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'},m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
@@ -464,6 +465,65 @@ if(saved.key===true&&innerWidth<760&&!saved.keyset)saved.key=false;
 function key(){$('key').hidden=!saved.key;$('keyb').setAttribute('aria-expanded',!!saved.key)}
 $('keyb').onclick=()=>{saved.key=!saved.key;saved.keyset=1;persist();key()};
 
+/* ---------- speakers: Google Cast (single speakers and speaker groups) and Bluetooth ---------- */
+/* Cast: the speaker is given the station's address and fetches it itself; this page only gives orders. Two ways to give them:
+   Google's script in Chrome and Edge, and the Android app's own link (CastLink.java). Both report back through cast(). */
+let CAST=null,cwd=0,curl='',ctries=[];
+function cast(what,a){                                         // on|off|playing|buffering|failed|level, and a name, address or number
+  if(what==='on'){const was=state;castTo=a||'the speaker';saved.cast=1;persist();outState();
+    if(cur&&(was==='live'||was==='wait'))play(cur,true);else castNote()}
+  else if(what==='off'){if(!castTo)return;castTo='';curl='';clearTimeout(cwd);saved.cast=0;persist();$('vol').value=saved.vol;outState();castNote();
+    if(state==='live'||state==='wait'){turn++;say('idle','No longer on the speaker. Press play to listen here.')}}
+  else if(!castTo)return;
+  else if(what==='level')$('vol').value=Math.round(a*100);
+  else if(what==='playing'){if(!cur)return;clearTimeout(cwd);say('live','On '+castTo+', from '+where(cur))}
+  else if(what==='buffering'){if(state==='live')say('wait','The speaker is buffering…')}
+  else if(what==='failed'&&curl&&(!a||a===curl)){curl='';castNext()}
+}
+function castPlay(){ctries=[...new Set([cur.u,cur.u2].filter(Boolean))];castNext()}
+function castNext(){clearTimeout(cwd);castNote();
+  if(!ctries.length){CAST?.stop();say('bad',castTo+' could not play this station. Try another, or listen on this device.');return}      // not a fault of the station, so not recorded
+  curl=ctries.shift();say('wait','Starting on '+castTo+'…');const u=curl;cwd=setTimeout(()=>cast('failed',u),20000);
+  CAST.load({url:u,type:C.mime(cur.k,u,cur.hls),title:cur.n,sub:where(cur)})}
+function castNote(){$('wmsg').textContent=castTo?'Playing on '+castTo:''}
+function outState(){$('outbtn').setAttribute('aria-pressed',!!castTo);$('outnow').textContent=castTo?'Playing on '+castTo+'.':'Playing on this '+(NATIVE||matchMedia('(pointer:coarse)').matches?'phone, or the Bluetooth speaker it is connected to.':'computer, or the Bluetooth speaker it is connected to.');
+  $('castgo').hidden=!!castTo;$('castend').hidden=!castTo}
+const castHelp=t=>{$('casthelp').textContent=t};
+const CASTINFO='Choose a speaker or a speaker group on the same Wi-Fi as this device.';
+
+/* Chrome and Edge: Google's script, fetched only when someone opens the speaker panel (or was casting before) */
+let webCast=null;
+function webCaster(){
+  return webCast||=new Promise((ok,no)=>{
+    if(!window.chrome||/iPhone|iPad/.test(navigator.userAgent))return no('Casting works in Chrome and Edge on a computer or an Android phone, and in the Android app. This browser cannot do it.');
+    const t=setTimeout(()=>no('Google\'s casting service did not load. Check the connection, or whether something blocks it.'),15000);
+    window.__onGCastApiAvailable=y=>{clearTimeout(t);if(!y)return no('This browser cannot cast. Try Chrome or Edge.');
+      const F=cast_(),M=chrome.cast.media,x=F.CastContext.getInstance(),S=F.SessionState,E=F.RemotePlayerEventType;
+      x.setOptions({receiverApplicationId:M.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+      const p=new F.RemotePlayer(),pc=new F.RemotePlayerController(p),ses=()=>x.getCurrentSession();
+      x.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED,e=>{
+        if(e.sessionState===S.SESSION_STARTED||e.sessionState===S.SESSION_RESUMED){cast('on',ses().getCastDevice().friendlyName);cast('level',ses().getVolume())}
+        else if(e.sessionState===S.SESSION_ENDED)cast('off')});
+      pc.addEventListener(E.PLAYER_STATE_CHANGED,()=>{const s=p.playerState;if(s==='PLAYING')cast('playing');else if(s==='BUFFERING')cast('buffering');
+        else if(s==='IDLE'&&ses()?.getMediaSession()?.idleReason==='ERROR')cast('failed')});
+      CAST={choose:()=>x.requestSession(),end:()=>x.endCurrentSession(true),stop:()=>{if(p.isMediaLoaded)pc.stop()},volume:v=>ses()?.setVolume(v),
+        load:m=>{const i=new M.MediaInfo(m.url,m.type);i.streamType=M.StreamType.LIVE;i.metadata=new M.MusicTrackMediaMetadata();i.metadata.title=m.title;i.metadata.artist=m.sub;
+          ses()?.loadMedia(new M.LoadRequest(i)).then(()=>{},()=>cast('failed',m.url))}};
+      ok(CAST)};
+    const e=document.createElement('script');e.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';e.onerror=()=>{clearTimeout(t);no('Google\'s casting service did not load. Check the connection, or whether something blocks it.')};document.head.append(e);
+  });
+}
+const cast_=()=>window.cast.framework;
+if(NATIVE)CAST={choose:()=>NATIVE.castChoose(),end:()=>NATIVE.castEnd(),stop:()=>NATIVE.castStop(),volume:v=>NATIVE.castVolume(v),load:m=>NATIVE.castLoad(m.url,m.type,m.title,m.sub)};
+$('outbtn').onclick=()=>{outState();$('out').showModal();castHelp(CASTINFO);
+  if(!NATIVE){$('castgo').disabled=true;webCaster().then(()=>{$('castgo').disabled=false},m=>castHelp(m))}};
+$('castgo').onclick=async()=>{try{await CAST.choose();if(!NATIVE&&castTo)$('out').close()}catch(e){if(e!=='cancel')castHelp('No speaker answered. Is it on, and on the same Wi-Fi as this device?')}};
+$('castend').onclick=()=>CAST?.end();
+$('btout').onclick=()=>NATIVE.output();$('btpair').onclick=()=>NATIVE.bluetooth();
+$('btacts').hidden=!NATIVE;$('btweb').hidden=!!NATIVE;
+window.radioCastHelp=castHelp;                                 // the Android app explains itself here
+outState();if(NATIVE)NATIVE.castReady();else if(saved.cast)webCaster().catch(()=>{});
+
 /* ---------- telling others about the app ---------- */
 const HOME='https://kathuman.github.io/claude-projects/world-radio-map/';
 const PITCH='I am listening to radio stations from all over the world on this map. It is free and needs no account:\n'+HOME+'\n\nThere is an Android app too:\n'+HOME+'about.html#android';
@@ -485,7 +545,7 @@ async function check(){
     const r=await fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
     if(r.status===403||r.status===429){m.textContent='GitHub is not taking more questions from this network for now. Try again in an hour.';return}
     if(!r.ok)throw 0;
-    const l=C.latest(await r.json());
+    const l=C.latest(await r.json(),VERSION);
     if(!l)throw 0;
     if(!C.newer(l.version,VERSION)){m.textContent='You have the newest version, '+VERSION+'.';return}
     m.textContent='Version '+l.version+' is out'+(l.date?' ('+l.date+')':'')+'. You have '+VERSION+'.';g.href=l.url;g.hidden=false;n.hidden=!l.reinstall;
@@ -495,7 +555,7 @@ $('uagain').onclick=check;
 
 /* ---------- start ---------- */
 if(NATIVE)document.body.classList.add('native');
-window.radioApp={toggle,stop,next:()=>hop(1),prev:()=>hop(-1)};     // called by the Android notification
+window.radioApp={cast,toggle,stop,next:()=>hop(1),prev:()=>hop(-1)};     // called by the Android notification
 async function boot(){
   const get=async p=>{const r=await fetch(p+'?v='+VERSION);if(!r.ok)throw Error(p);return r.json()};
   key();load();

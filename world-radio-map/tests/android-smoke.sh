@@ -27,6 +27,13 @@ echo "live: $live, wave: $wave"
 tap Updates; sleep 8; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
 upd=$(grep -oE 'You have the newest version[^"]*|Version [0-9.]+ is out[^"]*|GitHub (is not|did not)[^"]*' u.xml | head -1); echo "updates: $upd"
 adb exec-out screencap -p > smoke-updates.png; tap Close; sleep 2
+tap "Choose a speaker"; sleep 2; tap "Choose a Google speaker"; sleep 5
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
+castbox=$(grep -oiE 'text="(Cast to|Choose a device|Looking for devices|Searching)[^"]*"' u.xml | head -1); echo "speaker list: $castbox"
+adb exec-out screencap -p > smoke-cast.png; adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "Switch output"; sleep 5; adb exec-out screencap -p > smoke-output.png
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; echo "output picker shows: $(grep -oE 'package="[^"]*"' u.xml | sort | uniq -c | sort -rn | head -1) $(grep -oE 'text="[^"]+"' u.xml | head -6 | tr '\n' ' ')"
+adb shell am start -n $PKG/.MainActivity >/dev/null; adb shell input keyevent KEYCODE_BACK; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; tap Close; sleep 1
 tap Share; sleep 2; tap "Text message"; sleep 8
 top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"); echo "after Text message: $top"
 adb exec-out screencap -p > smoke-sms.png
@@ -37,4 +44,4 @@ last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last 
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
 log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
-[ $live = yes ] && [ $wave = yes ] && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
+[ $live = yes ] && [ $wave = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"

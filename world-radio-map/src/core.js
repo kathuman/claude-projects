@@ -177,16 +177,24 @@ function newer(a, b) {                                    // is version a newer 
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 }
-function latest(releases) {                               // the repository holds other apps too, so go by the tag
+/* have: the version installed. A release says in its notes up to which version it cannot install over the old app. */
+function latest(releases, have) {                               // the repository holds other apps too, so go by the tag
   let best = null;
   for (const r of Array.isArray(releases) ? releases : []) {
     const m = /^world-radio-map-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || ''), f = (r.assets || []).find(x => /\.apk$/.test(x.name || ''));
     if (!m || !f || r.draft || r.prerelease || !/^https:\/\/github\.com\/kathuman\//.test(f.browser_download_url || '')) continue;
-    if (!best || newer(m[1], best.version)) best = { version: m[1], url: f.browser_download_url, date: String(r.published_at || '').slice(0, 10), reinstall: /uninstall/i.test(r.body || '') };
+    if (!best || newer(m[1], best.version)) best = { version: m[1], url: f.browser_download_url, date: String(r.published_at || '').slice(0, 10), body: String(r.body || '') };
   }
+  if (best) { const m = /version (\d+\.\d+\.\d+) or older/i.exec(best.body); best.reinstall = m ? !newer(have || '0.0.0', m[1]) : /uninstall/i.test(best.body); delete best.body; }
   return best;
 }
 
-const api = { LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+/* ---------- what a speaker needs to be told about a stream ---------- */
+function mime(codec, url, hls) {
+  const c = (codec || '') + ' ' + (/\.(mp3|aac|aacp|ogg|opus|flac|m4a)(\?|$)/i.exec(url) || [''])[0];
+  return hls || /\.m3u8(\?|$)/i.test(url) ? 'application/x-mpegurl' : /ogg|opus|vorbis/i.test(c) ? 'audio/ogg' : /flac/i.test(c) ? 'audio/flac' : /aac|m4a/i.test(c) ? 'audio/aac' : 'audio/mpeg';
+}
+
+const api = { mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

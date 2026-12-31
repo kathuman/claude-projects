@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.4.0</span><span class="sub">tune in to stations around the world</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.5.0</span><span class="sub">tune in to stations around the world</span></div>
   <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
@@ -74,6 +74,7 @@
   <button id="wmode" title="Switch between spectrum analyser and oscilloscope"></button>
   <a id="site" class="back-link" target="_blank" rel="noopener noreferrer" hidden>Station website</a>
   <button id="nheart" class="heart" aria-label="Add to favourites" aria-pressed="false" disabled></button>
+  <button id="outbtn" aria-label="Choose a speaker" title="Speakers: Google Cast and Bluetooth" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14h-7v-2h5V7H5v3H3zM3 12a7 7 0 017 7H8a5 5 0 00-5-5zM3 16a3 3 0 013 3H3z"/></svg></button>
   <button id="flag" aria-label="Report a problem with this station" title="Report a problem" aria-expanded="false" aria-controls="report" disabled><svg viewBox="0 0 24 24"><path d="M5 3h2v1h11l-2.500 4.500L18 13H7v8H5z"/></svg></button>
   <div id="report" role="dialog" aria-label="Report a problem" hidden><b id="rname"></b><p>What is wrong? This marks the station on your map.</p>
     <div><button data-k="place">Wrong location</button><button data-k="site">Wrong website</button><button data-k="content">Another station is playing</button><button data-k="silent">No sound</button><button>Close</button></div></div>
@@ -87,6 +88,17 @@
   <div class="acts"><a class="solid" id="smail">Email</a><a class="solid" id="ssms">Text message</a><button id="sother">Other apps</button><button id="scopy">Copy</button><button data-close>Close</button></div>
   <p id="snote" role="status">Your own email or messages app opens with this text. You choose who gets it, and you send it.</p>
 </dialog>
+<dialog id="out" aria-labelledby="oh">
+  <h2 id="oh">Speakers</h2>
+  <p id="outnow" role="status"></p>
+  <h3>Google speakers and groups</h3>
+  <p id="casthelp"></p>
+  <div class="acts"><button class="solid" id="castgo">Choose a Google speaker</button><button id="castend" hidden>Stop casting</button></div>
+  <h3>Bluetooth speakers</h3>
+  <p id="btweb">Connect the speaker in this device's own Bluetooth settings. The radio follows by itself.</p>
+  <div class="acts" id="btacts"><button id="btout">Switch output</button><button id="btpair">Connect a new speaker</button></div>
+  <div class="acts end"><button data-close>Close</button></div>
+</dialog>
 <dialog id="updates" aria-labelledby="uh">
   <h2 id="uh">Updates</h2>
   <p id="umsg" role="status"></p>
@@ -96,9 +108,9 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.4.0"></script>
-<script src="vendor/hls.light.min.js?v=0.4.0"></script>
-<script src="src/core.js?v=0.4.0"></script>
-<script src="app.js?v=0.4.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.5.0"></script>
+<script src="vendor/hls.light.min.js?v=0.5.0"></script>
+<script src="src/core.js?v=0.5.0"></script>
+<script src="app.js?v=0.5.0"></script>
 </body>
 </html>
