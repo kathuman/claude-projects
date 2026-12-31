@@ -5,6 +5,7 @@ name: World Radio Map tests
 # On main, the signed app is published as a release.
 on:
   push:
+    branches: [main]
     paths:
       - 'world-radio-map/**'
       - '.github/workflows/world-radio-map-ci.yml'

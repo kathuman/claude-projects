@@ -25,5 +25,5 @@ svc=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true")
 last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last $last"
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
-log | grep -q "FATAL EXCEPTION" && { echo "crashed"; exit 1; }
+log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
 [ $live = yes ] && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
