@@ -133,3 +133,5 @@ article section{padding:22px 0;border-top:1px solid var(--line);scroll-margin-to
 article code{font:14px var(--mono);overflow-wrap:anywhere}
 .get{display:inline-flex;align-items:center;min-height:46px;text-decoration:none;border-radius:7px;color:var(--accent-ink)!important}
 @media(max-width:800px){.doc{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:16px}.toc{position:static;display:flex;overflow-x:auto;gap:14px}.toc a{flex:none}}
+/* narrow phones: the player in one row */
+@media(max-width:400px){footer{gap:2px}footer>button{min-width:38px}#play{width:50px;height:50px}#sleep{width:66px;padding:0 4px}}
