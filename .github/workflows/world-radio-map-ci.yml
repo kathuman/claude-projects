@@ -32,6 +32,7 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium firefox
       - run: python3 world-radio-map/tests/browser_test.py
       - run: python3 world-radio-map/tests/wave_test.py chromium
+      - run: python3 world-radio-map/tests/cast_test.py
       - name: The same in Firefox, which needs a sound card
         run: |
           sudo apt-get install -y -q pulseaudio >/dev/null
@@ -53,6 +54,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
+      - name: Is the signing key in place?
+        env:
+          KEYSTORE_B64: ${{ secrets.WORLD_RADIO_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.WORLD_RADIO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "key secret missing"; exit 0; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/k.jks"
+          got=$(keytool -exportcert -keystore "$RUNNER_TEMP/k.jks" -storepass:env KEYSTORE_PASSWORD -alias radio | sha256sum | cut -d' ' -f1); rm "$RUNNER_TEMP/k.jks"
+          [ "$got" = "$(cat world-radio-map/android/key.sha256)" ] && echo "key secret correct" || echo "::warning::key secret does not match key.sha256: $got"
       - name: Build and lint
         working-directory: world-radio-map/android
         run: gradle --no-daemon assembleDebug lintDebug
@@ -98,15 +108,13 @@ jobs:
         run: |
           v=$(grep -oP 'versionName "\K[^"]+' world-radio-map/android/app/build.gradle); tag="world-radio-map-v$v"
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out"; exit 0; fi
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radio.jks"
-          else   # no key in the repository secrets: a one-off key, so a later version cannot install over this one
-            export KEYSTORE_PASSWORD=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore "$RUNNER_TEMP/radio.jks" -storepass:env KEYSTORE_PASSWORD -alias radio -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=World Radio Map"
-          fi
-          export KEYSTORE="$RUNNER_TEMP/radio.jks"
-          notes="Android 8 or newer. Download world-radio-map.apk and open it on the phone."
-          # the app's update check looks for the word "uninstall" here
-          [ -n "$KEYSTORE_B64" ] || notes="$notes If an older version is installed, save a backup in it and uninstall it first."
-          cd world-radio-map/android && gradle --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/world-radio-map.apk"
-          gh release create "$tag" "$RUNNER_TEMP/world-radio-map.apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "$notes"
+          # One key for ever: Android installs an update only if it carries the same key. No key, no release.
+          if [ -z "$KEYSTORE_B64" ]; then echo "::warning::$tag waits for the secret WORLD_RADIO_KEYSTORE (see world-radio-map/README.md)"; exit 0; fi
+          export KEYSTORE="$RUNNER_TEMP/radio.jks"; echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+          (cd world-radio-map/android && gradle --no-daemon assembleRelease)
+          apk="$RUNNER_TEMP/world-radio-map.apk"; cp world-radio-map/android/app/build/outputs/apk/release/app-release.apk "$apk"
+          got=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$apk" | grep -oP 'certificate SHA-256 digest: \K[0-9a-f]+' | head -1)
+          [ "$got" = "$(cat world-radio-map/android/key.sha256)" ] || { echo "::error::Signed with another key ($got). Phones would refuse this update."; exit 1; }
+          # the app's update check reads "version ... or older" here
+          notes="Android 8 or newer. Download world-radio-map.apk and open it on the phone. If you have version 0.4.0 or older: save a backup in it and uninstall it first, because those versions carried other keys. Later versions update in place."
+          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "$notes"

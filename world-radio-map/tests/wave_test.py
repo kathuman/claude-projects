@@ -38,7 +38,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox']) if KIND=='chromium' else p.firefox.launch(firefox_user_prefs={'media.autoplay.default':0})
   def page(native=False,w=1200):
     c=b.new_context(viewport=dict(width=w,height=800));c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
-    if native:c.add_init_script("window.sent=[];window.RadioAndroid={state(){},save(){},share(t){sent.push(t)}}")
+    if native:c.add_init_script("window.sent=[];window.nat=[];window.RadioAndroid=new Proxy({},{get:(o,k)=>k==='share'?t=>{sent.push(t)}:(...a)=>{nat.push([k,...a])}})")
     g.goto(PAGE+'/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");return g
   PEAK="""()=>{const c=document.getElementById('wave'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let bx=0,by=1e9;for(let i=3;i<d.length;i+=4)if(d[i]>99&&d[i-3]<200){const y=(i>>2)/c.width|0,x=(i>>2)%c.width;if(y<by){by=y;bx=x}}return bx/c.width}"""
   def tune(g,i):

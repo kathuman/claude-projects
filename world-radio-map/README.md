@@ -12,9 +12,9 @@ data/countries-50m.json         country outlines: Natural Earth through world-at
 data/cities.json                [name, lat, lon, country, population in thousands, capital]: GeoNames, 15,000 people or more, and capitals
 data/iso.json                   country codes: letters to numbers
 vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
-android/                        a Java shell around the same files: background play, lock screen controls, http stations
+android/                        a Java shell around the same files: background play, lock screen controls, http stations, Google Cast, output picker
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
+                                Chromium and Firefox), cast_test.py (simulated speakers), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by
@@ -22,16 +22,11 @@ Stations come live from [Radio Browser](https://www.radio-browser.info/) (public
 
 ## Releasing
 
-Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode` too), and the `?v=` and labels in `index.html`
-and `about.html`, with the download link; `core.test.js` checks most of these. A push to `main` with a new version builds the app and
-publishes it as a release.
+Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode` too), and the `?v=` and labels in `index.html` and
+`about.html`; `core.test.js` checks them. A push to `main` with a new version builds the app and publishes it as a release.
 
-Without a signing key, each release gets a one-off key and cannot be installed over the previous one. To fix that for good, create
-a key once and store it as repository secrets:
-
-```bash
-keytool -genkeypair -keystore radio.jks -alias radio -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 radio.jks      # -> secret WORLD_RADIO_KEYSTORE; its password -> WORLD_RADIO_KEYSTORE_PASSWORD
-```
-
-Keep `radio.jks` somewhere safe and never commit it.
+**One key for ever.** Android installs an update only if it is signed with the same key as the app on the phone. The key is stored in
+the repository secrets `WORLD_RADIO_KEYSTORE` (the file `radio.jks` in base64) and `WORLD_RADIO_KEYSTORE_PASSWORD`. Its fingerprint is in
+`android/key.sha256`. Without the secrets nothing is released, and a release signed with any other key is stopped. Never commit the key
+itself, and keep a copy: if it is lost, everyone has to uninstall and reinstall. Once the secrets are set, start the workflow
+"World Radio Map tests" by hand on `main` to publish a version that was waiting for them.

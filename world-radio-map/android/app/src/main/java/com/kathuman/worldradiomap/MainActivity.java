@@ -7,7 +7,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -18,9 +20,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import androidx.mediarouter.app.SystemOutputSwitcherDialogController;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 
 /** Shows the website's own files, packed into the app, and connects them to Android: background play, files, links. */
 public class MainActivity extends Activity {
@@ -28,6 +32,7 @@ public class MainActivity extends Activity {
     private static final int PICK = 1, SAVE = 2;
     static MainActivity current;
     private WebView web;
+    private CastLink cast;
     private ValueCallback<Uri[]> picked;
     private String toSave;
 
@@ -64,6 +69,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        cast = new CastLink(this);
         web.loadUrl(SITE);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
@@ -92,7 +98,37 @@ public class MainActivity extends Activity {
     /** Runs one of the page's own actions: toggle, stop, next or prev. */
     void page(String action) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.radioApp&&radioApp." + action + "()", null); }); }
 
+    /** Calls a function of the page with these texts. */
+    void call(String function, String... values) {
+        StringBuilder js = new StringBuilder("window.radioApp&&" + (function.contains(".") ? "" : "window.") + function + "(");
+        for (int i = 0; i < values.length; i++) js.append(i > 0 ? "," : "").append(JSONObject.quote(values[i]));
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js.append(")").toString(), null); });
+    }
+
+    /** The volume keys work the speaker while casting. */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if ((k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) && cast != null
+            && cast.volume(e.getAction() == KeyEvent.ACTION_DOWN ? (k == KeyEvent.KEYCODE_VOLUME_UP ? .05 : -.05) : 0, true)) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
     private class Bridge {
+        @JavascriptInterface public void castReady() { runOnUiThread(() -> cast.tell()); }
+        @JavascriptInterface public void castChoose() { runOnUiThread(() -> cast.choose()); }
+        @JavascriptInterface public void castEnd() { runOnUiThread(() -> cast.end()); }
+        @JavascriptInterface public void castStop() { runOnUiThread(() -> cast.stop()); }
+        @JavascriptInterface public void castVolume(double v) { runOnUiThread(() -> cast.volume(v, false)); }
+        @JavascriptInterface public void castLoad(String url, String type, String title, String place) { runOnUiThread(() -> cast.load(url, type, title, place)); }
+        /** Android's own picker: this phone, Bluetooth speakers, headphones. */
+        @JavascriptInterface public void output() {
+            runOnUiThread(() -> {
+                boolean shown = SystemOutputSwitcherDialogController.showDialog(MainActivity.this);
+                Log.i(TAG, "output picker: " + shown);
+                if (!shown) settings();
+            });
+        }
+        @JavascriptInterface public void bluetooth() { runOnUiThread(MainActivity.this::settings); }
         @JavascriptInterface public void state(String state, String name, String place) {
             Log.i(TAG, "state: " + state);
             runOnUiThread(() -> PlayerService.show(MainActivity.this, state, name, place));
@@ -122,10 +158,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void settings() {
+        try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (ActivityNotFoundException e) { say("Open Bluetooth in your phone's settings"); }
+    }
+
     @Override public void onBackPressed() { moveTaskToBack(true); }         // keep playing
 
     @Override protected void onDestroy() {
         PlayerService.hide(this);
+        cast.close();
         if (current == this) current = null;
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();

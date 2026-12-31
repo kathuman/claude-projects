@@ -14,8 +14,8 @@ android {
         applicationId 'com.kathuman.worldradiomap'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName "0.4.0"
+        versionCode 5
+        versionName "0.5.0"
     }
     buildFeatures { buildConfig true }
     sourceSets { main { assets.srcDirs = [web] } }
@@ -33,5 +33,10 @@ android {
         release { if (System.getenv('KEYSTORE')) signingConfig signingConfigs.release }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-cast-framework:22.1.0'   // Google speakers and speaker groups
+    implementation 'androidx.mediarouter:mediarouter:1.7.0'                      // the speaker list and Android's output picker
+    implementation 'androidx.appcompat:appcompat:1.7.0'                          // the look of the speaker list
 }
 tasks.named('preBuild') { dependsOn 'copyWeb' }
