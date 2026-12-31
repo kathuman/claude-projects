@@ -11,6 +11,56 @@ function proj(lon, lat) {
     -p * (1.007226 + a * (.015085 + b * (-.044475 + .028874 * a - .005916 * b)))];
 }
 
+function invert(x, y) {                                   // back from the flat map to [lon, lat]
+  let lo = -Math.PI / 2, hi = Math.PI / 2;                // y falls steadily as latitude rises, so halve the range
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (proj(0, m / R)[1] > y) lo = m; else hi = m; }
+  const lat = (lo + hi) / 2 / R;
+  return [x / proj(1, lat)[0], lat];
+}
+
+/* ---------- the globe: the earth seen from far away (orthographic) ---------- */
+/* A place is a point on a ball of radius 1. The view is turned so that [lon, lat] faces the viewer; then x is right, y up, z towards us. */
+function vec(lon, lat) { const a = lon * R, b = lat * R, c = Math.cos(b); return [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; }
+const turn = (lon, lat) => ({ sl: Math.sin(lon * R), cl: Math.cos(lon * R), sp: Math.sin(lat * R), cp: Math.cos(lat * R), lon });
+function see(a, b, c, t) { const q = c * t.cl + a * t.sl; return [a * t.cl - c * t.sl, b * t.cp - q * t.sp, b * t.sp + q * t.cp]; }
+function unsee(x, y, t) {                                 // a point on the disc -> [lon, lat], or null beside it
+  const d = 1 - x * x - y * y; if (d < 0) return null;
+  const z = Math.sqrt(d), lon = t.lon + Math.atan2(x, z * t.cp - y * t.sp) / R;
+  return [((lon + 540) % 360 + 360) % 360 - 180, Math.asin(Math.max(-1, Math.min(1, y * t.cp + z * t.sp))) / R];
+}
+function pack(line) {                                     // [[lon, lat], ...] -> points, and the smallest cap around them to skip what is out of sight
+  const p = new Float32Array(line.length * 3); let X = 0, Y = 0, Z = 0;
+  line.forEach(([a, b], i) => { const v = vec(a, b); p.set(v, i * 3); X += v[0]; Y += v[1]; Z += v[2]; });
+  const n = Math.hypot(X, Y, Z) || 1, m = [X / n, Y / n, Z / n]; let c = 1;
+  for (let i = 0; i < p.length; i += 3) c = Math.min(c, p[i] * m[0] + p[i + 1] * m[1] + p[i + 2] * m[2]);
+  return { p, m, rad: Math.acos(Math.max(-1, Math.min(1, c))) };
+}
+const inSight = (o, t, reach) => Math.acos(Math.max(-1, Math.min(1, see(o.m[0], o.m[1], o.m[2], t)[2]))) - o.rad < reach;   // reach: how far from the middle the screen shows, in radians
+/* Adds a closed outline. What lies behind the horizon is slid out to the rim along the shorter way, so the area in front stays right. */
+function ringTo(g, p, t, cx, cy, r) {
+  let px = 0, py = 0, pz = 1, pa = 0, first = true, was = false;
+  const n = p.length, put = (x, y) => { if (first) { g.moveTo(cx + x * r, cy - y * r); first = false; } else g.lineTo(cx + x * r, cy - y * r); };
+  const rim = a => { let d = a - pa; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
+    const k = Math.ceil(Math.abs(d) / .05); for (let i = 1; i < k; i++) { const b = pa + d * i / k; put(Math.cos(b), Math.sin(b)); } put(Math.cos(a), Math.sin(a)); pa = a; };
+  for (let i = 0; i < n; i += 3) {
+    const a = p[i], b = p[i + 1], c = p[i + 2], q = c * t.cl + a * t.sl, x = a * t.cl - c * t.sl, y = b * t.cp - q * t.sp, z = b * t.sp + q * t.cp;
+    const cross = () => { const k = pz / (pz - z); return Math.atan2(py + (y - py) * k, px + (x - px) * k); };
+    if (z >= 0) { if (was) rim(cross()); put(x, y); was = false; }
+    else { if (i && !was) { pa = cross(); put(Math.cos(pa), Math.sin(pa)); } const e = Math.atan2(y, x); if (!i) { pa = e; put(Math.cos(e), Math.sin(e)); } else rim(e); was = true; }
+    px = x; py = y; pz = z;
+  }
+  g.closePath();
+}
+function lineTo(g, p, t, cx, cy, r) {                     // adds the part of a line in front of the horizon
+  let on = false;
+  for (let i = 0; i < p.length; i += 3) {
+    const a = p[i], b = p[i + 1], c = p[i + 2], q = c * t.cl + a * t.sl;
+    if (b * t.sp + q * t.cp < 0) { on = false; continue; }
+    const X = cx + (a * t.cl - c * t.sl) * r, Y = cy - (b * t.cp - q * t.sp) * r;
+    if (on) g.lineTo(X, Y); else { g.moveTo(X, Y); on = true; }
+  }
+}
+
 /* ---------- stations ---------- */
 const web = u => /^https?:\/\//i.test(u || '') ? u : '';
 function norm(r) {                                        // a Radio Browser record -> the short form the app keeps
@@ -195,6 +245,6 @@ function mime(codec, url, hls) {
   return hls || /\.m3u8(\?|$)/i.test(url) ? 'application/x-mpegurl' : /ogg|opus|vorbis/i.test(c) ? 'audio/ogg' : /flac/i.test(c) ? 'audio/flac' : /aac|m4a/i.test(c) ? 'audio/aac' : 'audio/mpeg';
 }
 
-const api = { mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+const api = { invert, vec, turn, see, unsee, pack, inSight, ringTo, lineTo, mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

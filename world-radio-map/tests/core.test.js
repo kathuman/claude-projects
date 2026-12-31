@@ -15,6 +15,19 @@ ok(S({ url: 'http://a.test', url_resolved: 'https://b.test' }).u === 'https://b.
 // projection: symmetric, and the equator is as wide as published (0.8707 pi)
 ok(Math.abs(C.proj(180, 0)[0] - .8707 * Math.PI) < 1e-12 && C.proj(30, 40)[0] === -C.proj(-30, 40)[0] && C.proj(0, 40)[1] === -C.proj(0, -40)[1], 'projection');
 
+// and back again, and the globe
+for (const [a, b] of [[12.57, 55.68], [-179, -60], [120, 80], [0, 0], [-70.67, -33.45]]) { const [x, y] = C.invert(...C.proj(a, b)); ok(Math.abs(x - a) < 1e-9 && Math.abs(y - b) < 1e-9, `the flat map can be read back at ${a}, ${b}`); }
+{ const t = C.turn(-70.67, -33.45), at = (lo, la) => C.see(...C.vec(lo, la), t), m = at(-70.67, -33.45), dk = at(12.57, 55.68);
+  ok(Math.abs(m[0]) < 1e-9 && Math.abs(m[1]) < 1e-9 && Math.abs(m[2] - 1) < 1e-9, 'the chosen place faces the viewer');
+  ok(dk[2] < 0 && at(-60, -33)[0] > 0 && at(-70.67, 0)[1] > 0, 'Copenhagen is behind the globe from Santiago; east is right, north is up');
+  const u = C.unsee(...at(-60, -20).slice(0, 2), t); ok(Math.abs(u[0] + 60) < 1e-9 && Math.abs(u[1] + 20) < 1e-9 && C.unsee(.9, .9, t) === null, 'a point on the disc leads back to its place');
+  // a cap of 30 degrees around a place: its area in front must be right however much of it is behind the horizon
+  const cap = off => { const line = []; for (let i = 0; i <= 360; i += 2) { const e = i * Math.PI / 180, c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6); line.push([off + Math.atan2(s * Math.cos(e), c) * 180 / Math.PI, Math.asin(s * Math.sin(e)) * 180 / Math.PI]); }
+    const q = [], g = { moveTo: (x, y) => q.push([x, y]), lineTo: (x, y) => q.push([x, y]), closePath() {} }; C.ringTo(g, C.pack(line).p, C.turn(0, 0), 0, 0, 1);
+    let a = 0; q.forEach((p, i) => { const r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; }); return Math.abs(a / 2); };
+  const count = off => { const m = C.vec(off, 0); let n = 0, k = 400; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const x = (i + .5) / k * 2 - 1, y = (j + .5) / k * 2 - 1, d = 1 - x * x - y * y; if (d > 0 && x * m[0] + y * m[1] + Math.sqrt(d) * m[2] > Math.cos(Math.PI / 6)) n++; } return n * 4 / k / k; };
+  for (const off of [0, 50, 75, 90, 105, 125]) ok(Math.abs(cap(off) - count(off)) < .004, `area in front at ${off} degrees: ${cap(off).toFixed(3)} against ${count(off).toFixed(3)}`); }
+
 // categories
 const cat = (t, name = 'X') => C.categories(S({ tags: t, name })).join('|');
 for (const [t, want] of [['jazz,smooth', 'Jazz and blues'], ['classic rock', 'Rock and metal|Oldies'], ['classical', 'Classical'], ['reggaeton', 'Latin'], ['reggae', 'Reggae'], ['noticias', 'News'],

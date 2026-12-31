@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.6.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+const C=window.RadioCore,VERSION='0.7.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -21,38 +21,67 @@ const land=new Path2D(), globe=new Path2D(), labels=[];
 for(let i=-90;i<=90;i+=3){const[x,y]=proj(180,i);i>-90?globe.lineTo(x,y):globe.moveTo(x,y)}
 for(let i=90;i>=-90;i-=3)globe.lineTo(...proj(-180,i));
 globe.closePath();
-let shapes=null;
+let shapes=null,isoNum={};const byId={};                     // country number -> its outline on the flat map
 function buildLand(topo){
 /* Rings that cross the date line are unrolled past 180 degrees and drawn on both edges; the globe outline clips the excess. */
 for(const f of topo){
   const g=f.geometry;if(!g)continue;
+  const own=new Path2D();
   let best=null;
   for(const poly of g.type==='Polygon'?[g.coordinates]:g.coordinates)poly.forEach((ring,ri)=>{
     let off=0,prev=null,lo=1e3,hi=-1e3;
     const u=ring.map(([a,b])=>{if(prev!==null){if(a-prev>180)off-=360;else if(a-prev<-180)off+=360}prev=a;a+=off;lo=Math.min(lo,a);hi=Math.max(hi,a);return[a,b]});
     const wrap=u[u.length-1][0]-u[0][0];
     if(Math.abs(wrap)>180)u.push([u[u.length-1][0],-90],[u[0][0],-90]);   // Antarctica goes round the pole
-    for(const d of[0,lo<-180?360:0,hi>180?-360:0].filter((d,i)=>!i||d)){u.forEach(([a,b],i)=>{const[x,y]=proj(a+d,b);i?land.lineTo(x,y):land.moveTo(x,y)});land.closePath()}
+    for(const d of[0,lo<-180?360:0,hi>180?-360:0].filter((d,i)=>!i||d)){u.forEach(([a,b],i)=>{const[x,y]=proj(a+d,b);i?own.lineTo(x,y):own.moveTo(x,y)});own.closePath()}
     if(!ri){let A=0,X=0,Y=0,x0=9,x1=-9;const p=u.map(c=>proj(c[0],c[1]));
       p.forEach((q,i)=>{const r=p[(i+1)%p.length],w=q[0]*r[1]-r[0]*q[1];A+=w;X+=(q[0]+r[0])*w;Y+=(q[1]+r[1])*w;x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0])});
       if(A&&(!best||Math.abs(A)>best.a))best={a:Math.abs(A),x:X/(3*A),y:Y/(3*A),w:x1-x0}}
   });
-  if(best)labels.push({...best,t:f.properties.name});
+  land.addPath(own);if(f.id!=null)(byId[f.id]||=new Path2D()).addPath(own);
+  if(best){const[lo,la]=C.invert(best.x,best.y);labels.push({...best,lo,la,id:f.id,t:f.properties.name})}
 }
 }
 const cv=$('map'),cx=cv.getContext('2d');
 let W=1,H=1,D=1,view={k:200,x:0,y:0},kmin=100,moved=false;
 const TOP=proj(0,80)[1],BOT=proj(0,-56)[1],XM=proj(180,0)[0];
-function home(whole){const pad=W<600?44:56;view.k=Math.min(W/(2*XM),(H-pad)/(BOT-TOP));view.x=W/2;view.y=pad+(H-pad-(TOP+BOT)*view.k)/2-(W<600?2:8)
+/* The same view for the flat map and the globe: view.k is the scale. The globe adds eye, the place that faces the viewer. */
+const RAD=Math.PI/180,FLAT=.8707;                             // the flat map's scale along the equator, so that switching keeps the size
+let ball=!!saved.ball,eye=[12,30],TX=0,TY=0,TZ=1,trn=C.turn(12,30);
+const br=()=>view.k*FLAT,bx=()=>W/2,by=()=>near&&phone.matches?H*.24:H/2;
+const face=(lo,la)=>{eye=[((lo+540)%360+360)%360-180,Math.max(-88,Math.min(88,la))];trn=C.turn(eye[0],eye[1])};
+function T(o){                                                // where is it on the screen? TX, TY; false when it is behind the globe
+  if(!ball){TX=sx(o.x);TY=sy(o.y);TZ=1;return true}
+  const v=o._v||(o._v=C.vec(o.lo,o.la)),q=v[2]*trn.cl+v[0]*trn.sl;TZ=v[1]*trn.sp+q*trn.cp;
+  TX=bx()+(v[0]*trn.cl-v[2]*trn.sl)*br();TY=by()-(v[1]*trn.cp-q*trn.sp)*br();return TZ>.02}
+function setBall(on){
+  if(on===ball)return;cancelAnimationFrame(anim);
+  if(on){const[lo,la]=C.invert((W/2-view.x)/view.k,(H/2-view.y)/view.k);
+    if(cur?.la!=null&&!moved)face(cur.lo,cur.la);else face(Math.max(-180,Math.min(180,lo))||0,la);ball=true;view.k=Math.max(view.k,fit()/FLAT)}
+  else{ball=false;const[x,y]=proj(eye[0],eye[1]);view.x=W/2-x*view.k;view.y=H/2-y*view.k}
+  saved.ball=on?1:0;persist();v3d();clamp();if(ball)loadBall();reset();compute()}
+const fit=()=>Math.min(W*.45,(H-40)*.45);
+function home(whole){
+  if(ball){view.k=fit()/FLAT;if(cur?.la!=null)face(cur.lo,cur.la);return}
+  const pad=W<600?44:56;view.k=Math.min(W/(2*XM),(H-pad)/(BOT-TOP));view.x=W/2;view.y=pad+(H-pad-(TOP+BOT)*view.k)/2-(W<600?2:8)
   if(H>W*1.05&&!whole){const k=Math.min(2.4,(H-pad)/((BOT-TOP)*view.k)),[x,y]=cur?.la!=null?proj(cur.lo,cur.la):proj(12,30);       // a tall screen: closer in, around the last station
     view.k*=k;view.x=W/2-x*view.k;view.y=H/2-y*view.k}}
 const sx=x=>x*view.k+view.x, sy=y=>y*view.k+view.y;
-function clamp(){kmin=Math.min(W/(2*XM),H/(BOT-TOP))*.8;view.k=Math.min(Math.max(view.k,kmin),kmin*260);
+function clamp(){kmin=Math.min(W/(2*XM),H/(BOT-TOP))*.8;
+  if(ball){view.k=Math.min(Math.max(view.k,fit()*.7/FLAT),kmin*260);return}
+  view.k=Math.min(Math.max(view.k,kmin),kmin*260);
   const m=.35;view.x=Math.min(Math.max(view.x,W*m-XM*view.k),W*(1-m)+XM*view.k);
   view.y=Math.min(Math.max(view.y,H*m-BOT*view.k),H*(1-m)-TOP*view.k)}
-function zoomAt(f,x,y){const o=view.k;view.k*=f;const kk=Math.min(Math.max(view.k,kmin),kmin*260);view.k=kk;f=kk/o;view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;changed()}
+function zoomAt(f,x,y){
+  if(ball){const un=()=>C.unsee((x-bx())/br(),(by()-y)/br(),trn),a=un();view.k*=f;clamp();const b=un();if(a&&b){let d=a[0]-b[0];if(d>180)d-=360;else if(d<-180)d+=360;face(eye[0]+d,eye[1]+a[1]-b[1])}changed();return}
+  const o=view.k;view.k*=f;const kk=Math.min(Math.max(view.k,kmin),kmin*260);view.k=kk;f=kk/o;view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;changed()}
 let anim=0;
-function fly(x,y,k){cancelAnimationFrame(anim);moved=true;const s={...view},cx0=(W/2-s.x)/s.k,cy0=(H/2-s.y)/s.k,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?0:650;
+function fly(x,y,k){cancelAnimationFrame(anim);moved=true;
+  if(ball){const[lo,la]=C.invert(x,y),[a,b]=eye,k0=view.k,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?0:900;let d=lo-a;if(d>180)d-=360;else if(d<-180)d+=360;
+    const far=Math.min(1,Math.hypot(d,la-b)/70);               // a long way: draw back a little on the way
+    const go=t=>{let p=dur?Math.min(1,(t-t0)/dur):1;p=p*p*(3-2*p);face(a+d*p,b+(la-b)*p);view.k=Math.max(fit()*.8/FLAT,k0*Math.pow(k/k0,p)*(1-.3*far*Math.sin(Math.PI*p)));changed();if(p<1)anim=requestAnimationFrame(go)};
+    anim=requestAnimationFrame(go);return}
+  const s={...view},cx0=(W/2-s.x)/s.k,cy0=(H/2-s.y)/s.k,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?0:650;
   const step=t=>{let p=dur?Math.min(1,(t-t0)/dur):1;p=p*p*(3-2*p);view.k=s.k*Math.pow(k/s.k,p);
     const u=Math.abs(k-s.k)<1e-6?p:(1/s.k-1/view.k)/(1/s.k-1/k);
     view.x=W/2-(cx0+(x-cx0)*u)*view.k;view.y=H/2-(cy0+(y-cy0)*u)*view.k;changed();if(p<1)anim=requestAnimationFrame(step)};
@@ -71,7 +100,7 @@ function checkPlaces(){                                       // in small slices
     if(unchecked.length)checkPlaces();else{compute();return}if(hit)draw()},8)}
 const kinds=s=>{const k=saved.issues[s.id]?.k,o=k?Object.keys(k):[];if(s._m&&!o.includes('place'))o.push('place');return o};
 const idx=s=>s._q??=(s.n+' '+s.s+' '+cname(s.c)+' '+s.t+' '+C.categories(s).join(' ')).toLowerCase();
-const strip=({x,y,_q,_g,_m,...s})=>s;
+const strip=({x,y,_q,_g,_m,_v,...s})=>s;
 async function api(path,ms=25000){
   let err;
   for(const host of[...servers]){
@@ -137,7 +166,7 @@ function matches(){
   for(const s of src){if(c&&s.c!==c)continue;if(g&&!C.categories(s).includes(g))continue;if(tab==='prob'&&probKind&&!kinds(s).includes(probKind))continue;if(words.length){const i=idx(s);if(!words.every(w=>i.includes(w)))continue}out.push(s)}
   return out;
 }
-const inView=s=>s.x!=null&&sx(s.x)>=0&&sx(s.x)<=W&&sy(s.y)>=0&&sy(s.y)<=H;
+const inView=s=>s.x!=null&&T(s)&&TX>=0&&TX<=W&&TY>=0&&TY<=H;
 let refT=0;
 function refresh(){fillSoon();compute()}
 function fillSoon(){clearTimeout(refT);refT=setTimeout(fill,60)}
@@ -242,55 +271,95 @@ function draw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 function paint(){
   queued=false;const k=view.k,zoom=k/kmin;
   cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);
-  cx.setTransform(D*k,0,0,D*k,D*view.x,D*view.y);
-  cx.save();cx.clip(globe);cx.fillStyle='#1b527f';cx.fill(land,'evenodd');cx.strokeStyle='#0a2f52';cx.lineWidth=.8/k;cx.stroke(land);cx.restore();
-  cx.setTransform(D,0,0,D,0,0);
+  const lit=cur?.c?isoNum[cur.c]:null;                        // the country of the chosen station
+  if(ball)paintBall(lit);else{
+    cx.setTransform(D*k,0,0,D*k,D*view.x,D*view.y);
+    cx.save();cx.clip(globe);cx.fillStyle='#1b527f';cx.fill(land,'evenodd');if(lit&&byId[lit]){cx.fillStyle=LIT;cx.fill(byId[lit],'evenodd')}
+    cx.strokeStyle='#0a2f52';cx.lineWidth=.8/k;cx.stroke(land);cx.restore();
+    cx.setTransform(D,0,0,D,0,0)}
   const boxes=[];
+  if(cur&&place(cur).x!=null&&T(cur))boxes.push([TX-13,TY-15,TX+34+Math.min(30,cur.n.length)*8,TY+15]);      // city names stay clear of the station's label
   if(zoom>1.7&&zoom<40){cx.font='600 14px Barlow,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#9fcdea';
-    for(const l of labels){const X=sx(l.x),Y=sy(l.y),w=cx.measureText(l.t).width;if(X<0||X>W||Y<0||Y>H||l.w*k<w*1.25)continue;cx.fillText(l.t,X,Y);boxes.push([X-w/2-4,Y-10,X+w/2+4,Y+10])}}
-  const town=zoom>2.2&&cities.length?C.pickCities(cities,cityXY,W,H,zoom,cityWidth,boxes,W<600?22:60):[];
+    for(const l of labels){if(!T(l)||TZ<.25)continue;const X=TX,Y=TY,w=cx.measureText(l.t).width;if(X<0||X>W||Y<0||Y>H||l.w*k<w*(ball?2.200:1.25))continue;cx.fillText(l.t,X,Y);boxes.push([X-w/2-4,Y-10,X+w/2+4,Y+10])}}
+  const town=zoom>2.2&&cities.length?C.pickCities(cities,cityXY,W,H,zoom,cityWidth,boxes,ball&&br()<600?(W<600?9:16):W<600?22:60):[];
   lastTowns=town.length;
-  const r=Math.min(5.5,Math.max(W<600?1.3:1.6,1.2+Math.log2(zoom)*.75)),key=r.toFixed(1)+D;
+  const r=Math.min(5.5,Math.max(W<600?1.3:1.6,1.2+Math.log2(zoom)*.75-(ball?Math.max(0,1.2-br()/900):0))),key=r.toFixed(1)+D;
   if(sp.key!==key)sp={key,d:sprite(r,'#7dd3fc'),f:sprite(r+2.200,'#ffcf4a'),hd:0};
   const w=sp.d.width/D;cx.globalAlpha=zoom<3?.8:.92;
   const odd=[];
-  for(const s of dots){const X=sx(s.x),Y=sy(s.y);if(X>-9&&X<W+9&&Y>-9&&Y<H+9){if(s._m||saved.issues[s.id])odd.push(s,X,Y);else cx.drawImage(sp.d,X-w/2,Y-w/2,w,w)}}
+  for(const s of dots){if(!T(s))continue;const X=TX,Y=TY;if(X>-9&&X<W+9&&Y>-9&&Y<H+9){if(s._m||saved.issues[s.id])odd.push(s,X,Y);else cx.drawImage(sp.d,X-w/2,Y-w/2,w,w)}}
   cx.globalAlpha=1;for(let i=0;i<odd.length;i+=3){const ks=kinds(odd[i]);glyph(SHAPE.find(q=>ks.includes(q)),odd[i+1],odd[i+2],Math.max(2.6,r*.95))}
   cx.globalAlpha=1;const fw=sp.f.width/D;
-  for(const s of saved.favs){place(s);if(s.x!=null&&tab!=='recent')cx.drawImage(sp.f,sx(s.x)-fw/2,sy(s.y)-fw/2,fw,fw)}
+  for(const s of saved.favs){place(s);if(s.x!=null&&tab!=='recent'&&T(s))cx.drawImage(sp.f,TX-fw/2,TY-fw/2,fw,fw)}
   if(town.length){cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#0a2f52';cx.lineWidth=3;
     for(const{c,x,y}of town){cx.font=cityFont(c);cx.fillStyle='#e6f4ff';const z=c[5]?3.2:2.2;cx.fillRect(x-z,y-z,2*z,2*z);cx.strokeText(c[0],x+7,y+.5);cx.fillText(c[0],x+7,y+.5)}}
-  if(near){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(sx(near.x),sy(near.y),Math.max(12,r+7),0,7);cx.stroke()}
-  if(cur){place(cur);if(cur.x!=null){const X=sx(cur.x),Y=sy(cur.y);
-    cx.fillStyle='#1f9d5b';cx.strokeStyle='#fff';cx.lineWidth=2.500;cx.beginPath();cx.arc(X,Y,7.500,0,7);cx.fill();cx.stroke();
-    cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;const tw=cx.measureText(t).width+18,left=X+tw+16>W;
-    cx.textAlign='left';let bx=left?X-14-tw:X+14,by=Y;if(bx<4){bx=Math.max(4,Math.min(W-tw-4,X-tw/2));by=Y+28}      // no room beside it: below
-    cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(bx,by-14,tw,28,6):cx.rect(bx,by-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,bx+9,by+1)}}
+  if(near&&T(near)){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(TX,TY,Math.max(12,r+7),0,7);cx.stroke()}
+  const bc=$('beacon');bc.hidden=true;
+  if(cur){place(cur);if(cur.x!=null){const seen=T(cur);let X=TX,Y=TY;const a=Math.atan2(TY-by(),TX-bx());
+    if(seen){bc.hidden=X<-60||Y<-60||X>W+60||Y>H+60;bc.style.transform=`translate(${X}px,${Y}px)`+(ball?` rotate(${a}rad) scaleX(${Math.max(.15,TZ)})`:'')}   // the rings lie flat on the ground
+    else{X=Math.max(16,Math.min(W-16,bx()+Math.cos(a)*(br()+12)));Y=Math.max(16,Math.min(H-16,by()+Math.sin(a)*(br()+12)))}                                    // behind the globe: an arrow at the rim
+    cx.fillStyle='#1f9d5b';cx.strokeStyle='#fff';cx.lineWidth=2.500;cx.beginPath();
+    if(seen)cx.arc(X,Y,7.500,0,7);else{for(const[d,q]of[[0,11],[2.500,10],[-2.500,10]])cx.lineTo(X+Math.cos(a+d)*q,Y+Math.sin(a+d)*q);cx.closePath()}cx.fill();cx.stroke();
+    cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;if(!seen)t='Far side: '+t;const tw=cx.measureText(t).width+18,left=X+tw+16>W;
+    cx.textAlign='left';let lx=left?X-14-tw:X+14,ly=Y;if(lx<4){lx=Math.max(4,Math.min(W-tw-4,X-tw/2));ly=Y>H-60?Y-28:Y+28}      // no room beside it: below
+    cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(lx,ly-14,tw,28,6):cx.rect(lx,ly-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,lx+9,ly+1)}}
 }
+/* The globe itself. Coarse outlines when it is small, or while it moves on a slow device; fine ones otherwise. */
+const LIT='#2c8f6c';
+let balls={},slow=0,lastMove=0;
+function loadBall(){
+  const make=w=>{const o=w.objects.countries,rings=[],lines=[];
+    for(const f of topojson.feature(w,o).features){const g=f.geometry;if(g)for(const poly of g.type==='Polygon'?[g.coordinates]:g.coordinates)for(const q of poly)rings.push({...C.pack(q),id:f.id})}
+    for(const l of topojson.mesh(w,o).coordinates)for(let i=0;i<l.length-1;i+=120)lines.push(C.pack(l.slice(i,i+121)));return{rings,lines}};
+  for(const[k,p]of[['low','data/countries-110m.json'],['high','data/countries-50m.json']])if(!balls[k]){balls[k]='…';getJson(p).then(w=>{balls[k]=make(w);draw()},()=>{balls[k]=null})}
+}
+const grid=[];for(let a=-180;a<180;a+=30){const l=[];for(let b=-80;b<=80;b+=4)l.push([a,b]);grid.push(C.pack(l))}for(let b=-60;b<=60;b+=30){const l=[];for(let a=-180;a<=180;a+=4)l.push([a,b]);grid.push(C.pack(l))}
+function paintBall(lit){
+  const t0=performance.now(),r=br(),X=bx(),Y=by(),reach=r>Math.hypot(W,H)/2?Math.asin(Math.hypot(W,H)/2/r)+.02+(Y===H/2?0:.6):Math.PI/2+.01;
+  const use=k=>balls[k]?.rings&&balls[k],B=(r<330||slow>22&&t0-lastMove<160?use('low'):null)||use('high')||use('low');
+  const disc=q=>{cx.beginPath();cx.arc(X,Y,q,0,7)};
+  if(r<Math.max(W,H)){const h=cx.createRadialGradient(X,Y,r*.98,X,Y,r*1.13);h.addColorStop(0,'rgba(125,211,252,.42)');h.addColorStop(1,'rgba(125,211,252,0)');cx.fillStyle=h;disc(r*1.13);cx.fill()}
+  const sea=cx.createRadialGradient(X-r*.35,Y-r*.4,r*.1,X,Y,r);sea.addColorStop(0,'#0f4270');sea.addColorStop(1,'#07284a');cx.fillStyle=sea;disc(r);cx.fill();
+  cx.strokeStyle='rgba(125,211,252,.13)';cx.lineWidth=1;cx.beginPath();for(const l of grid)C.lineTo(cx,l.p,trn,X,Y,r);cx.stroke();
+  if(B){
+    const seen=B.rings.filter(q=>C.inSight(q,trn,reach)),fill=(L,c)=>{cx.beginPath();for(const q of L)C.ringTo(cx,q.p,trn,X,Y,r);cx.fillStyle=c;cx.fill('evenodd')};
+    fill(seen,'#2a6b9c');if(lit)fill(seen.filter(q=>q.id===lit),LIT);
+    cx.strokeStyle='#0a2f52';cx.lineWidth=.8;cx.beginPath();for(const l of B.lines)if(C.inSight(l,trn,reach))C.lineTo(cx,l.p,trn,X,Y,r);cx.stroke()}
+  if(r<Math.max(W,H)*2){const s=cx.createRadialGradient(X-r*.3,Y-r*.32,r*.1,X,Y,r*1.03);s.addColorStop(.35,'rgba(3,16,30,0)');s.addColorStop(.8,'rgba(3,16,30,.16)');s.addColorStop(1,'rgba(3,16,30,.62)');cx.fillStyle=s;disc(r);cx.fill()}
+  if(B&&B===balls.high)slow=slow*.7+(performance.now()-t0)*.3;
+}
+function v3d(){$('v3d').textContent=ball?'Flat':'3D';$('v3d').setAttribute('aria-label',ball?'Show the flat map':'Show the globe in 3D');$('v3d').title=ball?'Flat map':'Globe in 3D';document.body.classList.toggle('ball',ball)}
+$('v3d').onclick=()=>setBall(!ball);
+/* brings the chosen station to the middle; without coordinates, its country */
+function centre(s,k){place(s);if(s.x!=null){fly(s.x,s.y,k);return}const l=labels.find(l=>l.id!=null&&l.id===isoNum[s.c]);if(l)fly(l.x,l.y,Math.min(k,Math.max(kmin*2,W*.5/l.w)))}
+$('locate').onclick=()=>{if(cur)centre(cur,Math.max(view.k,ball?fit()/FLAT:kmin*5))};
+
 let lastTowns=0;
-const cityXY=c=>{const p=c._p||(c._p=proj(c[2],c[1]));return[sx(p[0]),sy(p[1])]};
+const cityXY=c=>{if(ball)return T(c._o||(c._o={lo:c[2],la:c[1]}))&&TZ>.12?[TX,TY]:[-1,-1];const p=c._p||(c._p=proj(c[2],c[1]));return[sx(p[0]),sy(p[1])]};
 const cityFont=c=>(c[5]?'600 14px':'500 13px')+' Barlow,Arial,sans-serif';
 const cityWidth=c=>c._w||(cx.font=cityFont(c),c._w=cx.measureText(c[0]).width);
 let viewT=0;
-function changed(){clamp();draw();clearTimeout(viewT);viewT=setTimeout(()=>{if(tab==='map'&&!near){reset();compute()}},180)}
+function changed(){lastMove=performance.now();clamp();draw();clearTimeout(viewT);viewT=setTimeout(()=>{draw();if(tab==='map'&&!near){reset();compute()}},180)}
 const ro=new ResizeObserver(()=>{const b=$('mapbox').getBoundingClientRect(),first=W===1,cxm=(W/2-view.x)/view.k,cym=(H/2-view.y)/view.k;
   W=b.width;H=b.height;D=Math.min(devicePixelRatio||1,2.5);cv.width=W*D;cv.height=H*D;
-  if(first||!moved)home();else{view.x=W/2-cxm*view.k;view.y=H/2-cym*view.k}clamp();draw()});
+  if(first||!moved)home();else if(!ball){view.x=W/2-cxm*view.k;view.y=H/2-cym*view.k}clamp();draw()});
 ro.observe($('mapbox'));
 document.fonts?.ready.then(draw);
-function reveal(s){place(s);if(s.x!=null&&(!inView(s)||view.k<kmin*3))fly(s.x,s.y,Math.max(view.k,kmin*5))}
+function reveal(s){place(s);if(ball||s.x==null){centre(s,Math.max(view.k,fit()/FLAT));return}
+  if(s.x!=null&&(!inView(s)||view.k<kmin*3))fly(s.x,s.y,Math.max(view.k,kmin*5))}
 
 /* ---------- map input ---------- */
 function hits(x,y,r){const o=[];const pool=tab==='map'?dots.concat(saved.favs):dots;const seen=new Set;
-  for(const s of pool){if(s.x==null||seen.has(s.id))continue;const d=Math.hypot(sx(s.x)-x,sy(s.y)-y);if(d<=r){seen.add(s.id);o.push([d,all.get(s.id)||s])}}
+  for(const s of pool){if(s.x==null||seen.has(s.id))continue;if(!T(s))continue;const d=Math.hypot(TX-x,TY-y);if(d<=r){seen.add(s.id);o.push([d,all.get(s.id)||s])}}
   return o.sort((a,b)=>a[0]-b[0]).map(a=>a[1])}
+function pan(x,y){if(ball)face(eye[0]-x/br()/RAD/Math.max(.35,Math.cos(eye[1]*RAD)),eye[1]+y/br()/RAD);else{view.x+=x;view.y+=y}}
 const pts=new Map();let start=null,pinch=0,tipT=0;
 const at=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
 cv.onpointerdown=e=>{cancelAnimationFrame(anim);try{cv.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,at(e));start=pts.size===1?[...at(e),false]:null;pinch=0};
 cv.onpointermove=e=>{
   const p=at(e),o=pts.get(e.pointerId);
   if(!o){if(e.pointerType==='mouse'&&!tipT)tipT=requestAnimationFrame(()=>{tipT=0;if(pts.size)return;hover(p)});return}
-  if(pts.size===1){if(start&&!start[2]&&Math.hypot(p[0]-start[0],p[1]-start[1])<5)return;if(start)start[2]=true;$('tip').hidden=true;cv.classList.add('drag');moved=true;near=null;view.x+=p[0]-o[0];view.y+=p[1]-o[1];pts.set(e.pointerId,p);changed();return}
+  if(pts.size===1){if(start&&!start[2]&&Math.hypot(p[0]-start[0],p[1]-start[1])<5)return;if(start)start[2]=true;$('tip').hidden=true;cv.classList.add('drag');moved=true;near=null;pan(p[0]-o[0],p[1]-o[1]);pts.set(e.pointerId,p);changed();return}
   pts.set(e.pointerId,p);const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
   if(pinch){moved=true;near=null;zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2)}pinch=d;
 };
@@ -305,14 +374,15 @@ function pick(x,y,r){
   const h=hits(x,y,r);if(!h.length){if(near){near=null;compute()}return}
   if(h.length===1){play(h[0]);near=null;compute();return}
   if(tab!=='map')setTab('map');
-  near={x:h[0].x,y:h[0].y,list:h};reset();compute();
-  if(phone.matches&&sy(near.y)>H*.36){moved=true;view.y-=sy(near.y)-H*.22;clamp();draw()}      // keep the spot above the sheet
+  near={x:h[0].x,y:h[0].y,lo:h[0].lo,la:h[0].la,list:h};reset();compute();
+  if(ball){if(phone.matches)fly(near.x,near.y,view.k)}
+  else if(phone.matches&&sy(near.y)>H*.36){moved=true;view.y-=sy(near.y)-H*.22;clamp();draw()}      // keep the spot above the sheet
 }
 function step(f){moved=true;near=null;cancelAnimationFrame(anim);zoomAt(f,W/2,H/2)}
 $('zin').onclick=()=>step(1.7);$('zout').onclick=()=>step(1/1.7);
 $('zhome').onclick=()=>{cancelAnimationFrame(anim);moved=false;near=null;home(true);changed()};
 cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]}[e.key];
-  if(m){e.preventDefault();moved=true;near=null;view.x+=m[0];view.y+=m[1];changed()}else if(e.key==='+'||e.key==='=')step(1.5);else if(e.key==='-')step(1/1.5)};
+  if(m){e.preventDefault();moved=true;near=null;pan(m[0],m[1]);changed()}else if(e.key==='+'||e.key==='=')step(1.5);else if(e.key==='-')step(1/1.5)};
 
 /* ---------- player ---------- */
 /* Two players. A station's sound can only be drawn if its server lets this page read it (CORS), and asking for that makes other
@@ -324,7 +394,7 @@ const plain=$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([p
 let au=plain,now={u:'',tap:0};const unreadable=new Set;
 let castTo='',ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
 function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
-  $('nsub').textContent=msg;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
+  $('nsub').textContent=msg;$('beacon').dataset.s=st;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
   try{NATIVE?.state(st,cur?.n||'',castTo?'On '+castTo:cur?where(cur):'')}catch{}}
 function silence(){clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}for(const a of players){a.pause();a.removeAttribute('src');a.load()}if(ac&&TAP==='copy')ac.suspend()}
 const isHls=u=>cur.hls||/\.m3u8(\?|$)/i.test(u);
@@ -334,7 +404,7 @@ function play(s,keep){
   if(!keep)queue=shown.includes(s)?[...shown]:queue;
   cur=s;turn++;silence();
   tries=plan([...new Set([s.u,s.u2].filter(Boolean))]);wake();
-  $('nname').textContent=s.n;$('nheart').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
+  $('nname').textContent=s.n;$('nheart').disabled=$('locate').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
   saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
   heart();$('flag').disabled=false;closeReport();
   if(castTo){castPlay();if(tab==='recent')compute();else{draw();mark()}return}
@@ -570,16 +640,17 @@ $('uagain').onclick=check;
 /* ---------- start ---------- */
 if(NATIVE)document.body.classList.add('native');
 window.radioApp={cast,toggle,stop,next:()=>hop(1),prev:()=>hop(-1)};     // called by the Android notification
+async function getJson(p){const r=await fetch(p+'?v='+VERSION);if(!r.ok)throw Error(p);return r.json()}
 async function boot(){
-  const get=async p=>{const r=await fetch(p+'?v='+VERSION);if(!r.ok)throw Error(p);return r.json()};
+  const get=getJson;v3d();if(ball)loadBall();
   key();load();
   try{const[w,iso]=await Promise.all([get('data/countries-50m.json'),get('data/iso.json')]),f=topojson.feature(w,w.objects.countries).features;
-    buildLand(f);draw();shapes=C.makeShapes(f,iso);checkPlaces()}catch{toast('The map outlines did not load. Refresh the page to try again.')}
+    isoNum=iso;buildLand(f);draw();shapes=C.makeShapes(f,iso);checkPlaces()}catch{toast('The map outlines did not load. Refresh the page to try again.')}
   try{cities=await get('data/cities.json');draw()}catch{}
 }
 $('retry').onclick=load;
 addEventListener('online',()=>{if(!all.size)load()});
 $('play').innerHTML=ICON.play;heart();
-if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play.';$('nheart').disabled=$('flag').disabled=false;heart()}
+if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play.';$('nheart').disabled=$('flag').disabled=$('locate').disabled=false;heart()}
 openPlayer(!!saved.open);if(phone.matches)setPane(saved.pane||'globe');else setPane('map');boot();
 }

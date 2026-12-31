@@ -4,7 +4,7 @@
     "discipline": "other",
     "status": "early",
     "thumb": "assets/thumbs/world-radio-map.webp",
-    "description": "Find online radio stations on a world map and tune in. Zoom in and cities appear; search by station, city, country or category; keep favourites. Stations that do not answer, or whose dot lies outside their own country, are recorded and marked on the map. A spectrum analyser and an oscilloscope show the sound of most stations. Plays on Google speakers and speaker groups, and on Bluetooth speakers. An Android app keeps playing with the screen off. Stations come live from Radio Browser, a volunteer-run directory, so some details are wrong. The location check is tested on real places, the page in a browser, and the Android app on an emulator with live stations.",
+    "description": "Find online radio stations on a world map and tune in. See it flat or as a 3D globe, which turns to the station you choose. Zoom in and cities appear; search by station, city, country or category; keep favourites. Stations that do not answer, or whose dot lies outside their own country, are recorded and marked on the map. A spectrum analyser and an oscilloscope show the sound of most stations. Plays on Google speakers and speaker groups, and on Bluetooth speakers. An Android app keeps playing with the screen off. Stations come live from Radio Browser, a volunteer-run directory, so some details are wrong. The location check is tested on real places, the page in a browser, and the Android app on an emulator with live stations.",
     "date": "2026-12-31",
     "tags": ["javascript", "web", "radio", "map", "audio", "android"],
     "repoUrl": "https://github.com/kathuman/claude-projects/tree/main/world-radio-map",

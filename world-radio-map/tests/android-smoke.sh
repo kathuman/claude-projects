@@ -37,6 +37,8 @@ tap "Play a random station" || { sleep 10; continue; }
 done
 adb exec-out screencap -p > smoke-playing.png
 echo "live: $live, wave: $wave"
+tap "Show the globe in 3D"; sleep 6; adb exec-out screencap -p > smoke-globe.png
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; ball=no; grep -q "Show the flat map" u.xml && ball=yes; echo "globe: $ball"
 for press in Updates "Check again" "Check again"; do            # GitHub may miss one request
   tap "$press"; sleep 10; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
   upd=$(grep -oE 'You have the newest version[^"]*|Version [0-9.]+ is out[^"]*|GitHub (is not|did not)[^"]*' u.xml | head -1); echo "updates: $upd"
@@ -63,4 +65,4 @@ last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last 
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
 why; log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
-[ $live = yes ] && [ $wave = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
+[ $live = yes ] && [ $wave = yes ] && [ $ball = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
