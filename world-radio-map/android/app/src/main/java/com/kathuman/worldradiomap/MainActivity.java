@@ -12,6 +12,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -52,6 +53,14 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "RadioAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return packed(r.getUrl()); }
+            /** Android may end the web page's own process, for memory or an update. Unhandled, that would close the app: start afresh instead. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Log.w(TAG, "page process gone, crashed: " + d.didCrash());
+                if (web != null) { web.destroy(); web = null; }
+                PlayerService.hide(MainActivity.this);
+                recreate();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {   // links open in the browser, so the radio plays on
                 if (!r.isForMainFrame()) return false;
                 String scheme = String.valueOf(r.getUrl().getScheme());
