@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.3.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+const C=window.RadioCore,VERSION='0.4.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -301,49 +301,117 @@ cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],Arr
   if(m){e.preventDefault();moved=true;near=null;view.x+=m[0];view.y+=m[1];changed()}else if(e.key==='+'||e.key==='=')step(1.5);else if(e.key==='-')step(1/1.5)};
 
 /* ---------- player ---------- */
-const au=$('audio');let cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
+/* Two players. A station's sound can only be drawn if its server lets this page read it (CORS), and asking for that makes other
+   servers refuse to play at all. So each address is tried as readable first, then plainly. Chrome copies the sound of the one
+   player (captureStream); Firefox has to route it through the analyser, so there readable stations get a player of their own;
+   Safari offers no dependable way. tests/cors_survey.py: 179 of 195 popular stations were readable on 31 December 2026. */
+const TAP=HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElement.prototype.mozCaptureStream?'route':'';
+const plain=$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
+let au=plain,now={u:'',tap:0};const unreadable=new Set;
+let ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
 function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
   $('nsub').textContent=msg;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
   try{NATIVE?.state(st,cur?.n||'',cur?where(cur):'')}catch{}}
-function silence(){clearTimeout(wd);if(hls){hls.destroy();hls=null}au.pause();au.removeAttribute('src');au.load()}
+function silence(){clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}for(const a of players){a.pause();a.removeAttribute('src');a.load()}if(ac&&TAP==='copy')ac.suspend()}
+const isHls=u=>cur.hls||/\.m3u8(\?|$)/i.test(u);
+const hlsjs=!!window.Hls?.isSupported(),ownHls=!!plain.canPlayType('application/vnd.apple.mpegurl');
+const plan=urls=>urls.flatMap(u=>!TAP||unreadable.has(u)?[{u,tap:0}]:isHls(u)?(hlsjs?[{u,tap:1}]:[]).concat(ownHls||!hlsjs?[{u,tap:0}]:[]):[{u,tap:1},{u,tap:0}]);
 function play(s,keep){
   if(!keep)queue=shown.includes(s)?[...shown]:queue;
   cur=s;turn++;silence();
-  tries=[...new Set([s.u,s.u2].filter(Boolean))];
+  tries=plan([...new Set([s.u,s.u2].filter(Boolean))]);wake();
   $('nname').textContent=s.n;$('nheart').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
   saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
-  heart();$('flag').disabled=false;closeReport();attempt(turn);
+  heart();$('flag').disabled=false;closeReport();
+  const t=turn;if(TAP==='route'&&ac&&ac.state!=='running')Promise.race([ac.resume(),new Promise(k=>setTimeout(k,600))]).catch(()=>{}).then(()=>attempt(t));else attempt(t);
   fetch('https://'+servers[0]+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});   // counts the listen, as the directory asks
   if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:where(s),album:'World radio map'});
   if(tab==='recent')compute();else{draw();mark()}
 }
 function mark(){document.querySelectorAll('#list li').forEach(l=>l.classList.toggle('on',!!l.dataset.id&&l.dataset.id===cur?.id))}
 function attempt(t){
-  if(t!==turn)return;const u=tries.shift();
-  if(!u){silence();
+  if(t!==turn)return;const next=tries.shift();
+  if(!next){silence();
     if(navigator.onLine===false){say('bad','You are offline, so nothing was recorded against this station.');return}
     const k=C.failure([cur.u,cur.u2].filter(Boolean),location.protocol==='https:'&&!NATIVE);
     C.unmark(saved.issues,cur.id,['silent','blocked']);C.mark(saved.issues,strip(cur),k,'app',Date.now());persist();
     say('bad',k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the Android app can usually play it.':'No answer from this station. Marked on the map. Try the next one.');compute();return}
-  say('wait','Tuning in…');clearTimeout(wd);if(hls){hls.destroy();hls=null}
-  let failed=false;const fail=()=>{if(failed||t!==turn)return;failed=true;attempt(t)};
-  wd=setTimeout(fail,15000);
-  au.onerror=()=>{if(au.getAttribute('src')&&!hls)fail()};
-  const isH=cur.hls||/\.m3u8(\?|$)/i.test(u);
-  const go=()=>au.play().catch(e=>{if(t!==turn)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
-  if(isH&&!au.canPlayType('application/vnd.apple.mpegurl')&&window.Hls?.isSupported()){
-    hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(au);go();
-  }else{au.src=u;go()}
+  say('wait','Tuning in…');clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}
+  now=next;const{u,tap}=now,h=isHls(u)&&hlsjs&&(!!tap||!ownHls);
+  if(TAP==='route'&&tap&&ac?.state!=='running'){               // the routed player would be silent
+    if(h){tries.unshift({u,tap:0})}attempt(t);return}
+  const el=TAP==='route'&&tap?routed:plain;
+  if(el!==au){au.pause();au.removeAttribute('src');au.load();au=el}
+  let failed=false;const fail=slow=>{if(failed||t!==turn)return;failed=true;if(NATIVE)console.info('stream failed, readable '+tap+': '+(slow===true?'too slow':el.error?.message||el.error?.code||'?'));if(slow===true)tries=tries.filter(x=>x.u!==u);attempt(t)};
+  wd=setTimeout(()=>fail(true),15000);
+  au.onerror=()=>{if(el===au&&el.getAttribute('src')&&!hls)fail()};
+  const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
+  if(h){el.removeAttribute('crossorigin');
+    hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(el);go();
+  }else{if(tap)el.crossOrigin='anonymous';else el.removeAttribute('crossorigin');
+    el.src=u;go()}
 }
-au.onplaying=()=>{clearTimeout(wd);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':''))};
-au.onwaiting=()=>{if(state!=='live')return;say('wait','Reconnecting…');const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=[cur.u];attempt(t)}},12000)};
-au.onended=()=>{if(state==='live'){tries=[cur.u];attempt(turn)}};
+for(const p of players){
+p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':''));wave()};
+p.onwaiting=()=>{if(p!==au||state!=='live')return;say('wait','Reconnecting…');const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=plan([now.u||cur.u]);attempt(t)}},12000)};
+p.onended=()=>{if(p===au&&state==='live'){tries=plan([now.u||cur.u]);attempt(turn)}};
+}
+
+/* ---------- the sound: spectrum analyser or oscilloscope ---------- */
+const wv=$('wave'),wx=wv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+let an=null,srcNode=null,routeNode=null,buf=null,fft=null,wraf=0,loud=.05,refDb=-60,caps=[],heard=false,wlast=0;
+function wake(){                                               // from a press: browsers start sound processing only then
+  if(!TAP)return;
+  try{if(!ac){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.72;an.minDecibels=-110;buf=new Float32Array(an.fftSize);fft=new Float32Array(an.frequencyBinCount);
+      if(TAP==='route'){routeNode=ac.createMediaElementSource(routed);routeNode.connect(an);routeNode.connect(ac.destination)}}
+    ac.resume().catch(()=>{})}catch{ac=null}
+}
+function unwave(){cancelAnimationFrame(wraf);wraf=0;heard=false;if(srcNode){srcNode.disconnect();srcNode=null}$('wmsg').textContent='';flat()}
+function wsize(){const b=wv.getBoundingClientRect(),w=Math.round(b.width*D),h=Math.round(b.height*D);if(wv.width!==w||wv.height!==h){wv.width=w;wv.height=h}return[w,h]}
+const scope=()=>saved.view==='scope';
+function flat(){caps=[];const[w,h]=wsize(),y=scope()?h/2:h-D;wx.clearRect(0,0,w,h);wx.strokeStyle='#2a5580';wx.lineWidth=1.5*D;wx.beginPath();wx.moveTo(0,y);wx.lineTo(w,y);wx.stroke()}
+function wave(){
+  if(wraf)return;
+  let ok=!!(TAP&&ac&&now.tap);if(ok&&!document.hidden)ac.resume();
+  if(ok&&TAP==='copy')try{const st=au.captureStream();if(srcNode)srcNode.disconnect();srcNode=null;
+      const tie=()=>{if(!srcNode&&st.getAudioTracks().length){srcNode=ac.createMediaStreamSource(st);srcNode.connect(an)}};tie();if(!srcNode)st.onaddtrack=tie}catch{ok=false}
+  wv.setAttribute('aria-label',ok?(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing':'No sound display');
+  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound':'This browser cannot show the sound';return}
+  loud=.05;refDb=-60;caps=[];wraf=requestAnimationFrame(wdraw);
+}
+function wdraw(t){
+  wraf=requestAnimationFrame(wdraw);
+  if(t-wlast<(calm.matches?500:30))return;wlast=t;
+  an.getFloatTimeDomainData(buf);const[w,h]=wsize(),top=C.peak(buf);
+  if(top>.002&&!heard){heard=true;if(NATIVE)console.info('wave: signal '+(hls?'hls':'direct'))}
+  wx.clearRect(0,0,w,h);
+  if(scope()){
+    loud=Math.max(top,loud*.985,.02);                          // quiet stations fill the strip too
+    const n=Math.max(2,Math.round(w/(2*D))),y=C.trace(buf,n,.92/loud);
+    wx.strokeStyle='#7dd3fc';wx.lineWidth=1.8*D;wx.lineJoin='round';wx.beginPath();
+    for(let i=0;i<n;i++){const X=i*w/(n-1),Y=h/2-y[i]*h/2;i?wx.lineTo(X,Y):wx.moveTo(X,Y)}wx.stroke();return}
+  an.getFloatFrequencyData(fft);
+  const n=Math.max(16,Math.round(w/(7*D))),v=C.bands(fft,ac.sampleRate,n),slot=w/n,bw=Math.max(1,slot-2*D);
+  refDb=Math.max(...v,refDb-.12,-75);                          // the top of the scale follows the station's own loudness
+  wx.fillStyle='#7dd3fc';
+  const lev=v.map(x=>Math.max(0,1+(x-refDb)/50));               // 50 dB from bottom to top
+  lev.forEach((l,i)=>{const H=Math.max(D,l*(h-4*D));wx.fillRect(i*slot+D,h-H,bw,H)});
+  if(caps.length!==n)caps=lev.slice();
+  wx.fillStyle='#ffcf4a';                                      // the highest recent level, sinking slowly
+  caps.forEach((c,i)=>{caps[i]=Math.max(lev[i],c-.011);if(caps[i]>.03)wx.fillRect(i*slot+D,h-caps[i]*(h-4*D)-3*D,bw,2*D)});
+}
+function wname(){$('wmode').textContent=scope()?'Scope':'Spectrum';$('wmode').setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+'. Press to switch.');
+  wv.title=scope()?'Oscilloscope: the shape of the sound, about 45 thousandths of a second at a time':'Spectrum analyser: how loud each pitch is, from 50 Hz on the left to 16,000 Hz on the right'}
+$('wmode').onclick=()=>{saved.view=scope()?'spectrum':'scope';persist();wname();if(wraf){caps=[];wv.setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing')}else flat()};
+wname();
+document.addEventListener('visibilitychange',()=>{if(ac&&TAP==='copy')document.hidden?ac.suspend():state==='live'&&ac.resume()});   // saves battery; the radio itself plays on
+new ResizeObserver(()=>{if(!wraf)flat()}).observe(wv);
 function stop(msg){turn++;silence();say('idle',msg||'Stopped')}
 const toggle=()=>{if(state==='live'||state==='wait')stop();else if(cur)play(cur,true);else if(shown.length)play(shown[0])};
 function hop(d){const q=queue.length?queue:shown;if(!q.length)return;const i=q.findIndex(s=>s.id===cur?.id);const s=q[i<0?0:(i+d+q.length)%q.length];play(s,true);reveal(s)}
 function random(){const ok=dots.filter(s=>!saved.issues[s.id]?.k.silent&&!saved.issues[s.id]?.k.blocked),p=ok.length?ok:shown;if(!p.length)return;const s=p[Math.random()*p.length|0];play(s);reveal(s)}
 $('play').onclick=toggle;$('next').onclick=()=>hop(1);$('prev').onclick=()=>hop(-1);$('rand').onclick=random;
-$('vol').value=saved.vol;au.volume=saved.vol/100;$('vol').oninput=e=>{saved.vol=+e.target.value;au.volume=saved.vol/100;persist()};
+$('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').oninput=e=>{saved.vol=+e.target.value;for(const p of players)p.volume=saved.vol/100;persist()};
 if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
 let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;if(m){slT=setTimeout(()=>{if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'},m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
@@ -395,6 +463,35 @@ $('forget').onclick=()=>{const old=saved.issues;if(!Object.keys(old).length){toa
 if(saved.key===true&&innerWidth<760&&!saved.keyset)saved.key=false;
 function key(){$('key').hidden=!saved.key;$('keyb').setAttribute('aria-expanded',!!saved.key)}
 $('keyb').onclick=()=>{saved.key=!saved.key;saved.keyset=1;persist();key()};
+
+/* ---------- telling others about the app ---------- */
+const HOME='https://kathuman.github.io/claude-projects/world-radio-map/';
+const PITCH='I am listening to radio stations from all over the world on this map. It is free and needs no account:\n'+HOME+'\n\nThere is an Android app too:\n'+HOME+'about.html#android';
+const line=t=>encodeURIComponent(t.replace(/\r?\n/g,'\r\n'));
+function links(){const t=$('smsg').value;$('smail').href='mailto:?subject='+line('World Radio Map')+'&body='+line(t);$('ssms').href='sms:?&body='+encodeURIComponent(t)}
+$('smsg').value=PITCH;links();$('smsg').oninput=links;
+$('sharebtn').onclick=()=>$('share').showModal();
+$('sother').hidden=!(NATIVE||navigator.share);
+$('sother').onclick=async()=>{if(NATIVE)NATIVE.share($('smsg').value);else try{await navigator.share({title:'World Radio Map',text:$('smsg').value})}catch{}};
+$('scopy').onclick=async()=>{const m=$('smsg');try{await navigator.clipboard.writeText(m.value);$('snote').textContent='Copied. Paste it where you like.'}catch{m.focus();m.select();$('snote').textContent=document.execCommand('copy')?'Copied. Paste it where you like.':'Select the text above and copy it.'}};
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+
+/* ---------- Android app: is there a newer version? ---------- */
+$('update').hidden=!NATIVE;
+$('update').onclick=()=>{$('updates').showModal();check()};
+async function check(){
+  const m=$('umsg'),g=$('uget'),n=$('unote');g.hidden=n.hidden=true;m.textContent='Asking GitHub…';
+  try{
+    const r=await fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+    if(r.status===403||r.status===429){m.textContent='GitHub is not taking more questions from this network for now. Try again in an hour.';return}
+    if(!r.ok)throw 0;
+    const l=C.latest(await r.json());
+    if(!l)throw 0;
+    if(!C.newer(l.version,VERSION)){m.textContent='You have the newest version, '+VERSION+'.';return}
+    m.textContent='Version '+l.version+' is out'+(l.date?' ('+l.date+')':'')+'. You have '+VERSION+'.';g.href=l.url;g.hidden=false;n.hidden=!l.reinstall;
+  }catch{m.textContent='GitHub did not answer. Check your connection and try again.'}
+}
+$('uagain').onclick=check;
 
 /* ---------- start ---------- */
 if(NATIVE)document.body.classList.add('native');

@@ -144,6 +144,49 @@ function findCity(cities, q) {
   return start;
 }
 
-const api = { proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+/* ---------- the spectrum analyser: how loud each band of notes is ---------- */
+const LOW = 50, HIGH = 16000;                             // Hz, spread evenly by octave as the ear hears them
+const bandAt = hz => Math.log(hz / LOW) / Math.log(HIGH / LOW);
+/* db: the FFT, one level in dB for each step of rate / (2 * db.length) Hz. Returns n levels in dB, low notes first. */
+function bands(db, rate, n) {
+  const step = rate / 2 / db.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = LOW * Math.pow(HIGH / LOW, i / n) / step, b = LOW * Math.pow(HIGH / LOW, (i + 1) / n) / step;
+    let v;
+    if (b - a < 1.5) { const m = (a + b) / 2, k = Math.min(db.length - 2, Math.floor(m)); v = db[k] + (db[k + 1] - db[k]) * (m - k); }   // low notes: narrower than the FFT, so in between
+    else { v = -Infinity; for (let k = Math.ceil(a); k < b && k < db.length; k++) if (db[k] > v) v = db[k]; }
+    out[i] = Number.isFinite(v) ? v + 3 * Math.log2(Math.sqrt(a * b) * step / 1000) : -200;                                                    // +3 dB an octave: music falls by about that much
+  }
+  return out;
+}
+
+/* ---------- the oscilloscope: one steady screenful of the signal ---------- */
+/* buf: samples from -1 to 1. Starts at a rising zero crossing, so the wave stands still instead of jittering. */
+function trace(buf, n, gain) {
+  const half = buf.length >> 1, step = half / n, out = new Array(n);
+  let s = 0;
+  for (let i = 1; i < half; i++) if (buf[i - 1] < 0 && buf[i] >= 0) { s = i; break; }
+  for (let i = 0; i < n; i++) out[i] = Math.max(-1, Math.min(1, buf[s + Math.floor(i * step)] * gain));
+  return out;
+}
+const peak = buf => { let p = 0; for (const v of buf) { const a = Math.abs(v); if (a > p) p = a; } return p; };
+
+/* ---------- releases of the Android app ---------- */
+function newer(a, b) {                                    // is version a newer than b?
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+function latest(releases) {                               // the repository holds other apps too, so go by the tag
+  let best = null;
+  for (const r of Array.isArray(releases) ? releases : []) {
+    const m = /^world-radio-map-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || ''), f = (r.assets || []).find(x => /\.apk$/.test(x.name || ''));
+    if (!m || !f || r.draft || r.prerelease || !/^https:\/\/github\.com\/kathuman\//.test(f.browser_download_url || '')) continue;
+    if (!best || newer(m[1], best.version)) best = { version: m[1], url: f.browser_download_url, date: String(r.published_at || '').slice(0, 10), reinstall: /uninstall/i.test(r.body || '') };
+  }
+  return best;
+}
+
+const api = { LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

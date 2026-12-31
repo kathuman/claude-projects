@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.3.0</span><span class="sub">tune in to stations around the world</span></div>
-  <nav class="topnav"><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.4.0</span><span class="sub">tune in to stations around the world</span></div>
+  <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
-<p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span></p>
+<p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
 <main id="mapbox">
   <canvas id="map" tabindex="0" role="application" aria-label="World map of radio stations. Arrow keys move, plus and minus zoom. The station list holds the same stations."></canvas>
   <p id="stat" role="status">Contacting the station directory…</p>
@@ -70,6 +70,8 @@
   <button id="next" aria-label="Next station" title="Next station"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
   <button id="rand" aria-label="Play a random station" title="Random station"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2.300l-7.400 9H3v-2h3.400l7.400-9H17zM3 6h4.300l2.400 2.900-1.300 1.600L6.400 8H3zm9.800 6.900L14.700 15H17v-2l4 4-4 4v-4h-3.200l-2.300-2.500z"/></svg></button>
   <div id="now" aria-live="polite"><span id="nname">Nothing playing</span><span id="nsub">Pick a dot on the map or a station from the list</span></div>
+  <div id="wbox"><canvas id="wave" role="img" aria-label="No sound display"></canvas><span id="wmsg"></span></div>
+  <button id="wmode" title="Switch between spectrum analyser and oscilloscope"></button>
   <a id="site" class="back-link" target="_blank" rel="noopener noreferrer" hidden>Station website</a>
   <button id="nheart" class="heart" aria-label="Add to favourites" aria-pressed="false" disabled></button>
   <button id="flag" aria-label="Report a problem with this station" title="Report a problem" aria-expanded="false" aria-controls="report" disabled><svg viewBox="0 0 24 24"><path d="M5 3h2v1h11l-2.500 4.500L18 13H7v8H5z"/></svg></button>
@@ -78,12 +80,25 @@
   <label><span class="t">Volume</span><input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"></label>
   <label><span class="t">Sleep</span><select id="sleep" aria-label="Sleep timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="90">90 min</option></select></label>
 </footer>
+<dialog id="share" aria-labelledby="sh">
+  <h2 id="sh">Share World Radio Map</h2>
+  <label for="smsg">Your message. Change it as you like.</label>
+  <textarea id="smsg" rows="7"></textarea>
+  <div class="acts"><a class="solid" id="smail">Email</a><a class="solid" id="ssms">Text message</a><button id="sother">Other apps</button><button id="scopy">Copy</button><button data-close>Close</button></div>
+  <p id="snote" role="status">Your own email or messages app opens with this text. You choose who gets it, and you send it.</p>
+</dialog>
+<dialog id="updates" aria-labelledby="uh">
+  <h2 id="uh">Updates</h2>
+  <p id="umsg" role="status"></p>
+  <p id="unote" hidden>This version cannot install over the one you have. First use Save backup under Favourites, then uninstall this app, install the new one and use Load backup.</p>
+  <div class="acts"><a class="solid" id="uget" hidden>Download</a><button id="uagain">Check again</button><button data-close>Close</button></div>
+</dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.3.0"></script>
-<script src="vendor/hls.light.min.js?v=0.3.0"></script>
-<script src="src/core.js?v=0.3.0"></script>
-<script src="app.js?v=0.3.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.4.0"></script>
+<script src="vendor/hls.light.min.js?v=0.4.0"></script>
+<script src="src/core.js?v=0.4.0"></script>
+<script src="app.js?v=0.4.0"></script>
 </body>
 </html>

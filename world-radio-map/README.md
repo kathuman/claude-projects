@@ -1,7 +1,7 @@
 # World Radio Map
 
 Online radio stations on a world map: play them, search by station, city, country or category, keep favourites, and see which
-stations are silent or misplaced. [Open it](https://kathuman.github.io/claude-projects/world-radio-map/) ·
+stations are silent or misplaced. A spectrum analyser and an oscilloscope show the sound. [Open it](https://kathuman.github.io/claude-projects/world-radio-map/) ·
 [How it was made, and where the stations come from](https://kathuman.github.io/claude-projects/world-radio-map/about.html) ·
 [Android app](https://github.com/kathuman/claude-projects/releases)
 
@@ -13,7 +13,8 @@ data/cities.json                [name, lat, lon, country, population in thousand
 data/iso.json                   country codes: letters to numbers
 vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
 android/                        a Java shell around the same files: background play, lock screen controls, http stations
-tests/                          core.test.js, browser_test.py (Playwright), android-smoke.sh (emulator, live stations)
+tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
+                                Chromium and Firefox), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by

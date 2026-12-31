@@ -50,7 +50,8 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {   // links open in the browser, so the radio plays on
                 if (!r.isForMainFrame()) return false;
                 String scheme = String.valueOf(r.getUrl().getScheme());
-                if (scheme.equals("http") || scheme.equals("https")) open(r.getUrl());
+                if (scheme.equals("http") || scheme.equals("https")) open(Intent.ACTION_VIEW, r.getUrl());
+                else if (scheme.equals("mailto") || scheme.equals("sms")) open(Intent.ACTION_SENDTO, r.getUrl());   // the person still picks who, and sends
                 return true;
             }
         });
@@ -77,8 +78,8 @@ public class MainActivity extends Activity {
         try { return new WebResourceResponse(type, "utf-8", getAssets().open("web/" + p)); } catch (IOException e) { return null; }
     }
 
-    private void open(Uri u) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { say("No app can open this link"); }
+    private void open(String action, Uri u) {
+        try { startActivity(new Intent(action, u)); } catch (ActivityNotFoundException e) { say("No app can open this link"); }
     }
     private void start(Intent i, int code) {
         try { startActivityForResult(i, code); } catch (ActivityNotFoundException e) {
@@ -95,6 +96,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void state(String state, String name, String place) {
             Log.i(TAG, "state: " + state);
             runOnUiThread(() -> PlayerService.show(MainActivity.this, state, name, place));
+        }
+        @JavascriptInterface public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "World Radio Map").putExtra(Intent.EXTRA_TEXT, text), null)));
         }
         @JavascriptInterface public void save(String name, String text) {
             runOnUiThread(() -> {
