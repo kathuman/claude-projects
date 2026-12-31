@@ -26,8 +26,11 @@ tap "Play a random station" || { sleep 10; continue; }
 done
 adb exec-out screencap -p > smoke-playing.png
 echo "live: $live, wave: $wave"
-tap Updates; sleep 8; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
-upd=$(grep -oE 'You have the newest version[^"]*|Version [0-9.]+ is out[^"]*|GitHub (is not|did not)[^"]*' u.xml | head -1); echo "updates: $upd"
+for press in Updates "Check again" "Check again"; do            # GitHub may miss one request
+  tap "$press"; sleep 10; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
+  upd=$(grep -oE 'You have the newest version[^"]*|Version [0-9.]+ is out[^"]*|GitHub (is not|did not)[^"]*' u.xml | head -1); echo "updates: $upd"
+  echo "$upd" | grep -q "did not" || break
+done
 adb exec-out screencap -p > smoke-updates.png; tap Close; sleep 2
 tap "Choose a speaker"; sleep 2; tap "Choose a Google speaker"; sleep 5
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
