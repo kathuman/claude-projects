@@ -38,11 +38,14 @@ castbox=$(grep -oiE 'text="(Cast to|Choose a device|Looking for devices|Searchin
 adb exec-out screencap -p > smoke-cast.png; adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "Switch output"; sleep 5; adb exec-out screencap -p > smoke-output.png
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; echo "output picker shows: $(grep -oE 'package="[^"]*"' u.xml | sort | uniq -c | sort -rn | head -1) $(grep -oE 'text="[^"]+"' u.xml | head -6 | tr '\n' ' ')"
-adb shell am start -n $PKG/.MainActivity >/dev/null; adb shell input keyevent KEYCODE_BACK; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; tap Close; sleep 1
-tap Share; sleep 2; tap "Text message"; sleep 8
-top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"); echo "after Text message: $top"
+tap Done; sleep 3; tap Close; sleep 2
+sms=no
+for try in 1 2 3; do                                           # a press can get lost while a panel is still closing
+  tap "Text message" >/dev/null || { tap Share; sleep 3; tap "Text message"; }
+  sleep 8; top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"); echo "after Text message: $top"
+  echo "$top" | grep -q "$PKG" || { sms=yes; break; }
+done
 adb exec-out screencap -p > smoke-sms.png
-sms=no; echo "$top" | grep -q "$PKG" || sms=yes
 adb shell input keyevent KEYCODE_HOME; sleep 20
 svc=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true")
 last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last $last"
