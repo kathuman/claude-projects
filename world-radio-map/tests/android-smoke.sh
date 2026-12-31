@@ -18,6 +18,15 @@ tap() {                                                        # presses whateve
   [ -z "$b" ] && { echo "no \"$1\" on the screen"; return 1; }
   set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
+# Android ends an app when a system part it uses is updated, as a fresh emulator does in its first minutes. That is not the app's
+# doing, so start it again, but only for that reason; any other end is a failure and is printed.
+why() { adb logcat -d -b all | grep -E "Killing [0-9]+:$PKG|Force stopping $PKG|Process $PKG .*died|page process gone|Force removing.*$PKG" | tail -5; }
+if ! adb shell dumpsys activity activities | grep -E "topResumedActivity" | grep -q $PKG; then
+  echo "the app is not in front:"; why
+  adb shell dumpsys activity activities | grep -m1 topResumedActivity
+  why | grep -qE "installPackage|stop com\.google|pkg removed|package.*(update|replaced)|depends on provider" || { echo "closed for no known outside reason"; adb logcat -d -b all | grep -E "ActivityTaskManager|ActivityManager|WindowManager" | grep -iE "$PKG|nexuslauncher|HOME" | tail -30; exit 1; }
+  adb shell am start -W -n $PKG/.MainActivity; sleep 30
+fi
 live=no; wave=no
 for i in 1 2 3; do tap "More player controls" && break; sleep 8; done   # the phone layout keeps the other buttons folded away
 sleep 2
@@ -53,5 +62,5 @@ svc=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true")
 last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last $last"
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
-log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
+why; log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
 [ $live = yes ] && [ $wave = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"

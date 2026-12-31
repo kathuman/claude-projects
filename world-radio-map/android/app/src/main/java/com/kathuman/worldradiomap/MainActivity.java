@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -52,6 +54,14 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "RadioAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return packed(r.getUrl()); }
+            /** Android may end the web page's own process, for memory or an update. Unhandled, that would close the app: start afresh instead. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Log.w(TAG, "page process gone, crashed: " + d.didCrash());
+                if (web != null) { web.destroy(); web = null; }
+                PlayerService.hide(MainActivity.this);
+                recreate();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {   // links open in the browser, so the radio plays on
                 if (!r.isForMainFrame()) return false;
                 String scheme = String.valueOf(r.getUrl().getScheme());
@@ -71,7 +81,7 @@ public class MainActivity extends Activity {
         });
         cast = new CastLink(this);
         web.loadUrl(SITE);
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
 
     /** The page's files come from the app; everything else (stations, directory, fonts) from the network. */
