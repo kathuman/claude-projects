@@ -10,21 +10,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.6.0">
+<link rel="stylesheet" href="style.css?v=0.7.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.6.0</span><span class="sub">tune in to stations around the world</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.7.0</span><span class="sub">tune in to stations around the world</span></div>
   <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
 <main id="mapbox">
   <canvas id="map" tabindex="0" role="application" aria-label="World map of radio stations. Arrow keys move, plus and minus zoom. The station list holds the same stations."></canvas>
   <p id="stat" role="status">Contacting the station directory…</p>
+  <div id="beacon" hidden data-s="idle"><i></i><i></i><i></i></div>
   <div id="zoom">
+    <button id="v3d">3D</button>
     <button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg></button>
     <button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 11h16v2H4z"/></svg></button>
     <button id="zhome" data-z="home" aria-label="Show whole world" title="Whole world"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 2c1 0 2.600 2.500 2.900 7H9.100C9.400 6.500 11 4 12 4zM8.700 4.700A15 15 0 007.100 11h-3a8 8 0 014.600-6.300zM4.100 13h3c.1 2.500.7 4.700 1.600 6.300A8 8 0 014.100 13zm7.900 7c-1 0-2.600-2.500-2.900-7h5.800c-.3 4.500-1.900 7-2.900 7zm3.300-.7c.9-1.600 1.500-3.800 1.600-6.300h3a8 8 0 01-4.600 6.300zm1.600-8.300a15 15 0 00-1.600-6.300 8 8 0 014.600 6.300z"/></svg></button>
+    <button id="locate" aria-label="Show where the chosen station is" title="Where is the chosen station?" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
   </div>
   <div id="tip" hidden></div>
   <div id="legend"><button id="keyb" aria-controls="key" aria-expanded="true">Key</button>
@@ -35,6 +38,7 @@
       <li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.500" fill="none" stroke="#ff8a7a" stroke-width="2"/></svg>Blocked by this browser</li>
       <li><svg viewBox="0 0 14 14"><path d="M7 1.500l5.500 10h-11z" fill="#d7a6ff"/></svg>Wrong location</li>
       <li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.500" fill="none" stroke="#d7a6ff" stroke-width="2"/></svg>Wrong website or station</li>
+      <li><svg viewBox="0 0 14 14"><path d="M0 1h14v12H0z" fill="#2c8f6c"/><circle cx="7" cy="7" r="4" fill="#1f9d5b" stroke="#fff" stroke-width="1.600"/></svg>Chosen station, its country</li>
       <li><svg viewBox="0 0 14 14"><path d="M4.500 4.500h5v5h-5z" fill="#e6f4ff"/></svg>City</li>
     </ul></div>
   <div id="down" hidden><p id="downmsg"></p><button class="solid" id="retry">Try again</button></div>
@@ -116,9 +120,9 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.6.0"></script>
-<script src="vendor/hls.light.min.js?v=0.6.0"></script>
-<script src="src/core.js?v=0.6.0"></script>
-<script src="app.js?v=0.6.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.7.0"></script>
+<script src="vendor/hls.light.min.js?v=0.7.0"></script>
+<script src="src/core.js?v=0.7.0"></script>
+<script src="app.js?v=0.7.0"></script>
 </body>
 </html>

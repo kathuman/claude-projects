@@ -61,6 +61,13 @@ aside{grid-column:1;grid-row:3;background:var(--panel-2);border-right:1px solid 
 #zoom{position:absolute;right:14px;top:14px;display:grid;gap:6px}
 #zoom button{background:var(--panel);border:1px solid var(--line)}
 #zoom button:hover{color:var(--accent);border-color:var(--accent)}
+#v3d{font:700 15px var(--head);letter-spacing:.03em}#zoom svg[fill=none]{fill:none}.ball #v3d{color:var(--accent);border-color:var(--accent)}
+/* rings around the place the chosen station plays from */
+#beacon{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#beacon i{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border:2.5px solid #7ee0a0;border-radius:50%;opacity:0}
+#beacon i:first-child{opacity:.55;transform:scale(.42)}
+#beacon[data-s=live] i{animation:ping 2.4s ease-out infinite}#beacon[data-s=live] i:nth-child(2){animation-delay:.8s}#beacon[data-s=live] i:nth-child(3){animation-delay:1.6s}
+@keyframes ping{from{opacity:.95;transform:scale(.2)}to{opacity:0;transform:scale(1)}}
 #tip{position:absolute;pointer-events:none;background:#0f4675;border:1px solid var(--accent);padding:6px 10px;border-radius:7px;font-size:14px;max-width:240px}
 #down{position:absolute;inset:auto 20px 20px;background:var(--panel);border:1px solid var(--warn);padding:16px 18px;border-radius:10px;max-width:460px}
 #down p{margin:0 0 10px}
@@ -115,6 +122,7 @@ dialog h3{font:700 17px/1.2 var(--head);margin:20px 0 0}.acts button.solid{borde
 dialog label{display:block;font-size:15px;margin-bottom:6px}dialog textarea{width:100%;font:16px/1.45 var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:10px 12px;resize:vertical}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;border-radius:7px;padding:0 15px;text-decoration:none;font:700 14px var(--head);letter-spacing:.05em;text-transform:uppercase}
 .acts button{border:1px solid var(--line)}.acts button:hover{color:var(--accent);border-color:var(--accent)}
+@media(max-width:1340px){footer .t{display:none}#wbox{width:180px}}
 @media(max-width:1000px){body{grid-template-columns:320px minmax(0,1fr)}footer .t,#site{display:none}#wbox{width:150px}}
 #dock,#more{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -163,5 +171,5 @@ footer:not(.open) :is(#wmode,#prev,#rand,#outbtn,#flag),footer:not(.open)>label,
 #dock svg{margin:0 auto 2px}#dock svg[fill=none]{fill:none}#dock [aria-current=page]{color:var(--accent-ink);background:var(--accent)}
 #dock i{position:absolute;left:calc(50% + 8px);top:3px;font:500 11.5px/16px var(--mono);min-width:16px;padding:0 4px;border-radius:8px;background:#14496f;color:#fff}#dock i:empty{display:none}
 }
-@media (max-height:480px) and (pointer:coarse){#dock button{min-height:36px;padding:2px 0}#dock svg{display:none}#find{grid-template-columns:2fr 1fr 1fr}#q{grid-column:auto}body[data-pane=list] .topbar{display:none}body:not([data-tab=map]) #find{display:none}#dock i{left:auto;right:6px;top:10px}body[data-pane=map].near aside{height:75%}}
+@media (max-height:480px) and (pointer:coarse){#dock button{min-height:36px;padding:2px 0}#dock svg{display:none}#zoom{grid-template-columns:auto auto}#find{grid-template-columns:2fr 1fr 1fr}#q{grid-column:auto}body[data-pane=list] .topbar{display:none}body:not([data-tab=map]) #find{display:none}#dock i{left:auto;right:6px;top:10px}body[data-pane=map].near aside{height:75%}}
 @media (max-width:380px){.topnav .back-link{padding:6px 5px}h1{font-size:16px}}

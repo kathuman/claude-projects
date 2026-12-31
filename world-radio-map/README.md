@@ -8,13 +8,13 @@ stations are silent or misplaced. A spectrum analyser and an oscilloscope show t
 ```
 index.html, app.js, style.css   the page
 src/core.js                     the logic without the page: projection, categories, location check, problem record, city names
-data/countries-50m.json         country outlines: Natural Earth through world-atlas 2.0.2
+data/countries-*.json           country outlines, fine and coarse: Natural Earth through world-atlas 2.0.2
 data/cities.json                [name, lat, lon, country, population in thousands, capital]: GeoNames, 15,000 people or more, and capitals
 data/iso.json                   country codes: letters to numbers
 vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
 android/                        a Java shell around the same files: background play, lock screen controls, http stations, Google Cast, output picker
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by
