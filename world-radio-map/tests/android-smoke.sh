@@ -5,6 +5,7 @@ set -u
 PKG=com.kathuman.worldradiomap
 adb install -r "$1" || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+adb shell settings put global hide_error_dialogs 1               # a slow emulator's "Pixel Launcher isn't responding" would cover the app
 adb logcat -c; adb shell am start -W -n $PKG/.MainActivity
 sleep 45                                                       # the WebView's first start and the station list
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${size%x*}; H=${size#*x}; echo "screen ${W}x${H}"
@@ -12,6 +13,7 @@ adb exec-out screencap -p > smoke-start.png
 log() { adb logcat -d -s WorldRadioMap:I AndroidRuntime:E chromium:E; }
 tap() {                                                        # presses whatever carries this label
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
+  if grep -q "isn't responding" u.xml && [ "$1" != Wait ]; then echo "a frozen system app is in the way"; tap Wait; sleep 3; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; fi
   local b; b=$(tr '>' '\n' < u.xml | grep -iE "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
   [ -z "$b" ] && { echo "no \"$1\" on the screen"; return 1; }
   set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
