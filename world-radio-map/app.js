@@ -1,0 +1,414 @@
+'use strict';
+/* World Radio Map — the page. The logic that needs no page is in src/core.js. */
+{
+const C=window.RadioCore,VERSION='0.3.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+/* ---------- helpers and saved data ---------- */
+const $=i=>document.getElementById(i);
+const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
+const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.500 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 6.300-8.500 11.300-8.500 11.300z"/></svg>'};
+let saved={favs:[],recent:[],vol:80,issues:{},key:true};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d)saved={...saved,...d}}catch{}
+let warned=false;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{if(!warned){warned=true;toast('This browser is not letting the app save. Use Save backup under Favourites.')}}}
+const names=(()=>{try{return new Intl.DisplayNames(['en'],{type:'region'})}catch{return null}})();
+const cname=c=>{try{return names?.of(c)||c}catch{return c}};
+const fmt=n=>n.toLocaleString('en');
+const {web,norm,proj}=C;
+
+/* ---------- map outlines (filled in once the country file has loaded) ---------- */
+const land=new Path2D(), globe=new Path2D(), labels=[];
+for(let i=-90;i<=90;i+=3){const[x,y]=proj(180,i);i>-90?globe.lineTo(x,y):globe.moveTo(x,y)}
+for(let i=90;i>=-90;i-=3)globe.lineTo(...proj(-180,i));
+globe.closePath();
+let shapes=null;
+function buildLand(topo){
+/* Rings that cross the date line are unrolled past 180 degrees and drawn on both edges; the globe outline clips the excess. */
+for(const f of topo){
+  const g=f.geometry;if(!g)continue;
+  let best=null;
+  for(const poly of g.type==='Polygon'?[g.coordinates]:g.coordinates)poly.forEach((ring,ri)=>{
+    let off=0,prev=null,lo=1e3,hi=-1e3;
+    const u=ring.map(([a,b])=>{if(prev!==null){if(a-prev>180)off-=360;else if(a-prev<-180)off+=360}prev=a;a+=off;lo=Math.min(lo,a);hi=Math.max(hi,a);return[a,b]});
+    const wrap=u[u.length-1][0]-u[0][0];
+    if(Math.abs(wrap)>180)u.push([u[u.length-1][0],-90],[u[0][0],-90]);   // Antarctica goes round the pole
+    for(const d of[0,lo<-180?360:0,hi>180?-360:0].filter((d,i)=>!i||d)){u.forEach(([a,b],i)=>{const[x,y]=proj(a+d,b);i?land.lineTo(x,y):land.moveTo(x,y)});land.closePath()}
+    if(!ri){let A=0,X=0,Y=0,x0=9,x1=-9;const p=u.map(c=>proj(c[0],c[1]));
+      p.forEach((q,i)=>{const r=p[(i+1)%p.length],w=q[0]*r[1]-r[0]*q[1];A+=w;X+=(q[0]+r[0])*w;Y+=(q[1]+r[1])*w;x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0])});
+      if(A&&(!best||Math.abs(A)>best.a))best={a:Math.abs(A),x:X/(3*A),y:Y/(3*A),w:x1-x0}}
+  });
+  if(best)labels.push({...best,t:f.properties.name});
+}
+}
+const cv=$('map'),cx=cv.getContext('2d');
+let W=1,H=1,D=1,view={k:200,x:0,y:0},kmin=100,moved=false;
+const TOP=proj(0,80)[1],BOT=proj(0,-56)[1],XM=proj(180,0)[0];
+function home(){const pad=W<600?44:56;view.k=Math.min(W/(2*XM),(H-pad)/(BOT-TOP));view.x=W/2;view.y=pad+(H-pad-(TOP+BOT)*view.k)/2-(W<600?2:8)}
+const sx=x=>x*view.k+view.x, sy=y=>y*view.k+view.y;
+function clamp(){kmin=Math.min(W/(2*XM),H/(BOT-TOP))*.8;view.k=Math.min(Math.max(view.k,kmin),kmin*260);
+  const m=.35;view.x=Math.min(Math.max(view.x,W*m-XM*view.k),W*(1-m)+XM*view.k);
+  view.y=Math.min(Math.max(view.y,H*m-BOT*view.k),H*(1-m)-TOP*view.k)}
+function zoomAt(f,x,y){const o=view.k;view.k*=f;const kk=Math.min(Math.max(view.k,kmin),kmin*260);view.k=kk;f=kk/o;view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;changed()}
+let anim=0;
+function fly(x,y,k){cancelAnimationFrame(anim);moved=true;const s={...view},cx0=(W/2-s.x)/s.k,cy0=(H/2-s.y)/s.k,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?0:650;
+  const step=t=>{let p=dur?Math.min(1,(t-t0)/dur):1;p=p*p*(3-2*p);view.k=s.k*Math.pow(k/s.k,p);
+    const u=Math.abs(k-s.k)<1e-6?p:(1/s.k-1/view.k)/(1/s.k-1/k);
+    view.x=W/2-(cx0+(x-cx0)*u)*view.k;view.y=H/2-(cy0+(y-cy0)*u)*view.k;changed();if(p<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step)}
+
+/* ---------- station directory ---------- */
+const all=new Map();            // id -> station
+let servers=['de1.api.radio-browser.info','fi1.api.radio-browser.info','all.api.radio-browser.info'];
+function place(s){if(s.la!=null&&s.x==null)[s.x,s.y]=proj(s.lo,s.la);return s}
+let unchecked=[],chkT=0;
+function add(rows){let n=0;for(const s of rows)if(s&&!all.has(s.id)){all.set(s.id,place(s));unchecked.push(s);n++}checkPlaces();return n}
+function checkPlaces(){                                       // in small slices, so the map never stutters
+  if(chkT||!shapes||!unchecked.length)return;
+  chkT=setTimeout(()=>{chkT=0;const t=performance.now();let hit=false;
+    while(unchecked.length&&performance.now()-t<12){const s=unchecked.pop();if(C.misplaced(s,shapes)){s._m=true;hit=true}}
+    if(unchecked.length)checkPlaces();else{compute();return}if(hit)draw()},8)}
+const kinds=s=>{const k=saved.issues[s.id]?.k,o=k?Object.keys(k):[];if(s._m&&!o.includes('place'))o.push('place');return o};
+const idx=s=>s._q??=(s.n+' '+s.s+' '+cname(s.c)+' '+s.t+' '+C.categories(s).join(' ')).toLowerCase();
+const strip=({x,y,_q,_g,_m,...s})=>s;
+async function api(path,ms=25000){
+  let err;
+  for(const host of[...servers]){
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+    try{const r=await fetch('https://'+host+path,{signal:ac.signal});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();
+      servers=[host,...servers.filter(h=>h!==host)];return j}
+    catch(e){err=e}finally{clearTimeout(t)}
+  }
+  throw err;
+}
+const Q=o=>'/json/stations/search?'+new URLSearchParams({hidebroken:'true',order:'clickcount',reverse:'true',...o});
+/* one-day cache, so reopening is instant and the volunteer-run directory is not hammered */
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open(KEY,1);o.onupgradeneeded=()=>o.result.createObjectStore('c');o.onerror=()=>no(o.error);
+  o.onsuccess=()=>{const tx=o.result.transaction('c',mode),q=fn(tx.objectStore('c'));tx.oncomplete=()=>{ok(q.result);o.result.close()};tx.onerror=()=>no(tx.error)}});
+let loading=false;
+async function load(){
+  if(loading)return;loading=true;$('down').hidden=true;$('stat').textContent='Contacting the station directory…';
+  let old=null;
+  try{old=await idb('readonly',s=>s.get('list3'))}catch{}
+  if(old?.rows?.length){add(old.rows);refresh();if(Date.now()-old.at<864e5){done();return}}
+  let off=0,got=0;
+  try{
+    for(const lim of[1000,3000,3000,3000]){
+      const rows=await api(Q({has_geo_info:'true',limit:lim,offset:off}));
+      if(!Array.isArray(rows))throw Error('Unexpected answer');
+      off+=lim;got+=rows.length;add(rows.map(norm));refresh();
+      $('stat').textContent=fmt(mapped())+' stations so far…';
+      if(rows.length<lim||got>=MAX)break;
+    }
+    done();
+    const rows=[...all.values()].map(strip);
+    idb('readwrite',s=>s.put({at:Date.now(),rows},'list3')).catch(()=>{});
+  }catch(e){
+    done();
+    if(!got&&!old?.rows?.length){
+      $('stat').textContent='Not connected';
+      $('downmsg').textContent=navigator.onLine===false?'You are offline. Connect to the internet, then try again.':'The station directory did not answer. It may be down for a moment, or blocked on this network.';
+      $('down').hidden=false;
+    }
+  }
+}
+const mapped=()=>{let n=0;for(const s of all.values())if(s.la!=null)n++;return n};
+function done(){loading=false;$('stat').textContent=fmt(mapped())+' stations on the map';refresh()}
+
+/* ---------- filtering ---------- */
+let qT=0,qN=0,cities=[];
+let tab='map',near=null,limit=80,shown=[],dots=[],busy=false;
+for(const g of[...C.CATEGORIES.map(c=>c.name),C.OTHER])$('genre').append(new Option(g,g));
+let probKind='';
+const isFav=id=>saved.favs.some(f=>f.id===id);
+function fill(){
+  const cnt={};for(const s of all.values())if(s.c)cnt[s.c]=(cnt[s.c]||0)+1;
+  const sel=$('country'),v=sel.value,o=Object.keys(cnt).map(c=>[cname(c),c]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const gc={};for(const s of all.values())for(const g of C.categories(s))gc[g]=(gc[g]||0)+1;
+  for(const o of $('genre').options)if(o.value)o.textContent=o.value+(gc[o.value]?' ('+fmt(gc[o.value])+')':'');
+  sel.replaceChildren(new Option('All countries',''),...o.map(([n,c])=>new Option(n,c)));sel.value=v;
+}
+function problems(){const m=new Map;for(const e of Object.values(saved.issues))m.set(e.s.id,all.get(e.s.id)||place(e.s));for(const s of all.values())if(s._m)m.set(s.id,s);
+  const at=s=>Math.max(0,...Object.values(saved.issues[s.id]?.k||{}).map(o=>o.at));return[...m.values()].sort((a,b)=>at(b)-at(a)||b.p-a.p)}
+function matches(){
+  const words=$('q').value.toLowerCase().trim().split(/\s+/).filter(Boolean),c=$('country').value,g=$('genre').value;
+  const src=tab==='fav'?saved.favs:tab==='recent'?saved.recent:tab==='prob'?problems():all.values(),out=[];
+  for(const s of src){if(c&&s.c!==c)continue;if(g&&!C.categories(s).includes(g))continue;if(tab==='prob'&&probKind&&!kinds(s).includes(probKind))continue;if(words.length){const i=idx(s);if(!words.every(w=>i.includes(w)))continue}out.push(s)}
+  return out;
+}
+const inView=s=>s.x!=null&&sx(s.x)>=0&&sx(s.x)<=W&&sy(s.y)>=0&&sy(s.y)<=H;
+let refT=0;
+function refresh(){fillSoon();compute()}
+function fillSoon(){clearTimeout(refT);refT=setTimeout(fill,60)}
+function compute(){
+  const m=matches(),searching=$('q').value.trim()||$('country').value;
+  dots=m.filter(s=>s.x!=null);
+  let L=m,t;
+  const q=$('q').value.trim();
+  if(tab==='map'){
+    if(near){L=near.list.filter(s=>m.includes(s));t=fmt(L.length)+(L.length===1?' station':' stations')+' at this spot'}
+    else if(!searching&&moved){L=dots.filter(inView);t=fmt(L.length)+' in this map view, most played first'}
+    else t=fmt(L.length)+(searching?' found':' stations')+', most played first';
+    if(busy)t='Searching the full directory…';
+    L=[...L].sort((a,b)=>b.p-a.p);
+  }else if(tab==='fav')t=L.length===1?'1 favourite':fmt(L.length)+' favourites';
+  else if(tab==='prob')t=L.length===1?'1 station with a problem':fmt(L.length)+' stations with a problem';
+  else t='Last stations you played';
+  shown=L;$('headt').textContent=t;
+  $('clear').hidden=!(near||q||$('country').value||$('genre').value);
+  $('nfav').textContent=saved.favs.length||'';
+  $('tools').hidden=tab!=='fav';$('ptools').hidden=tab!=='prob';if(tab==='prob')drawKinds();
+  const np=problems().length;$('nprob').textContent=np||'';
+  draw();drawList();
+}
+const where=s=>[s.s,cname(s.c)].filter(Boolean).join(', ')||'Country not listed';
+function drawList(){
+  const ul=$('list'),fr=document.createDocumentFragment();
+  for(const s of shown.slice(0,limit)){
+    const li=document.createElement('li');li.dataset.id=s.id;if(cur?.id===s.id)li.className='on';
+    const b=document.createElement('button');b.className='st';
+    const n=document.createElement('b');n.textContent=s.n;
+    const w=document.createElement('small');w.textContent=where(s)+(s.la==null?' (exact location not published)':'');
+    b.append(n,w);
+    const g=C.categories(s),d=[g[0]===C.OTHER?s.t.split(', ').filter(Boolean).slice(0,2).join(', '):g.slice(0,3).join(', '),s.b?s.b+' kbps':''].filter(Boolean).join(' · ');
+    if(d){const e=document.createElement('small');e.textContent=d;b.append(e)}
+    const pk=kinds(s);if(pk.length){const e=document.createElement('span');e.className='pk';for(const k of pk){const i=document.createElement('i');i.className='k-'+k;i.textContent=C.PROBLEMS[k].name;i.title=C.PROBLEMS[k].help;e.append(i)}b.append(e)}
+    const h=document.createElement('button');h.className='heart';h.innerHTML=ICON.heart;const f=isFav(s.id);
+    h.setAttribute('aria-pressed',f);h.setAttribute('aria-label',(f?'Remove ':'Add ')+s.n+(f?' from favourites':' to favourites'));
+    li.append(b,h);fr.append(li);
+  }
+  if(shown.length>limit){const li=document.createElement('li'),b=document.createElement('button');b.className='more';b.textContent='Show more';li.append(b);fr.append(li)}
+  const q=$('q').value.trim(),ct=tab==='map'&&q&&!near?C.findCity(cities,q):null;
+  if(ct){const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),w=document.createElement('small');li.className='city';b.className='st';n.textContent='Go to '+ct[0];w.textContent=cname(ct[3])+' on the map';b.append(n,w);b.onclick=e=>{e.stopPropagation();goCity(ct)};li.append(b);fr.prepend(li)}
+  if(!shown.length&&!ct){const li=document.createElement('li');li.className='none';
+    li.textContent=tab==='fav'&&!saved.favs.length?'No favourites yet. Press the heart beside any station to keep it here.':tab==='prob'?'No problems recorded'+(probKind?' of this kind':'')+'. Stations that fail to play are added here by themselves.':tab==='recent'&&!saved.recent.length?'Stations you play will be listed here.':
+      busy||loading?'Loading stations…':!all.size?'No stations loaded.':moved&&!near&&!$('q').value&&!$('country').value&&tab==='map'?'No stations in this part of the map. Zoom out or drag.':'Nothing matches. Try fewer words or clear the filters.';fr.append(li)}
+  ul.replaceChildren(fr);
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.className==='more'){limit+=120;drawList();return}
+  const s=shown.find(x=>x.id===b.closest('li').dataset.id);if(!s)return;
+  if(b.className==='heart')toggleFav(s);else{play(s);reveal(s)}
+};
+function goCity(c){clearTimeout(qT);qN++;busy=false;$('q').value='';moved=true;const[x,y]=proj(c[2],c[1]);fly(x,y,Math.max(view.k,kmin*45));reset();compute()}
+function reset(){limit=80;$('list').scrollTop=0}
+/* search also asks the directory, which holds far more stations than the map loads */
+function find(){
+  near=null;reset();clearTimeout(qT);const n=++qN,q=$('q').value.trim(),c=$('country').value;busy=false;
+  if(tab==='map'&&(q.length>2||c)){
+    busy=true;
+    qT=setTimeout(async()=>{
+      try{const a=c?{countrycode:c}:{};
+        const jobs=q.length>2?[api(Q({...a,name:q,limit:300})),api(Q({...a,tag:q.toLowerCase(),limit:200}))]:[api(Q({...a,limit:1500}))];
+        for(const r of await Promise.allSettled(jobs))if(r.value)add(r.value.map(norm))}catch{}
+      if(n===qN){busy=false;refresh()}
+    },q?450:0);
+  }
+  compute();
+}
+$('q').oninput=find;
+$('genre').onchange=()=>{near=null;reset();compute()};
+$('country').onchange=()=>{find();const c=$('country').value;if(!c)return;
+  const p=[...all.values()].filter(s=>s.c===c&&s.x!=null);if(!p.length)return;
+  const xs=p.map(s=>s.x).sort((a,b)=>a-b),ys=p.map(s=>s.y).sort((a,b)=>a-b),at=(a,f)=>a[Math.round((a.length-1)*f)];
+  const x0=at(xs,.04),x1=at(xs,.96),y0=at(ys,.04),y1=at(ys,.96);
+  fly((x0+x1)/2,(y0+y1)/2,Math.min(W*.7/Math.max(x1-x0,.05),H*.7/Math.max(y1-y0,.05)))};
+$('clear').onclick=()=>{near=null;$('q').value='';$('country').value='';$('genre').value='';find()};
+function setTab(t){if(t!==tab&&t!=='map'){$('q').value='';$('country').value='';$('genre').value=''}tab=t;near=null;reset();document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));find()}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)};
+
+/* ---------- drawing ---------- */
+function sprite(r,col){const c=document.createElement('canvas'),z=Math.ceil(r*2+2)*D;c.width=c.height=z;const g=c.getContext('2d');g.fillStyle=col;g.beginPath();g.arc(z/2,z/2,r*D,0,7);g.fill();return c}
+let queued=false,sp={};
+/* problem marks: a cross for no answer, an open ring for blocked, a triangle for a wrong location, an open violet ring for other reports */
+const SHAPE=['silent','blocked','place','site','content'],COL={silent:'#ff8a7a',blocked:'#ff8a7a',place:'#d7a6ff',site:'#d7a6ff',content:'#d7a6ff'};
+function glyph(k,X,Y,r){cx.strokeStyle=cx.fillStyle=COL[k];cx.lineWidth=Math.max(1.4,r*.45);cx.beginPath();
+  if(k==='silent'){cx.moveTo(X-r,Y-r);cx.lineTo(X+r,Y+r);cx.moveTo(X+r,Y-r);cx.lineTo(X-r,Y+r);cx.stroke()}
+  else if(k==='place'){cx.moveTo(X,Y-r*1.25);cx.lineTo(X+r*1.15,Y+r*.85);cx.lineTo(X-r*1.15,Y+r*.85);cx.closePath();cx.fill()}
+  else{cx.arc(X,Y,r,0,7);cx.stroke()}}
+function draw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
+function paint(){
+  queued=false;const k=view.k,zoom=k/kmin;
+  cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);
+  cx.setTransform(D*k,0,0,D*k,D*view.x,D*view.y);
+  cx.save();cx.clip(globe);cx.fillStyle='#1b527f';cx.fill(land,'evenodd');cx.strokeStyle='#0a2f52';cx.lineWidth=.8/k;cx.stroke(land);cx.restore();
+  cx.setTransform(D,0,0,D,0,0);
+  const boxes=[];
+  if(zoom>1.7&&zoom<40){cx.font='600 14px Barlow,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#9fcdea';
+    for(const l of labels){const X=sx(l.x),Y=sy(l.y),w=cx.measureText(l.t).width;if(X<0||X>W||Y<0||Y>H||l.w*k<w*1.25)continue;cx.fillText(l.t,X,Y);boxes.push([X-w/2-4,Y-10,X+w/2+4,Y+10])}}
+  const town=zoom>2.2&&cities.length?C.pickCities(cities,cityXY,W,H,zoom,cityWidth,boxes,W<600?22:60):[];
+  lastTowns=town.length;
+  const r=Math.min(5.5,Math.max(W<600?1.3:1.6,1.2+Math.log2(zoom)*.75)),key=r.toFixed(1)+D;
+  if(sp.key!==key)sp={key,d:sprite(r,'#7dd3fc'),f:sprite(r+2.200,'#ffcf4a'),hd:0};
+  const w=sp.d.width/D;cx.globalAlpha=zoom<3?.8:.92;
+  const odd=[];
+  for(const s of dots){const X=sx(s.x),Y=sy(s.y);if(X>-9&&X<W+9&&Y>-9&&Y<H+9){if(s._m||saved.issues[s.id])odd.push(s,X,Y);else cx.drawImage(sp.d,X-w/2,Y-w/2,w,w)}}
+  cx.globalAlpha=1;for(let i=0;i<odd.length;i+=3){const ks=kinds(odd[i]);glyph(SHAPE.find(q=>ks.includes(q)),odd[i+1],odd[i+2],Math.max(2.6,r*.95))}
+  cx.globalAlpha=1;const fw=sp.f.width/D;
+  for(const s of saved.favs){place(s);if(s.x!=null&&tab!=='recent')cx.drawImage(sp.f,sx(s.x)-fw/2,sy(s.y)-fw/2,fw,fw)}
+  if(town.length){cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#0a2f52';cx.lineWidth=3;
+    for(const{c,x,y}of town){cx.font=cityFont(c);cx.fillStyle='#e6f4ff';const z=c[5]?3.2:2.2;cx.fillRect(x-z,y-z,2*z,2*z);cx.strokeText(c[0],x+7,y+.5);cx.fillText(c[0],x+7,y+.5)}}
+  if(near){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(sx(near.x),sy(near.y),Math.max(12,r+7),0,7);cx.stroke()}
+  if(cur){place(cur);if(cur.x!=null){const X=sx(cur.x),Y=sy(cur.y);
+    cx.fillStyle='#1f9d5b';cx.strokeStyle='#fff';cx.lineWidth=2.500;cx.beginPath();cx.arc(X,Y,7.500,0,7);cx.fill();cx.stroke();
+    cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;const tw=cx.measureText(t).width+18,left=X+tw+16>W;
+    cx.textAlign='left';const bx=left?X-14-tw:X+14;cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(bx,Y-14,tw,28,6):cx.rect(bx,Y-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,bx+9,Y+1)}}
+}
+let lastTowns=0;
+const cityXY=c=>{const p=c._p||(c._p=proj(c[2],c[1]));return[sx(p[0]),sy(p[1])]};
+const cityFont=c=>(c[5]?'600 14px':'500 13px')+' Barlow,Arial,sans-serif';
+const cityWidth=c=>c._w||(cx.font=cityFont(c),c._w=cx.measureText(c[0]).width);
+let viewT=0;
+function changed(){clamp();draw();clearTimeout(viewT);viewT=setTimeout(()=>{if(tab==='map'&&!near){reset();compute()}},180)}
+const ro=new ResizeObserver(()=>{const b=$('mapbox').getBoundingClientRect(),first=W===1,cxm=(W/2-view.x)/view.k,cym=(H/2-view.y)/view.k;
+  W=b.width;H=b.height;D=Math.min(devicePixelRatio||1,2.5);cv.width=W*D;cv.height=H*D;
+  if(first||!moved)home();else{view.x=W/2-cxm*view.k;view.y=H/2-cym*view.k}clamp();draw()});
+ro.observe($('mapbox'));
+document.fonts?.ready.then(draw);
+function reveal(s){place(s);if(s.x!=null&&(!inView(s)||view.k<kmin*3))fly(s.x,s.y,Math.max(view.k,kmin*5))}
+
+/* ---------- map input ---------- */
+function hits(x,y,r){const o=[];const pool=tab==='map'?dots.concat(saved.favs):dots;const seen=new Set;
+  for(const s of pool){if(s.x==null||seen.has(s.id))continue;const d=Math.hypot(sx(s.x)-x,sy(s.y)-y);if(d<=r){seen.add(s.id);o.push([d,all.get(s.id)||s])}}
+  return o.sort((a,b)=>a[0]-b[0]).map(a=>a[1])}
+const pts=new Map();let start=null,pinch=0,tipT=0;
+const at=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+cv.onpointerdown=e=>{cancelAnimationFrame(anim);try{cv.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,at(e));start=pts.size===1?[...at(e),false]:null;pinch=0};
+cv.onpointermove=e=>{
+  const p=at(e),o=pts.get(e.pointerId);
+  if(!o){if(e.pointerType==='mouse'&&!tipT)tipT=requestAnimationFrame(()=>{tipT=0;if(pts.size)return;hover(p)});return}
+  if(pts.size===1){if(start&&!start[2]&&Math.hypot(p[0]-start[0],p[1]-start[1])<5)return;if(start)start[2]=true;$('tip').hidden=true;cv.classList.add('drag');moved=true;near=null;view.x+=p[0]-o[0];view.y+=p[1]-o[1];pts.set(e.pointerId,p);changed();return}
+  pts.set(e.pointerId,p);const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(pinch){moved=true;near=null;zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2)}pinch=d;
+};
+const up=e=>{const tap=start&&!start[2]&&pts.size===1&&e.type==='pointerup';pts.delete(e.pointerId);cv.classList.remove('drag');pinch=0;if(tap)pick(...at(e),e.pointerType==='mouse'?9:18);if(!pts.size)start=null};
+cv.onpointerup=cv.onpointercancel=up;
+cv.onpointerleave=()=>{$('tip').hidden=true};
+cv.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);moved=true;near=null;$('tip').hidden=true;zoomAt(Math.exp(-Math.max(-120,Math.min(120,e.deltaMode?e.deltaY*30:e.deltaY))*.0035),...at(e))},{passive:false});
+function hover([x,y]){const h=hits(x,y,9),t=$('tip');cv.classList.toggle('hit',!!h.length);t.hidden=!h.length;if(!h.length)return;
+  t.textContent=h.length===1?h[0].n+', '+where(h[0])+(kinds(h[0]).length?' ('+kinds(h[0]).map(k=>C.PROBLEMS[k].name.toLowerCase()).join(', ')+')':''):fmt(h.length)+' stations here. Click to list them.';
+  const w=t.offsetWidth;t.style.left=Math.min(x+14,W-w-8)+'px';t.style.top=(y>H-60?y-44:y+14)+'px'}
+function pick(x,y,r){
+  const h=hits(x,y,r);if(!h.length){if(near){near=null;compute()}return}
+  if(h.length===1){play(h[0]);near=null;compute();return}
+  if(tab!=='map')setTab('map');
+  near={x:h[0].x,y:h[0].y,list:h};reset();compute();
+}
+function step(f){moved=true;near=null;cancelAnimationFrame(anim);zoomAt(f,W/2,H/2)}
+$('zin').onclick=()=>step(1.7);$('zout').onclick=()=>step(1/1.7);
+$('zhome').onclick=()=>{cancelAnimationFrame(anim);moved=false;near=null;home();changed()};
+cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]}[e.key];
+  if(m){e.preventDefault();moved=true;near=null;view.x+=m[0];view.y+=m[1];changed()}else if(e.key==='+'||e.key==='=')step(1.5);else if(e.key==='-')step(1/1.5)};
+
+/* ---------- player ---------- */
+const au=$('audio');let cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
+function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
+  $('nsub').textContent=msg;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
+  try{NATIVE?.state(st,cur?.n||'',cur?where(cur):'')}catch{}}
+function silence(){clearTimeout(wd);if(hls){hls.destroy();hls=null}au.pause();au.removeAttribute('src');au.load()}
+function play(s,keep){
+  if(!keep)queue=shown.includes(s)?[...shown]:queue;
+  cur=s;turn++;silence();
+  tries=[...new Set([s.u,s.u2].filter(Boolean))];
+  $('nname').textContent=s.n;$('nheart').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
+  saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
+  heart();$('flag').disabled=false;closeReport();attempt(turn);
+  fetch('https://'+servers[0]+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});   // counts the listen, as the directory asks
+  if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:where(s),album:'World radio map'});
+  if(tab==='recent')compute();else{draw();mark()}
+}
+function mark(){document.querySelectorAll('#list li').forEach(l=>l.classList.toggle('on',!!l.dataset.id&&l.dataset.id===cur?.id))}
+function attempt(t){
+  if(t!==turn)return;const u=tries.shift();
+  if(!u){silence();
+    if(navigator.onLine===false){say('bad','You are offline, so nothing was recorded against this station.');return}
+    const k=C.failure([cur.u,cur.u2].filter(Boolean),location.protocol==='https:'&&!NATIVE);
+    C.unmark(saved.issues,cur.id,['silent','blocked']);C.mark(saved.issues,strip(cur),k,'app',Date.now());persist();
+    say('bad',k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the Android app can usually play it.':'No answer from this station. Marked on the map. Try the next one.');compute();return}
+  say('wait','Tuning in…');clearTimeout(wd);if(hls){hls.destroy();hls=null}
+  let failed=false;const fail=()=>{if(failed||t!==turn)return;failed=true;attempt(t)};
+  wd=setTimeout(fail,15000);
+  au.onerror=()=>{if(au.getAttribute('src')&&!hls)fail()};
+  const isH=cur.hls||/\.m3u8(\?|$)/i.test(u);
+  const go=()=>au.play().catch(e=>{if(t!==turn)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
+  if(isH&&!au.canPlayType('application/vnd.apple.mpegurl')&&window.Hls?.isSupported()){
+    hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(au);go();
+  }else{au.src=u;go()}
+}
+au.onplaying=()=>{clearTimeout(wd);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':''))};
+au.onwaiting=()=>{if(state!=='live')return;say('wait','Reconnecting…');const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=[cur.u];attempt(t)}},12000)};
+au.onended=()=>{if(state==='live'){tries=[cur.u];attempt(turn)}};
+function stop(msg){turn++;silence();say('idle',msg||'Stopped')}
+const toggle=()=>{if(state==='live'||state==='wait')stop();else if(cur)play(cur,true);else if(shown.length)play(shown[0])};
+function hop(d){const q=queue.length?queue:shown;if(!q.length)return;const i=q.findIndex(s=>s.id===cur?.id);const s=q[i<0?0:(i+d+q.length)%q.length];play(s,true);reveal(s)}
+function random(){const ok=dots.filter(s=>!saved.issues[s.id]?.k.silent&&!saved.issues[s.id]?.k.blocked),p=ok.length?ok:shown;if(!p.length)return;const s=p[Math.random()*p.length|0];play(s);reveal(s)}
+$('play').onclick=toggle;$('next').onclick=()=>hop(1);$('prev').onclick=()=>hop(-1);$('rand').onclick=random;
+$('vol').value=saved.vol;au.volume=saved.vol/100;$('vol').oninput=e=>{saved.vol=+e.target.value;au.volume=saved.vol/100;persist()};
+if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
+let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;if(m){slT=setTimeout(()=>{if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'},m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
+  if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='f'&&cur)toggleFav(cur)});
+
+/* ---------- favourites ---------- */
+function heart(){const b=$('nheart'),f=!!cur&&isFav(cur.id);b.innerHTML=ICON.heart;b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favourites':'Add to favourites')}
+function toggleFav(s){
+  const i=saved.favs.findIndex(f=>f.id===s.id);
+  if(i<0){saved.favs.unshift(strip(s));toast('Added '+s.n)}
+  else{const[o]=saved.favs.splice(i,1);toast('Removed '+s.n,()=>{if(!isFav(o.id))saved.favs.splice(i,0,o);persist();heart();compute()})}
+  persist();heart();compute();
+}
+$('nheart').onclick=()=>cur&&toggleFav(cur);
+const backup=()=>JSON.stringify({app:APP_TAG,version:VERSION,favourites:saved.favs.map(strip),problems:saved.issues},null,1);
+$('exp').onclick=()=>{if(!saved.favs.length&&!Object.keys(saved.issues).length){toast('There is nothing to save yet');return}
+  if(NATIVE){NATIVE.save('world-radio-backup.json',backup());return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='world-radio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!==APP_TAG||!Array.isArray(d.favourites))throw 0;let n=0;
+    const back=r=>r&&norm({stationuuid:r.id,name:r.n,url_resolved:r.u,url:r.u2,homepage:r.h,countrycode:r.c,state:r.s,tags:r.t,codec:r.k,bitrate:r.b,clickcount:r.p,hls:r.hls,geo_lat:r.la,geo_long:r.lo});
+    for(const r of d.favourites){const s=back(r);if(s&&!isFav(s.id)){saved.favs.push(s);n++}}
+    for(const e of Object.values(d.problems||{})){const s=back(e?.s);if(s)for(const k in C.PROBLEMS)if(e.k?.[k]&&!saved.issues[s.id]?.k[k])C.mark(saved.issues,s,k,e.k[k].by==='you'?'you':'app',+e.k[k].at||Date.now())}
+    persist();compute();toast('Backup loaded: '+(n===1?'1 new favourite':n+' new favourites'))}catch{toast('That file is not a backup from this app')}};
+let toT=0;function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
+
+/* ---------- reporting, the problem list and re-testing ---------- */
+function closeReport(){$('report').hidden=true;$('flag').setAttribute('aria-expanded','false')}
+$('flag').onclick=()=>{const o=$('report').hidden;if(!o){closeReport();return}
+  $('rname').textContent=cur.n;const k=saved.issues[cur.id]?.k||{};
+  document.querySelectorAll('#report [data-k]').forEach(b=>b.setAttribute('aria-pressed',!!k[b.dataset.k]));
+  $('report').hidden=false;$('flag').setAttribute('aria-expanded','true')};
+$('report').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(k){if(saved.issues[cur.id]?.k[k])C.unmark(saved.issues,cur.id,[k]);else C.mark(saved.issues,strip(cur),k,'you',Date.now());persist();compute();b.setAttribute('aria-pressed',!!saved.issues[cur.id]?.k[k])}else closeReport()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeReport()});
+function drawKinds(){const n={};for(const s of problems())for(const k of kinds(s))n[k]=(n[k]||0)+1;
+  $('kinds').replaceChildren(...['',...SHAPE].filter(k=>!k||n[k]||k===probKind).map(k=>{const b=document.createElement('button');b.className=k?'k-'+k:'';b.textContent=k?C.PROBLEMS[k].name+' '+(n[k]||0):'All';b.title=k?C.PROBLEMS[k].help:'';b.setAttribute('aria-pressed',k===probKind);b.onclick=()=>{probKind=k;reset();compute()};return b}))}
+let testing=0;
+const probe=s=>new Promise(done=>{const a=new Audio();a.muted=true;a.preload='auto';const end=r=>{clearTimeout(t);a.oncanplay=a.onerror=null;a.removeAttribute('src');a.load();done(r)},t=setTimeout(()=>end(false),12000);a.oncanplay=()=>end(true);a.onerror=()=>end(false);a.src=s.u});
+$('retest').onclick=async()=>{
+  if(testing){testing=0;return}
+  const L=Object.values(saved.issues).filter(e=>(e.k.silent||e.k.blocked)&&!e.s.hls&&!/\.m3u8/i.test(e.s.u)).map(e=>e.s);
+  if(!L.length){toast('No silent stations to test');return}
+  const run=testing=Date.now();let i=0,back=0;$('retest').textContent='Stop testing';
+  const work=async()=>{while(i<L.length&&testing===run){const s=L[i++];$('headt').textContent='Testing '+i+' of '+L.length+'…';if(await probe(s)&&C.unmark(saved.issues,s.id,['silent','blocked'])){back++;persist()}}};
+  await Promise.all([work(),work(),work()]);testing=0;$('retest').textContent='Test again';compute();toast(back===1?'1 station answers again':back+' stations answer again')};
+$('forget').onclick=()=>{const old=saved.issues;if(!Object.keys(old).length){toast('The record is already empty');return}saved.issues={};persist();compute();toast('Record cleared',()=>{saved.issues=old;persist();compute()})};
+if(saved.key===true&&innerWidth<760&&!saved.keyset)saved.key=false;
+function key(){$('key').hidden=!saved.key;$('keyb').setAttribute('aria-expanded',!!saved.key)}
+$('keyb').onclick=()=>{saved.key=!saved.key;saved.keyset=1;persist();key()};
+
+/* ---------- start ---------- */
+if(NATIVE)document.body.classList.add('native');
+window.radioApp={toggle,stop,next:()=>hop(1),prev:()=>hop(-1)};     // called by the Android notification
+async function boot(){
+  const get=async p=>{const r=await fetch(p+'?v='+VERSION);if(!r.ok)throw Error(p);return r.json()};
+  key();load();
+  try{const[w,iso]=await Promise.all([get('data/countries-50m.json'),get('data/iso.json')]),f=topojson.feature(w,w.objects.countries).features;
+    buildLand(f);draw();shapes=C.makeShapes(f,iso);checkPlaces()}catch{toast('The map outlines did not load. Refresh the page to try again.')}
+  try{cities=await get('data/cities.json');draw()}catch{}
+}
+$('retry').onclick=load;
+addEventListener('online',()=>{if(!all.size)load()});
+$('play').innerHTML=ICON.play;heart();
+if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play to tune back in.';$('nheart').disabled=$('flag').disabled=false;heart()}
+compute();boot();
+}

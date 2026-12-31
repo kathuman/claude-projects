@@ -1,0 +1,149 @@
+/* World Radio Map — the logic without the page: projection, stations, categories, location check, problem record,
+   city labels. Runs in the browser (window.RadioCore) and in Node (tests/core.test.js). */
+(function (root) {
+'use strict';
+
+/* ---------- map projection: Natural Earth (Šavrič et al., the polynomial used by d3-geo) ---------- */
+const R = Math.PI / 180;
+function proj(lon, lat) {
+  const l = lon * R, p = lat * R, a = p * p, b = a * a;
+  return [l * (.8707 - .131979 * a + b * (-.013791 + b * (.003971 * a - .001529 * b))),
+    -p * (1.007226 + a * (.015085 + b * (-.044475 + .028874 * a - .005916 * b)))];
+}
+
+/* ---------- stations ---------- */
+const web = u => /^https?:\/\//i.test(u || '') ? u : '';
+function norm(r) {                                        // a Radio Browser record -> the short form the app keeps
+  if (!r || !r.stationuuid) return null;
+  const url = web(r.url_resolved) || web(r.url);
+  if (!url) return null;
+  const la = r.geo_lat == null ? NaN : +r.geo_lat, lo = r.geo_long == null ? NaN : +r.geo_long;
+  const ok = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(Math.abs(la) < .01 && Math.abs(lo) < .01);
+  return { id: String(r.stationuuid), n: String(r.name || '').trim().slice(0, 120) || 'Unnamed station', u: url, u2: web(r.url), h: web(r.homepage),
+    c: /^[A-Z]{2}$/.test(r.countrycode) ? r.countrycode : '', s: String(r.state || '').trim().slice(0, 60),
+    t: String(r.tags || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).slice(0, 12).join(', ').slice(0, 200),
+    k: String(r.codec || ''), b: +r.bitrate || 0, p: +r.clickcount || 0, hls: +r.hls ? 1 : 0, la: ok ? la : null, lo: ok ? lo : null };
+}
+
+/* ---------- categories: tags first, then the station's name; a station can be in several ---------- */
+const CATEGORIES = [
+  ['News', 'news|noticia|nachrichten|notizie|actualit|новост|\\binfo(rmation|rmativ[oa])?s?\\b|current affairs'],
+  ['Talk and culture', 'talk|speech|spoken|conversation|cultur|kultur|podcast|hörspiel|drama|documentary|comedy|educat|hablada'],
+  ['Sport', 'sport|deport|football|futbol|fútbol|soccer|baseball'],
+  ['Religious', 'christian|cristian|gospel|catholic|católic|catolic|religi|islam|quran|qur\'an|coran|worship|bible|evangel|jesus|church|iglesia'],
+  ['Pop and hits', '\\bpop\\b|top ?40|\\bhits?\\b|\\bchr\\b|charts|adult contemporary|\\bhot ac\\b|k-?pop|j-?pop|schlager|поп|variété|chanson'],
+  ['Rock and metal', '\\brock\\b|metal|punk|grunge|\\bindie\\b|alternative|(^|[^а-я])рок'],
+  ['Dance and electronic', 'electro|techno|\\bhouse\\b|trance|\\bdance\\b|\\bedm\\b|dubstep|drum ?(and|&|n) ?bass|\\bdnb\\b|\\bclub\\b'],
+  ['Hip-hop, R&B and soul', 'hip.?hop|\\brap\\b|r&b|\\brnb\\b|\\bsoul\\b|\\bfunk\\b|motown|\\bdisco\\b|urban'],
+  ['Jazz and blues', 'jazz|\\bblues\\b|\\bswing\\b|big ?band'],
+  ['Classical', '\\bclassical\\b|klassik|classique|clásica|clasica|classica\\b|\\bopera\\b|orchestra|symphon|baroque'],
+  ['Latin', '\\blatin|salsa|reggaeton|cumbia|bachata|merengue|vallenato|tropical|ranchera|\\bbanda\\b|grupera|norteñ|regional mexican|\\btango\\b|samba|sertanejo|\\bmpb\\b|bossa'],
+  ['Folk and country', '\\bfolk|traditional|\\bcountry\\b|bluegrass|americana|\\bworld music\\b|celtic|volksmusik|laïko|laika\\b'],
+  ['Reggae', 'reggae(?!ton)|\\bdub\\b|\\bska\\b|dancehall'],
+  ['Ambient and chill', 'ambient|chill|lounge|relax|easy listening|meditat|lo-?fi|new age|\\bsleep\\b'],
+  ['Oldies', 'oldies|\\b[5-9]0\'?s\\b|\\banni [5-9]0|retro|classic (hits|rock)|nostalgi|golden'],
+  ['Local and community', 'community|local (radio|news|programming)|\\blocal\\b|public radio|college|university|universi|campus|student|comunitari|radio locale'],
+  ['General and variety', 'full service|variety|variedad|entertainment|entretenimiento|\\bmisc|\\bmixed?\\b|general|eclectic|freeform'],
+].map(([name, re]) => ({ name, re: new RegExp(re, 'i') }));
+const OTHER = 'Not categorised';
+function categories(s) {
+  if (s._g) return s._g;
+  let g = CATEGORIES.filter(c => c.re.test(s.t)).map(c => c.name);
+  if (!g.length) g = CATEGORIES.filter(c => c.re.test(s.n)).map(c => c.name);
+  return s._g = g.length ? g : [OTHER];
+}
+
+/* ---------- is the station inside the country it says it is in? ---------- */
+const NEAR_KM = 60;                                       // coasts, borders and coarse outlines
+/* Places where borders are disputed or drawn differently from country codes: a station in either counts as right. */
+const ALSO = { UA: ['RU'], RU: ['UA'], MA: ['EH'], EH: ['MA'], IL: ['PS'], PS: ['IL'], RS: ['XK'], XK: ['RS'], CN: ['TW', 'HK', 'MO', 'IN'], TW: ['CN'], HK: ['CN'], MO: ['CN'],
+  IN: ['PK', 'CN'], PK: ['IN'], CY: ['XC'], TR: ['XC'], SO: ['XS'], AR: ['FK'], FK: ['AR'], US: ['PR', 'GU', 'VI', 'AS', 'MP'], GB: ['IM', 'JE', 'GG'], DK: ['GL', 'FO'], NL: ['CW', 'AW', 'SX'], FI: ['AX'], AU: ['NF'],
+  FR: ['MF', 'BL', 'PF', 'NC', 'PM', 'WF'], GE: ['RU'] };
+function unroll(ring) {                                   // make rings that cross the date line continuous
+  let off = 0, prev = null;
+  return ring.map(([a, b]) => { if (prev !== null) { if (a - prev > 180) off -= 360; else if (a - prev < -180) off += 360; } prev = a; return [a + off, b]; });
+}
+function makeShapes(features, isoToNum) {                 // country code -> [{ring,x0,x1,y0,y1}]
+  const byId = {}, extra = { Kosovo: 'XK', 'N. Cyprus': 'XC', Somaliland: 'XS' }, out = {};
+  const rings = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(p => {
+    const ring = unroll(p[0]); let x0 = 1e3, x1 = -1e3, y0 = 1e3, y1 = -1e3;
+    for (const [x, y] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return { ring, x0, x1, y0, y1 }; });
+  for (const f of features) { if (!f.geometry) continue; const r = rings(f.geometry), key = extra[f.properties.name];
+    if (key) out[key] = r; else if (f.id != null) byId[f.id] = (byId[f.id] || []).concat(r); }
+  for (const c in isoToNum) if (byId[isoToNum[c]]) out[c] = byId[isoToNum[c]];
+  return out;
+}
+function kmOutside(rings, lon, lat, limit) {              // 0 inside, else km to the outline (stops at limit)
+  const kx = 111.32 * Math.cos(lat * R), ky = 110.57, padY = limit / ky, padX = limit / Math.max(kx, 5);
+  let best = Infinity;
+  for (const { ring, x0, x1, y0, y1 } of rings) for (const d of [0, 360, -360]) {
+    const x = lon + d;
+    if (x < x0 - padX || x > x1 + padX || lat < y0 - padY || lat > y1 + padY) continue;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const ax = ring[i][0], ay = ring[i][1], bx = ring[j][0], by = ring[j][1];
+      if ((ay > lat) !== (by > lat) && x < (bx - ax) * (lat - ay) / (by - ay) + ax) inside = !inside;
+      const ux = (bx - ax) * kx, uy = (by - ay) * ky, vx = (x - ax) * kx, vy = (lat - ay) * ky, q = ux * ux + uy * uy;
+      const t = q ? Math.max(0, Math.min(1, (ux * vx + uy * vy) / q)) : 0, e = Math.hypot(vx - t * ux, vy - t * uy);
+      if (e < best) best = e;
+    }
+    if (inside) return 0;
+  }
+  return best;
+}
+function misplaced(s, shapes) {                           // true only when we can tell
+  if (s.la == null || !s.c || !shapes[s.c]) return false;
+  for (const c of [s.c, ...(ALSO[s.c] || [])]) if (shapes[c] && kmOutside(shapes[c], s.lo, s.la, NEAR_KM) <= NEAR_KM) return false;
+  return true;
+}
+
+/* ---------- the problem record: { stationId: { s: station, k: { kind: { at, n, by } } } } ---------- */
+const PROBLEMS = {
+  silent: { name: 'No answer', help: 'The stream did not start on the last try.' },
+  blocked: { name: 'Blocked here', help: 'The station streams without encryption, which this browser refuses. The Android app can usually play it.' },
+  place: { name: 'Wrong location', help: 'The dot is outside the country the station belongs to, or you reported it.' },
+  site: { name: 'Wrong website', help: 'You reported that the website link is wrong or dead.' },
+  content: { name: 'Wrong station', help: 'You reported that something else is playing.' },
+};
+function mark(rec, s, kind, by, at) {
+  const e = rec[s.id] || (rec[s.id] = { s, k: {} }), o = e.k[kind];
+  e.s = s; e.k[kind] = { at, n: (o ? o.n : 0) + 1, by };
+}
+function unmark(rec, id, kinds) {
+  const e = rec[id]; if (!e) return false;
+  let hit = false;
+  for (const k of kinds) if (e.k[k]) { delete e.k[k]; hit = true; }
+  if (!Object.keys(e.k).length) delete rec[id];
+  return hit;
+}
+const failure = (urls, pageIsHttps) => pageIsHttps && urls.length && urls.every(u => /^http:/i.test(u)) ? 'blocked' : 'silent';
+
+/* ---------- which city names fit on the screen ---------- */
+/* cities: [name, lat, lon, country, population in thousands, capital], largest first (capitals count five-fold). */
+const minPop = zoom => 12000 / Math.pow(zoom, 1.8);       // thousands
+function pickCities(cities, toXY, W, H, zoom, width, taken, max) {
+  const out = [], floor = minPop(zoom), boxes = taken.slice();
+  for (const c of cities) {
+    if (c[4] * (c[5] ? 5 : 1) < floor) break;
+    const [x, y] = toXY(c);
+    if (x < 4 || x > W - 4 || y < 8 || y > H - 8) continue;
+    const w = width(c), b = [x - 5, y - 9, x + 9 + w, y + 9];
+    if (b[2] > W) continue;
+    if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+    boxes.push(b); out.push({ c, x, y });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss');
+function findCity(cities, q) {
+  const f = fold(q.trim()).replace(/aa/g, 'a'); if (f.length < 3) return null;
+  let start = null;
+  for (const c of cities) { const n = c._f || (c._f = fold(c[0]).replace(/aa/g, 'a')); if (n === f) return c; if (!start && n.startsWith(f)) start = c; }
+  return start;
+}
+
+const api = { proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

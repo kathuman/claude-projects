@@ -1,0 +1,60 @@
+// The logic behind World Radio Map: node tests/core.test.js
+const fs = require('fs'), path = require('path'), C = require('../src/core.js'), topo = require('../vendor/topojson-client.min.js');
+const D = f => path.join(__dirname, '..', f), json = f => JSON.parse(fs.readFileSync(D(f), 'utf8'));
+let n = 0, bad = 0;
+const ok = (c, m) => { n++; if (!c) { bad++; console.error('FAIL', m); } };
+const S = o => C.norm({ stationuuid: 'x', name: 'X', url: 'https://a.test/s', ...o });
+
+// stations from the directory
+ok(C.norm(null) === null && C.norm({ stationuuid: 'a', url: 'javascript:alert(1)' }) === null, 'only web streams');
+ok(S({ homepage: 'javascript:alert(1)' }).h === '', 'only web links');
+ok(S({ geo_lat: 0, geo_long: 0 }).la === null, '0,0 is a missing location');
+ok(S({ geo_lat: 95, geo_long: 0 }).la === null && S({ geo_lat: '55.7', geo_long: 12 }).la === 55.7, 'coordinates are checked');
+ok(S({ url: 'http://a.test', url_resolved: 'https://b.test' }).u === 'https://b.test', 'the resolved stream comes first');
+
+// projection: symmetric, and the equator is as wide as published (0.8707 pi)
+ok(Math.abs(C.proj(180, 0)[0] - .8707 * Math.PI) < 1e-12 && C.proj(30, 40)[0] === -C.proj(-30, 40)[0] && C.proj(0, 40)[1] === -C.proj(0, -40)[1], 'projection');
+
+// categories
+const cat = (t, name = 'X') => C.categories(S({ tags: t, name })).join('|');
+for (const [t, want] of [['jazz,smooth', 'Jazz and blues'], ['classic rock', 'Rock and metal|Oldies'], ['classical', 'Classical'], ['reggaeton', 'Latin'], ['reggae', 'Reggae'], ['noticias', 'News'],
+  ['hip hop', 'Hip-hop, R&B and soul'], ['gospel', 'Religious'], ['80s', 'Oldies'], ['usa,florida', C.OTHER], ['', C.OTHER], ['popular culture', 'Talk and culture'], ['поп-музыка', 'Pop and hits']]) ok(cat(t) === want, `category of "${t}": ${cat(t)}`);
+ok(cat('', 'Radio Swiss Jazz') === 'Jazz and blues', 'the name decides when the tags say nothing');
+ok(cat('news', 'Jazz FM') === 'News', 'tags win over the name');
+
+// location check, on real places
+const w = json('data/countries-50m.json'), sh = C.makeShapes(topo.feature(w, w.objects.countries).features, json('data/iso.json'));
+const at = (c, la, lo) => C.misplaced(S({ countrycode: c, geo_lat: la, geo_long: lo }), sh);
+for (const [c, la, lo, m] of [['DK', 55.68, 12.57, 'Copenhagen'], ['DK', 55.1, 14.7, 'Bornholm'], ['CL', -33.45, -70.67, 'Santiago'], ['CL', -27.11, -109.35, 'Easter Island'], ['US', 21.3, -157.86, 'Honolulu'], ['US', 51.88, -176.65, 'Adak'],
+  ['FJ', -16.8, 179.98, 'Taveuni'], ['FJ', -16.8, -179.98, 'Taveuni, other side of the date line'], ['RU', 66.2, -169.8, 'Chukotka'], ['NL', 52.37, 4.9, 'Amsterdam'], ['GP', 16.2, -61.5, 'Guadeloupe (no outline)'],
+  ['UA', 44.95, 34.1, 'Simferopol'], ['MA', 27.15, -13.2, 'Laayoune'], ['CY', 35.33, 33.32, 'Kyrenia'], ['', 0.5, 0.5, 'no country given']]) ok(!at(c, la, lo), m + ' is accepted');
+for (const [c, la, lo, m] of [['DE', 44.46, 17.73, 'a German station in Bosnia'], ['US', 51.3, 10.1, 'a US station in Germany'], ['IE', 50.6, -6.6 - 8, 'an Irish station in the Atlantic'], ['DK', -55.68, 12.57, 'a flipped latitude'], ['CL', -70.67, -33.45, 'swapped coordinates']]) ok(at(c, la, lo), m + ' is caught');
+ok(C.kmOutside(sh.DK, 9.5, 56.2, 60) === 0, 'inside means 0 km');
+{ const sq = [{ ring: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], x0: 0, x1: 1, y0: 0, y1: 1 }]; ok(Math.abs(C.kmOutside(sq, 0.5, 1.3, 60) - .3 * 110.57) < .01, 'distance to the outline'); }
+
+// the problem record
+const rec = {}, s = S({});
+C.mark(rec, s, 'silent', 'app', 1); C.mark(rec, s, 'silent', 'app', 2); C.mark(rec, s, 'site', 'you', 3);
+ok(rec.x.k.silent.n === 2 && rec.x.k.silent.at === 2 && rec.x.k.site.by === 'you', 'problems are counted and dated');
+ok(C.unmark(rec, 'x', ['silent', 'blocked']) && rec.x.k.site && !rec.x.k.silent, 'a station that plays again keeps your own report');
+ok(C.unmark(rec, 'x', ['site']) && !rec.x && !C.unmark(rec, 'x', ['site']), 'the last mark removes the entry');
+ok(C.failure(['http://a'], true) === 'blocked' && C.failure(['http://a'], false) === 'silent' && C.failure(['http://a', 'https://a'], true) === 'silent', 'blocked and silent are told apart');
+
+// cities
+const cities = json('data/cities.json');
+ok(cities.length > 30000 && cities.every(c => c.length === 6 && Math.abs(c[1]) <= 90 && Math.abs(c[2]) <= 180), 'city file');
+ok(cities.every((c, i) => !i || c[4] * (c[5] ? 5 : 1) <= cities[i - 1][4] * (cities[i - 1][5] ? 5 : 1)), 'cities are sorted by weight');
+const view = (la, lo, zoom) => { const k = 180 * zoom, [cx, cy] = C.proj(lo, la); return C.pickCities(cities, c => { const [x, y] = C.proj(c[2], c[1]); return [(x - cx) * k + 500, (y - cy) * k + 350]; }, 1000, 700, zoom, c => c[0].length * 7, [], 60); };
+const v = view(55.9, 11, 40), nm = v.map(o => o.c[0]);
+ok(nm.includes('Copenhagen') && nm.includes('Odense') && nm.includes('Aalborg'), 'Denmark shows its cities: ' + nm.slice(0, 8));
+ok(v.every((a, i) => v.every((b, j) => i >= j || a.x + 9 + a.c[0].length * 7 <= b.x - 5 || b.x + 9 + b.c[0].length * 7 <= a.x - 5 || Math.abs(a.y - b.y) >= 18)), 'city names never overlap');
+ok(view(55.9, 11, 3).length < 60 && view(55.9, 11, 3).every(o => o.c[4] > 300), 'only large cities when zoomed out');
+ok(['Aarhus', 'århus', 'arhus'].every(q => C.findCity(cities, q)[3] === 'DK'), 'search ignores accents and spelling of å');
+ok(C.findCity(cities, 'Santiago')[3] === 'CL' && C.findCity(cities, 'sao pau')[3] === 'BR' && C.findCity(cities, 'zz') === null, 'city search');
+
+// release: one version everywhere
+const ver = fs.readFileSync(D('app.js'), 'utf8').match(/VERSION='([\d.]+)'/)[1];
+for (const f of ['index.html', 'about.html']) for (const m of fs.readFileSync(D(f), 'utf8').matchAll(/\?v=([\d.]+)/g)) ok(m[1] === ver, `${f} asks for version ${m[1]}, not ${ver}`);
+ok(fs.readFileSync(D('index.html'), 'utf8').includes('v' + ver), 'the version label');
+if (fs.existsSync(D('android/app/build.gradle'))) ok(fs.readFileSync(D('android/app/build.gradle'), 'utf8').includes(`versionName "${ver}"`), 'the Android version');
+console.log(`${n - bad} of ${n} checks pass`); process.exit(bad ? 1 : 0);
