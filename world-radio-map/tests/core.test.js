@@ -52,7 +52,13 @@ ok(view(55.9, 11, 3).length < 60 && view(55.9, 11, 3).every(o => o.c[4] > 300), 
 ok(['Aarhus', 'århus', 'arhus'].every(q => C.findCity(cities, q)[3] === 'DK'), 'search ignores accents and spelling of å');
 ok(C.findCity(cities, 'Santiago')[3] === 'CL' && C.findCity(cities, 'sao pau')[3] === 'BR' && C.findCity(cities, 'zz') === null, 'city search');
 
-// the sound wave
+// the spectrum analyser: a pure note must land in its own band
+{ const rate = 48000, bins = 2048, step = rate / 2 / bins, note = hz => Float32Array.from({ length: bins }, (_, k) => -20 - 12 * Math.abs(k - hz / step));
+  for (const hz of [80, 220, 1000, 4000, 12000]) { const v = C.bands(note(hz), rate, 40), i = v.indexOf(Math.max(...v)); ok(Math.abs(i + .5 - C.bandAt(hz) * 40) <= 1.2, `${hz} Hz is drawn in band ${i}`); }
+  ok(C.bandAt(50) === 0 && C.bandAt(16000) === 1, 'the scale runs from 50 to 16,000 Hz');
+  ok(C.bands(new Float32Array(bins).fill(-Infinity), rate, 40).every(v => v === -200) && C.bands(note(100), 22050, 40).length === 40, 'silence and slow sample rates'); }
+
+// the oscilloscope
 { const N = 4096, f = p => Float32Array.from({ length: N }, (_, i) => .1 * Math.sin(i / 20 + p)), a = C.trace(f(0), 200, 9), b = C.trace(f(2), 200, 9);
   ok(Math.abs(Math.max(...a) - .9) < .02 && a.every((v, i) => Math.abs(v - b[i]) < .06), 'the wave stands still whatever the phase');
   ok(C.trace(f(0), 50, 99).every(v => v >= -1 && v <= 1) && C.trace(new Float32Array(N), 50, 9).every(v => v === 0) && Math.abs(C.peak(f(0)) - .1) < 1e-3, 'loud is clipped, silence is flat'); }

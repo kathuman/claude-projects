@@ -32,8 +32,13 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium firefox
       - run: python3 world-radio-map/tests/browser_test.py
       - run: python3 world-radio-map/tests/wave_test.py chromium
-      - run: python3 world-radio-map/tests/wave_test.py firefox
+      - name: The same in Firefox, which needs a sound card
+        run: |
+          sudo apt-get install -y -q pulseaudio >/dev/null
+          pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
+          python3 world-radio-map/tests/wave_test.py firefox
       - run: python3 world-radio-map/tests/cors_survey.py
+        if: always()
         continue-on-error: true
 
   android:

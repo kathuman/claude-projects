@@ -144,7 +144,23 @@ function findCity(cities, q) {
   return start;
 }
 
-/* ---------- the sound wave: one steady screenful of the signal ---------- */
+/* ---------- the spectrum analyser: how loud each band of notes is ---------- */
+const LOW = 50, HIGH = 16000;                             // Hz, spread evenly by octave as the ear hears them
+const bandAt = hz => Math.log(hz / LOW) / Math.log(HIGH / LOW);
+/* db: the FFT, one level in dB for each step of rate / (2 * db.length) Hz. Returns n levels in dB, low notes first. */
+function bands(db, rate, n) {
+  const step = rate / 2 / db.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = LOW * Math.pow(HIGH / LOW, i / n) / step, b = LOW * Math.pow(HIGH / LOW, (i + 1) / n) / step;
+    let v;
+    if (b - a < 1.5) { const m = (a + b) / 2, k = Math.min(db.length - 2, Math.floor(m)); v = db[k] + (db[k + 1] - db[k]) * (m - k); }   // low notes: narrower than the FFT, so in between
+    else { v = -Infinity; for (let k = Math.ceil(a); k < b && k < db.length; k++) if (db[k] > v) v = db[k]; }
+    out[i] = Number.isFinite(v) ? v + 3 * Math.log2(Math.sqrt(a * b) * step / 1000) : -200;                                                    // +3 dB an octave: music falls by about that much
+  }
+  return out;
+}
+
+/* ---------- the oscilloscope: one steady screenful of the signal ---------- */
 /* buf: samples from -1 to 1. Starts at a rising zero crossing, so the wave stands still instead of jittering. */
 function trace(buf, n, gain) {
   const half = buf.length >> 1, step = half / n, out = new Array(n);
@@ -171,6 +187,6 @@ function latest(releases) {                               // the repository hold
   return best;
 }
 
-const api = { trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+const api = { LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

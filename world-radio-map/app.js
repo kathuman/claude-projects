@@ -342,7 +342,7 @@ function attempt(t){
     if(h){tries.unshift({u,tap:0})}attempt(t);return}
   const el=TAP==='route'&&tap?routed:plain;
   if(el!==au){au.pause();au.removeAttribute('src');au.load();au=el}
-  let failed=false;const fail=slow=>{if(failed||t!==turn)return;failed=true;if(slow===true)tries=tries.filter(x=>x.u!==u);attempt(t)};
+  let failed=false;const fail=slow=>{if(failed||t!==turn)return;failed=true;if(NATIVE)console.info('stream failed, readable '+tap+': '+(slow===true?'too slow':el.error?.message||el.error?.code||'?'));if(slow===true)tries=tries.filter(x=>x.u!==u);attempt(t)};
   wd=setTimeout(()=>fail(true),15000);
   au.onerror=()=>{if(el===au&&el.getAttribute('src')&&!hls)fail()};
   const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
@@ -357,37 +357,53 @@ p.onwaiting=()=>{if(p!==au||state!=='live')return;say('wait','Reconnecting…');
 p.onended=()=>{if(p===au&&state==='live'){tries=plan([now.u||cur.u]);attempt(turn)}};
 }
 
-/* ---------- the sound wave ---------- */
+/* ---------- the sound: spectrum analyser or oscilloscope ---------- */
 const wv=$('wave'),wx=wv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');
-let an=null,srcNode=null,routeNode=null,buf=null,wraf=0,loud=.05,heard=false,wlast=0;
+let an=null,srcNode=null,routeNode=null,buf=null,fft=null,wraf=0,loud=.05,refDb=-60,caps=[],heard=false,wlast=0;
 function wake(){                                               // from a press: browsers start sound processing only then
   if(!TAP)return;
-  try{if(!ac){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;buf=new Float32Array(an.fftSize);
+  try{if(!ac){ac=new AudioContext();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.72;an.minDecibels=-110;buf=new Float32Array(an.fftSize);fft=new Float32Array(an.frequencyBinCount);
       if(TAP==='route'){routeNode=ac.createMediaElementSource(routed);routeNode.connect(an);routeNode.connect(ac.destination)}}
     ac.resume().catch(()=>{})}catch{ac=null}
 }
 function unwave(){cancelAnimationFrame(wraf);wraf=0;heard=false;if(srcNode){srcNode.disconnect();srcNode=null}$('wmsg').textContent='';flat()}
 function wsize(){const b=wv.getBoundingClientRect(),w=Math.round(b.width*D),h=Math.round(b.height*D);if(wv.width!==w||wv.height!==h){wv.width=w;wv.height=h}return[w,h]}
-function flat(){const[w,h]=wsize();wx.clearRect(0,0,w,h);wx.strokeStyle='#2a5580';wx.lineWidth=1.5*D;wx.beginPath();wx.moveTo(0,h/2);wx.lineTo(w,h/2);wx.stroke()}
+const scope=()=>saved.view==='scope';
+function flat(){caps=[];const[w,h]=wsize(),y=scope()?h/2:h-D;wx.clearRect(0,0,w,h);wx.strokeStyle='#2a5580';wx.lineWidth=1.5*D;wx.beginPath();wx.moveTo(0,y);wx.lineTo(w,y);wx.stroke()}
 function wave(){
   if(wraf)return;
   let ok=!!(TAP&&ac&&now.tap);if(ok&&!document.hidden)ac.resume();
   if(ok&&TAP==='copy')try{const st=au.captureStream();if(srcNode)srcNode.disconnect();srcNode=null;
       const tie=()=>{if(!srcNode&&st.getAudioTracks().length){srcNode=ac.createMediaStreamSource(st);srcNode.connect(an)}};tie();if(!srcNode)st.onaddtrack=tie}catch{ok=false}
-  wv.setAttribute('aria-label',ok?'Sound wave of the station playing':'No sound wave');
-  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound wave':'This browser cannot show the sound wave';return}
-  loud=.05;wraf=requestAnimationFrame(wdraw);
+  wv.setAttribute('aria-label',ok?(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing':'No sound display');
+  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound':'This browser cannot show the sound';return}
+  loud=.05;refDb=-60;caps=[];wraf=requestAnimationFrame(wdraw);
 }
 function wdraw(t){
   wraf=requestAnimationFrame(wdraw);
   if(t-wlast<(calm.matches?500:30))return;wlast=t;
   an.getFloatTimeDomainData(buf);const[w,h]=wsize(),top=C.peak(buf);
   if(top>.002&&!heard){heard=true;if(NATIVE)console.info('wave: signal')}
-  loud=Math.max(top,loud*.985,.02);                            // quiet stations fill the strip too
-  const n=Math.max(2,Math.round(w/(2*D))),y=C.trace(buf,n,.92/loud);
-  wx.clearRect(0,0,w,h);wx.strokeStyle='#7dd3fc';wx.lineWidth=1.8*D;wx.lineJoin='round';wx.beginPath();
-  for(let i=0;i<n;i++){const X=i*w/(n-1),Y=h/2-y[i]*h/2;i?wx.lineTo(X,Y):wx.moveTo(X,Y)}wx.stroke();
+  wx.clearRect(0,0,w,h);
+  if(scope()){
+    loud=Math.max(top,loud*.985,.02);                          // quiet stations fill the strip too
+    const n=Math.max(2,Math.round(w/(2*D))),y=C.trace(buf,n,.92/loud);
+    wx.strokeStyle='#7dd3fc';wx.lineWidth=1.8*D;wx.lineJoin='round';wx.beginPath();
+    for(let i=0;i<n;i++){const X=i*w/(n-1),Y=h/2-y[i]*h/2;i?wx.lineTo(X,Y):wx.moveTo(X,Y)}wx.stroke();return}
+  an.getFloatFrequencyData(fft);
+  const n=Math.max(16,Math.round(w/(7*D))),v=C.bands(fft,ac.sampleRate,n),slot=w/n,bw=Math.max(1,slot-2*D);
+  refDb=Math.max(...v,refDb-.12,-75);                          // the top of the scale follows the station's own loudness
+  wx.fillStyle='#7dd3fc';
+  const lev=v.map(x=>Math.max(0,1+(x-refDb)/50));               // 50 dB from bottom to top
+  lev.forEach((l,i)=>{const H=Math.max(D,l*(h-4*D));wx.fillRect(i*slot+D,h-H,bw,H)});
+  if(caps.length!==n)caps=lev.slice();
+  wx.fillStyle='#ffcf4a';                                      // the highest recent level, sinking slowly
+  caps.forEach((c,i)=>{caps[i]=Math.max(lev[i],c-.011);if(caps[i]>.03)wx.fillRect(i*slot+D,h-caps[i]*(h-4*D)-3*D,bw,2*D)});
 }
+function wname(){$('wmode').textContent=scope()?'Scope':'Spectrum';$('wmode').setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+'. Press to switch.');
+  wv.title=scope()?'Oscilloscope: the shape of the sound, about 45 thousandths of a second at a time':'Spectrum analyser: how loud each pitch is, from 50 Hz on the left to 16,000 Hz on the right'}
+$('wmode').onclick=()=>{saved.view=scope()?'spectrum':'scope';persist();wname();if(wraf){caps=[];wv.setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing')}else flat()};
+wname();
 document.addEventListener('visibilitychange',()=>{if(ac&&TAP==='copy')document.hidden?ac.suspend():state==='live'&&ac.resume()});   // saves battery; the radio itself plays on
 new ResizeObserver(()=>{if(!wraf)flat()}).observe(wv);
 function stop(msg){turn++;silence();say('idle',msg||'Stopped')}

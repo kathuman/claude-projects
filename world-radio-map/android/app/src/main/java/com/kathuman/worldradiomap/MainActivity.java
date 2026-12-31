@@ -19,6 +19,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -97,6 +98,7 @@ public class MainActivity extends Activity {
                 c.setRequestProperty("User-Agent", "WorldRadioMap/" + BuildConfig.VERSION_NAME);
                 c.setRequestProperty("Accept-Encoding", "identity");
                 int code = c.getResponseCode();
+                Log.i(TAG, "stream: " + code + " " + c.getContentType());
                 if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
                     address = new URL(url, c.getHeaderField("Location")).toString();
                     c.disconnect();
@@ -105,11 +107,21 @@ public class MainActivity extends Activity {
                 if (code != 200) break;
                 String type = c.getContentType();
                 type = type == null ? "audio/mpeg" : type.split(";")[0].trim();
-                return new WebResourceResponse(type, null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), c.getInputStream());
+                return new WebResourceResponse(type, null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new Endless(c));
             }
         } catch (IOException | RuntimeException e) { Log.i(TAG, "stream: " + e.getClass().getSimpleName()); }
         if (c != null) c.disconnect();
         return new WebResourceResponse("text/plain", "utf-8", 502, "No answer", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));   // the page then tries it directly
+    }
+
+    /** A station never ends. WebView takes available() for the length of the whole answer, so this one never names a number. */
+    private static class Endless extends FilterInputStream {
+        private final HttpURLConnection from;
+        Endless(HttpURLConnection c) throws IOException { super(c.getInputStream()); from = c; }
+        @Override public int available() { return 0; }
+        @Override public long skip(long n) { return 0; }
+        @Override public boolean markSupported() { return false; }
+        @Override public void close() { from.disconnect(); }                 // at once, without reading the rest
     }
 
     private void open(String action, Uri u) {

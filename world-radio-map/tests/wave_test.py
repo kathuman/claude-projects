@@ -1,4 +1,4 @@
-# The sound wave against real local streams, sharing, and the Android update check: python3 tests/wave_test.py [chromium|firefox]
+# The spectrum analyser and oscilloscope against real local streams, sharing, and the Android update check: python3 tests/wave_test.py [chromium|firefox]
 import functools,http.server,json,math,os,re,struct,sys,threading,time
 from urllib.parse import urlparse,parse_qs,unquote
 from playwright.sync_api import sync_playwright
@@ -41,10 +41,15 @@ with sync_playwright() as p:
     c=b.new_context(viewport=dict(width=w,height=800));c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
     if native:c.add_init_script("window.sent=[];window.RadioAndroid={state(){},save(){},share(t){sent.push(t)}}")
     g.goto(PAGE+'/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");return g
+  PEAK="""()=>{const c=document.getElementById('wave'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let bx=0,by=1e9;for(let i=3;i<d.length;i+=4)if(d[i]>99&&d[i-3]<200){const y=(i>>2)/c.width|0,x=(i>>2)%c.width;if(y<by){by=y;bx=x}}return bx/c.width}"""
   def tune(g,i):
     g.locator('#list .st').nth(i).click();g.wait_for_selector('#nsub.live',timeout=20000);g.wait_for_timeout(2500);return g.evaluate(INK)
-  g=page();v=tune(g,0);ok(f'a readable station draws its wave ({v:.2f} of the height)',v>.5)
+  g=page();v=tune(g,0);ok(f'a readable station draws its spectrum ({v:.2f} of the height{g.inner_text("#wmsg") and ", "+g.inner_text("#wmsg")})',v>.5)
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/wave.png')
+  x=g.evaluate(PEAK);ok(f'the 220 Hz test tone is the tallest bar, in its place ({x:.2f}, expected {math.log(220/50)/math.log(320):.2f})',abs(x-math.log(220/50)/math.log(320))<.05)
+  g.click('#wmode');g.wait_for_timeout(400);v=g.evaluate(INK);ok(f'the oscilloscope ({v:.2f}, {g.inner_text("#wmode")})',v>.7 and 'scope' in g.inner_text('#wmode').lower())
+  if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/scope.png')
+  g.reload();g.wait_for_timeout(1500);ok('the choice is remembered','scope' in g.inner_text('#wmode').lower());g.click('#wmode')
   v=tune(g,1);t=g.inner_text('#wmsg');ok(f'an unreadable one still plays, flat and labelled ({v:.2f}, {t})',v<.1 and 'does not share' in t)
   ok('it is really playing',g.evaluate("(async()=>{const a=document.getElementById('audio'),x=a.currentTime;await new Promise(r=>setTimeout(r,1200));return a.currentTime-x})()")>.8)
   v=tune(g,0);ok(f'back to a readable one ({v:.2f})',v>.5 and not g.inner_text('#wmsg'))
@@ -54,7 +59,7 @@ with sync_playwright() as p:
   ok('email carries the message',unquote(m).startswith('mailto:?subject=World Radio Map&body=Hør & se?\r\n') and '%26%20se%3F%0D%0A' in m);ok('text message too',s.startswith('sms:?&body=H%C3%B8r%20%26'))
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/share.png')
   g.click('#share [data-close]');ok('closes',not g.is_visible('#share'));ok('no script errors '+str(g.errs),not g.errs)
-  g=page(True,390);v=tune(g,1);ok(f'in the Android app the same unreadable station has a wave ({v:.2f})',v>.5)
+  g=page(True,390);v=tune(g,1);ok(f'in the Android app the same unreadable station has a spectrum ({v:.2f})',v>.5)
   mk=lambda v,body='':dict(tag_name='world-radio-map-v'+v,published_at='2027-01-05T00:00:00Z',body=body,assets=[dict(name='world-radio-map.apk',browser_download_url=f'https://github.com/kathuman/claude-projects/releases/download/world-radio-map-v{v}/world-radio-map.apk')])
   REL=[mk('0.3.0')];g.click('#update');g.wait_for_timeout(400);ok('up to date: '+g.inner_text('#umsg'),'newest' in g.inner_text('#umsg') and not g.is_visible('#uget'))
   REL=[mk('99.1.0','uninstall it first'),mk('0.3.0')];g.click('#uagain');g.wait_for_timeout(400);ok('update found: '+g.inner_text('#umsg'),'99.1.0' in g.inner_text('#umsg') and '99.1.0' in g.get_attribute('#uget','href') and g.is_visible('#unote'))
