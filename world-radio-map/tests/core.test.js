@@ -52,9 +52,23 @@ ok(view(55.9, 11, 3).length < 60 && view(55.9, 11, 3).every(o => o.c[4] > 300), 
 ok(['Aarhus', 'århus', 'arhus'].every(q => C.findCity(cities, q)[3] === 'DK'), 'search ignores accents and spelling of å');
 ok(C.findCity(cities, 'Santiago')[3] === 'CL' && C.findCity(cities, 'sao pau')[3] === 'BR' && C.findCity(cities, 'zz') === null, 'city search');
 
+// the sound wave
+{ const N = 4096, f = p => Float32Array.from({ length: N }, (_, i) => .1 * Math.sin(i / 20 + p)), a = C.trace(f(0), 200, 9), b = C.trace(f(2), 200, 9);
+  ok(Math.abs(Math.max(...a) - .9) < .02 && a.every((v, i) => Math.abs(v - b[i]) < .06), 'the wave stands still whatever the phase');
+  ok(C.trace(f(0), 50, 99).every(v => v >= -1 && v <= 1) && C.trace(new Float32Array(N), 50, 9).every(v => v === 0) && Math.abs(C.peak(f(0)) - .1) < 1e-3, 'loud is clipped, silence is flat'); }
+
+// updates of the Android app
+ok(C.newer('0.10.0', '0.9.9') && C.newer('1.0', '0.9.9') && !C.newer('0.4.0', '0.4.0') && !C.newer('0.3.9', '0.4.0'), 'versions compare as numbers');
+{ const rel = (tag, o = {}) => ({ tag_name: tag, published_at: '2026-12-31T10:00:00Z', body: '', assets: [{ name: 'a.apk', browser_download_url: 'https://github.com/kathuman/x/' + tag }], ...o });
+  const l = C.latest([rel('other-app-v9.0.0'), rel('world-radio-map-v0.9.0'), rel('world-radio-map-v0.10.0', { body: 'uninstall it first' }), rel('world-radio-map-v0.11.0', { draft: true }), rel('world-radio-map-v0.12.0', { assets: [] }),
+    rel('world-radio-map-v0.13.0', { assets: [{ name: 'a.apk', browser_download_url: 'https://evil.test/a.apk' }] })]);
+  ok(l.version === '0.10.0' && l.reinstall && l.date === '2026-12-31', 'the newest real release of this app wins');
+  ok(C.latest([]) === null && C.latest({ message: 'rate limit' }) === null, 'no release, no crash'); }
+
 // release: one version everywhere
 const ver = fs.readFileSync(D('app.js'), 'utf8').match(/VERSION='([\d.]+)'/)[1];
 for (const f of ['index.html', 'about.html']) for (const m of fs.readFileSync(D(f), 'utf8').matchAll(/\?v=([\d.]+)/g)) ok(m[1] === ver, `${f} asks for version ${m[1]}, not ${ver}`);
 ok(fs.readFileSync(D('index.html'), 'utf8').includes('v' + ver), 'the version label');
+ok(fs.readFileSync(D('about.html'), 'utf8').includes(`world-radio-map-v${ver}/world-radio-map.apk`), 'the download link');
 if (fs.existsSync(D('android/app/build.gradle'))) ok(fs.readFileSync(D('android/app/build.gradle'), 'utf8').includes(`versionName "${ver}"`), 'the Android version');
 console.log(`${n - bad} of ${n} checks pass`); process.exit(bad ? 1 : 0);

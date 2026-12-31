@@ -18,9 +18,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 /** Shows the website's own files, packed into the app, and connects them to Android: background play, files, links. */
 public class MainActivity extends Activity {
@@ -50,7 +54,8 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {   // links open in the browser, so the radio plays on
                 if (!r.isForMainFrame()) return false;
                 String scheme = String.valueOf(r.getUrl().getScheme());
-                if (scheme.equals("http") || scheme.equals("https")) open(r.getUrl());
+                if (scheme.equals("http") || scheme.equals("https")) open(Intent.ACTION_VIEW, r.getUrl());
+                else if (scheme.equals("mailto") || scheme.equals("sms")) open(Intent.ACTION_SENDTO, r.getUrl());   // the person still picks who, and sends
                 return true;
             }
         });
@@ -72,13 +77,43 @@ public class MainActivity extends Activity {
         String url = u.toString();
         if (!url.startsWith(SITE)) return null;
         String p = u.getPath().substring(Uri.parse(SITE).getPath().length());
+        if (p.equals("stream")) return stream(u.getQueryParameter("u"));
         if (p.isEmpty()) p = "index.html";
         String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : "application/json";
         try { return new WebResourceResponse(type, "utf-8", getAssets().open("web/" + p)); } catch (IOException e) { return null; }
     }
 
-    private void open(Uri u) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { say("No app can open this link"); }
+    /** Fetches a station for the page. Coming from the page's own address, its sound may be read, which the sound wave needs. */
+    private static WebResourceResponse stream(String address) {
+        HttpURLConnection c = null;
+        try {
+            for (int hop = 0; hop < 6; hop++) {                             // redirects by hand: Java does not follow https -> http
+                URL url = new URL(address);
+                if (!url.getProtocol().equals("http") && !url.getProtocol().equals("https")) break;
+                c = (HttpURLConnection) url.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(20000);
+                c.setRequestProperty("User-Agent", "WorldRadioMap/" + BuildConfig.VERSION_NAME);
+                c.setRequestProperty("Accept-Encoding", "identity");
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
+                    address = new URL(url, c.getHeaderField("Location")).toString();
+                    c.disconnect();
+                    continue;
+                }
+                if (code != 200) break;
+                String type = c.getContentType();
+                type = type == null ? "audio/mpeg" : type.split(";")[0].trim();
+                return new WebResourceResponse(type, null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), c.getInputStream());
+            }
+        } catch (IOException | RuntimeException e) { Log.i(TAG, "stream: " + e.getClass().getSimpleName()); }
+        if (c != null) c.disconnect();
+        return new WebResourceResponse("text/plain", "utf-8", 502, "No answer", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));   // the page then tries it directly
+    }
+
+    private void open(String action, Uri u) {
+        try { startActivity(new Intent(action, u)); } catch (ActivityNotFoundException e) { say("No app can open this link"); }
     }
     private void start(Intent i, int code) {
         try { startActivityForResult(i, code); } catch (ActivityNotFoundException e) {
@@ -95,6 +130,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void state(String state, String name, String place) {
             Log.i(TAG, "state: " + state);
             runOnUiThread(() -> PlayerService.show(MainActivity.this, state, name, place));
+        }
+        @JavascriptInterface public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "World Radio Map").putExtra(Intent.EXTRA_TEXT, text), null)));
         }
         @JavascriptInterface public void save(String name, String text) {
             runOnUiThread(() -> {

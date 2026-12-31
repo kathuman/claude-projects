@@ -29,8 +29,12 @@ jobs:
           node-version: 22
       - run: node world-radio-map/tests/core.test.js
       - run: node --check world-radio-map/app.js
-      - run: pip install playwright && playwright install --with-deps chromium
+      - run: pip install playwright && playwright install --with-deps chromium firefox
       - run: python3 world-radio-map/tests/browser_test.py
+      - run: python3 world-radio-map/tests/wave_test.py chromium
+      - run: python3 world-radio-map/tests/wave_test.py firefox
+      - run: python3 world-radio-map/tests/cors_survey.py
+        continue-on-error: true
 
   android:
     runs-on: ubuntu-latest
@@ -95,6 +99,9 @@ jobs:
             keytool -genkeypair -keystore "$RUNNER_TEMP/radio.jks" -storepass:env KEYSTORE_PASSWORD -alias radio -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=World Radio Map"
           fi
           export KEYSTORE="$RUNNER_TEMP/radio.jks"
+          notes="Android 8 or newer. Download world-radio-map.apk and open it on the phone."
+          # the app's update check looks for the word "uninstall" here
+          [ -n "$KEYSTORE_B64" ] || notes="$notes If an older version is installed, save a backup in it and uninstall it first."
           cd world-radio-map/android && gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/world-radio-map.apk"
-          gh release create "$tag" "$RUNNER_TEMP/world-radio-map.apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "Android 8 or newer. Download world-radio-map.apk and open it on the phone. If an older version is installed, save a backup in it and uninstall it first."
+          gh release create "$tag" "$RUNNER_TEMP/world-radio-map.apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "$notes"

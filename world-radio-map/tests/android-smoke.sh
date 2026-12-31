@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the app on an emulator, waits for the live directory, plays real stations and leaves the app: is the radio still on?
+# Installs the app on an emulator, waits for the live directory and plays real stations. Is there a sound wave, does the update
+# check get an answer from GitHub, does a text message open in the messages app, and is the radio still on after leaving?
 set -u
 PKG=com.kathuman.worldradiomap
 adb install -r "$1" || exit 1
@@ -9,21 +10,31 @@ sleep 45                                                       # the WebView's f
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${size%x*}; H=${size#*x}; echo "screen ${W}x${H}"
 adb exec-out screencap -p > smoke-start.png
 log() { adb logcat -d -s WorldRadioMap:I AndroidRuntime:E chromium:E; }
-live=no
-for try in 1 2 3 4 5 6 7 8; do                                 # the random button skips to another station each time
+tap() {                                                        # presses whatever carries this label
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
-  b=$(grep -oE 'text="Play a random station"[^>]*bounds="[^"]*"|content-desc="Play a random station"[^>]*bounds="[^"]*"' u.xml | grep -oE '\[[0-9]+,[0-9]+\]' | tr -d '[]' | tr '\n' ' ')
-  if [ -z "$b" ]; then echo "button not found yet"; sleep 10; continue; fi
-  set -- $b; x=$(( (${1%,*} + ${2%,*}) / 2 )); y=$(( (${1#*,} + ${2#*,}) / 2 ))
-  adb shell input tap $x $y; sleep 14
-  if log | grep "state: " | tail -1 | grep -q "state: live"; then live=yes; break; fi
+  local b; b=$(tr '>' '\n' < u.xml | grep -iE "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+  [ -z "$b" ] && { echo "no \"$1\" on the screen"; return 1; }
+  set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+live=no; wave=no
+for try in 1 2 3 4 5 6 7 8 9 10; do                                 # the random button skips to another station each time
+tap "Play a random station" || { sleep 10; continue; }
+  sleep 14
+  if log | grep "state: " | tail -1 | grep -q "state: live"; then live=yes; log | grep -q "wave: signal" && { wave=yes; break; }; fi
 done
 adb exec-out screencap -p > smoke-playing.png
-echo "live: $live"
+echo "live: $live, wave: $wave"
+tap Updates; sleep 8; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1
+upd=$(grep -oE 'You have the newest version[^"]*|Version [0-9.]+ is out[^"]*|GitHub (is not|did not)[^"]*' u.xml | head -1); echo "updates: $upd"
+adb exec-out screencap -p > smoke-updates.png; tap Close; sleep 2
+tap Share; sleep 2; tap "Text message"; sleep 8
+top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"); echo "after Text message: $top"
+adb exec-out screencap -p > smoke-sms.png
+sms=no; echo "$top" | grep -q "$PKG" || sms=yes
 adb shell input keyevent KEYCODE_HOME; sleep 20
 svc=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true")
 last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last $last"
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
 log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
-[ $live = yes ] && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
+[ $live = yes ] && [ $wave = yes ] && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
