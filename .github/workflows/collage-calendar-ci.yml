@@ -34,3 +34,5 @@ jobs:
       - run: python3 collage-calendar/tests/browser_test.py chromium
       - run: python3 collage-calendar/tests/browser_test.py firefox
       - run: python3 collage-calendar/tests/browser_test.py webkit
+        env:
+          STEPS: '1'

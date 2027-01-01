@@ -10,8 +10,9 @@ async function run(store, mode, f) {
   return new Promise((ok, no) => { const t = d.transaction(store, mode), q = f(t.objectStore(store)); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error("The browser's storage is full")); });
 }
 export const store = {
-  photos: () => run("photos", "readonly", (s) => s.getAll()),
-  addPhoto: (p) => run("photos", "readwrite", (s) => s.put(p)),
+  photos: async () => (await run("photos", "readonly", (s) => s.getAll())).map(({ bytes, type, ...p }) => (bytes ? { ...p, blob: new Blob([bytes], { type }) } : p)),
+  // Safari refuses files (Blobs) in some windows, private ones among them, but takes plain bytes.
+  addPhoto: async (p) => { try { return await run("photos", "readwrite", (s) => s.put(p)); } catch { const { blob, ...rest } = p, bytes = await blob.arrayBuffer(); return run("photos", "readwrite", (s) => s.put({ ...rest, bytes, type: blob.type })); } },
   dropPhoto: (id) => run("photos", "readwrite", (s) => s.delete(id)),
   clearPhotos: () => run("photos", "readwrite", (s) => s.clear()),
   load: () => run("state", "readonly", (s) => s.get("project")),
