@@ -62,9 +62,26 @@ function lineTo(g, p, t, cx, cy, r) {                     // adds the part of a 
 }
 
 /* ---------- stations ---------- */
-const web = u => /^https?:\/\//i.test(u || '') ? u : '';
+/* Anyone can add a station to the directory, so an address must be an ordinary public one: not the device itself, not the home
+   network (routers, printers, cameras), no name and password inside. A public name can still lead inside; the Android app
+   looks that up as well (MainActivity.java), and the iPhone app checks for itself (Player.swift). */
+let atHome = false;                                       // true only when the page itself runs on localhost, for the tests
+const developing = on => { atHome = !!on; };
+function web(u) {
+  if (typeof u !== 'string' || u.length > 2000 || !/^https?:\/\//i.test(u)) return '';
+  let p; try { p = new URL(u); } catch { return ''; }
+  if (p.username || p.password) return '';
+  const h = p.hostname.toLowerCase().replace(/\.$/, '');
+  if (atHome && h === 'localhost') return u;
+  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);              // URL has already turned 2130706433, 0x7f.1 and the like into this form
+  if (v4) { const a = +v4[1], b = +v4[2];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128) || (a === 198 && (b === 18 || b === 19)) ? '' : u; }
+  if (h.startsWith('[') || !h.includes('.')) return '';    // bare IPv6 addresses, and names only a home network knows
+  return /\.(local|localhost|internal|lan|home|arpa|corp|intranet)$/.test(h) ? '' : u;
+}
+const idOk = id => /^[\w-]{1,64}$/.test(id) && !(id in {});   // "__proto__" and friends would hit JavaScript's own machinery
 function norm(r) {                                        // a Radio Browser record -> the short form the app keeps
-  if (!r || !r.stationuuid) return null;
+  if (!r || typeof r !== 'object' || !idOk(String(r.stationuuid || ''))) return null;
   const url = web(r.url_resolved) || web(r.url);
   if (!url) return null;
   const la = r.geo_lat == null ? NaN : +r.geo_lat, lo = r.geo_long == null ? NaN : +r.geo_long;
@@ -72,7 +89,34 @@ function norm(r) {                                        // a Radio Browser rec
   return { id: String(r.stationuuid), n: String(r.name || '').trim().slice(0, 120) || 'Unnamed station', u: url, u2: web(r.url), h: web(r.homepage),
     c: /^[A-Z]{2}$/.test(r.countrycode) ? r.countrycode : '', s: String(r.state || '').trim().slice(0, 60),
     t: String(r.tags || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).slice(0, 12).join(', ').slice(0, 200),
-    k: String(r.codec || ''), b: +r.bitrate || 0, p: +r.clickcount || 0, hls: +r.hls ? 1 : 0, la: ok ? la : null, lo: ok ? lo : null };
+    k: String(r.codec || '').slice(0, 20), b: count(r.bitrate), p: count(r.clickcount), hls: +r.hls ? 1 : 0, la: ok ? la : null, lo: ok ? lo : null };
+}
+
+function count(n) { return Number.isFinite(+n) && +n > 0 ? Math.min(Math.floor(+n), 1e15) : 0; }
+
+/* ---------- what was saved, or comes from a backup, is checked like anything from outside ---------- */
+const MOST = 2000;                                        // favourites, and stations with a problem
+const back = r => r && typeof r === 'object' ? norm({ stationuuid: r.id, name: r.n, url_resolved: r.u, url: r.u2, homepage: r.h, countrycode: r.c, state: r.s, tags: r.t, codec: r.k, bitrate: r.b, clickcount: r.p, hls: r.hls, geo_lat: r.la, geo_long: r.lo }) : null;
+function stations(list, most) {
+  const out = [], seen = new Set();
+  for (const r of Array.isArray(list) ? list : []) { const s = back(r); if (s && !seen.has(s.id)) { seen.add(s.id); out.push(s); if (out.length >= most) break; } }
+  return out;
+}
+function issues(d) {
+  const out = {}; let n = 0;
+  for (const e of d && typeof d === 'object' ? Object.values(d) : []) {
+    const s = back(e && e.s), k = {}; if (!s || !e.k || typeof e.k !== 'object') continue;
+    for (const q in PROBLEMS) { const o = e.k[q]; if (o && typeof o === 'object') k[q] = { at: count(o.at) || 1, n: count(o.n) || 1, by: o.by === 'you' ? 'you' : 'app' }; }
+    if (Object.keys(k).length) { out[s.id] = { s, k }; if (++n >= MOST) break; }
+  }
+  return out;
+}
+function restore(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const flag = k => d[k] === undefined ? {} : { [k]: d[k] ? 1 : 0 };
+  return { favs: stations(d.favs, MOST), recent: stations(d.recent, 30), issues: issues(d.issues), vol: typeof d.vol === 'number' && d.vol >= 0 && d.vol <= 100 ? d.vol : 80,
+    key: d.key === undefined ? true : !!d.key, ...flag('keyset'), ...flag('open'), ...flag('ball'), ...flag('cast'), view: d.view === 'scope' ? 'scope' : 'spectrum',
+    ...(['globe', 'map', 'fav', 'recent', 'prob'].includes(d.pane) ? { pane: d.pane } : {}) };
 }
 
 /* ---------- categories: tags first, then the station's name; a station can be in several ---------- */
@@ -245,6 +289,6 @@ function mime(codec, url, hls) {
   return hls || /\.m3u8(\?|$)/i.test(url) ? 'application/x-mpegurl' : /ogg|opus|vorbis/i.test(c) ? 'audio/ogg' : /flac/i.test(c) ? 'audio/flac' : /aac|m4a/i.test(c) ? 'audio/aac' : 'audio/mpeg';
 }
 
-const api = { invert, vec, turn, see, unsee, pack, inSight, ringTo, lineTo, mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+const api = { developing, back, stations, issues, restore, MOST, invert, vec, turn, see, unsee, pack, inSight, ringTo, lineTo, mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

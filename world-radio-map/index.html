@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- what this page may run and load. Google's host is for casting only; stations can be anywhere, so sound and data can come from any site, but code cannot -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' http: https: blob:; connect-src 'self' http: https:; worker-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>World Radio Map — Tune In to Stations Around the World</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -16,11 +18,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.8.0">
+<link rel="stylesheet" href="style.css?v=0.9.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.8.0</span><span class="sub">tune in to stations around the world</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.9.0</span><span class="sub">tune in to stations around the world</span></div>
   <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#phones" target="_blank" rel="noopener">Phone apps</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
@@ -126,9 +128,9 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.8.0"></script>
-<script src="vendor/hls.light.min.js?v=0.8.0"></script>
-<script src="src/core.js?v=0.8.0"></script>
-<script src="app.js?v=0.8.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.9.0"></script>
+<script src="vendor/hls.light.min.js?v=0.9.0"></script>
+<script src="src/core.js?v=0.9.0"></script>
+<script src="app.js?v=0.9.0"></script>
 </body>
 </html>

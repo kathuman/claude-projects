@@ -42,7 +42,7 @@ async def main():
   global down
   async with async_playwright() as p:
     br=await p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
-    cx=await br.new_context(viewport=dict(width=1360,height=800),accept_downloads=True);await cx.route(re.compile('^https?:'),route)
+    cx=await br.new_context(bypass_csp=True,viewport=dict(width=1360,height=800),accept_downloads=True);await cx.route(re.compile('^https?:'),route)
     g=await cx.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
     U=f'http://localhost:{PORT}/'
     T=lambda i:g.inner_text(i)
@@ -100,7 +100,7 @@ async def main():
     await g.click('#zhome');await g.wait_for_timeout(400);await SHOT('a.png')
     await g.set_viewport_size(dict(width=390,height=800));await g.wait_for_timeout(500);await SHOT("m.png");await ok('no sideways scroll on a phone '+str(await g.evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('#tabs')).map(e=>e.id||e.className||e.tagName).slice(0,8)")),await g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     await g.set_viewport_size(dict(width=820,height=700));await g.wait_for_timeout(400);await SHOT('t.png')
-    down=True;c2=await br.new_context(viewport=dict(width=1000,height=700));await c2.route(re.compile('^https?:'),route);g2=await c2.new_page();await g2.goto(U);await g2.wait_for_selector('#down:not([hidden])');down=False;await g2.click('#retry');await g2.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");await ok('offline then retry',True)
+    down=True;c2=await br.new_context(bypass_csp=True,viewport=dict(width=1000,height=700));await c2.route(re.compile('^https?:'),route);g2=await c2.new_page();await g2.goto(U);await g2.wait_for_selector('#down:not([hidden])');down=False;await g2.click('#retry');await g2.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");await ok('offline then retry',True)
     await ok('no script errors '+str(errs),not errs);await br.close()
     print('FAILED' if fails else 'all passed');os._exit(1 if fails else 0)
 asyncio.run(main())

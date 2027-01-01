@@ -8,7 +8,7 @@
     <!-- cleartext: many stations still stream over plain http -->
     <application android:label="World Radio Map" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
         android:usesCleartextTraffic="true" android:allowBackup="true">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

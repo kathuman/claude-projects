@@ -37,6 +37,11 @@ tap "Play a random station" || { sleep 10; continue; }
 done
 adb exec-out screencap -p > smoke-playing.png
 echo "live: $live, wave: $wave"
+# 10.0.2.2 is the computer the emulator runs on: an address inside the "home network". The app must not call it.
+python3 -m http.server 8099 --bind 0.0.0.0 > lan.log 2>&1 & lan=$!; sleep 1
+adb shell "toybox nc -w 3 10.0.2.2 8099 < /dev/null" && echo "the computer can be reached from the emulator"; curl -s -o /dev/null http://127.0.0.1:8099/control
+adb shell am start -n $PKG/.MainActivity --es play "http://10.0.2.2:8099/reboot" >/dev/null; sleep 6
+home=no; grep -q control lan.log && ! grep -q reboot lan.log && log | grep -q "refused: an address inside" && home=yes; echo "home network refused: $home"; kill $lan
 tap "Show the globe in 3D"; sleep 6; adb exec-out screencap -p > smoke-globe.png
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; ball=no; grep -q "Show the flat map" u.xml && ball=yes; echo "globe: $ball"
 for press in Updates "Check again" "Check again"; do            # GitHub may miss one request
@@ -65,4 +70,4 @@ last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last 
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
 why; log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
-[ $live = yes ] && [ $wave = yes ] && [ $ball = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
+[ $live = yes ] && [ $wave = yes ] && [ $ball = yes ] && [ $home = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"

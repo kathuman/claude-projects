@@ -28,8 +28,8 @@ def ok(m,c):
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox'])
   def page(native=False,w=1200):
-    c=b.new_context(viewport=dict(width=w,height=800));c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
-    c.add_init_script("window.nat=[];window.RadioAndroid=new Proxy({},{get:(o,k)=>(...a)=>{nat.push([k,...a])}})" if native else "window.chrome=window.chrome||{}")
+    c=b.new_context(bypass_csp=True,viewport=dict(width=w,height=800));c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
+    c.add_init_script("window.nat=[];window.RadioAndroid={postMessage:t=>{nat.push(JSON.parse(t))}}" if native else "window.chrome=window.chrome||{}")
     g.goto(f'http://localhost:{srv.server_port}/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");return g
   T=lambda i:g.inner_text(i)
   st=lambda i:g.locator('#list .st').nth(i).click()

@@ -14,27 +14,16 @@ android {
         applicationId 'com.kathuman.worldradiomap'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName "0.8.0"
+        versionCode 9
+        versionName "0.9.0"
     }
     buildFeatures { buildConfig true }
     sourceSets { main { assets.srcDirs = [web] } }
-    signingConfigs {
-        release {                                        // the key is a repository secret; see the workflow
-            if (System.getenv('KEYSTORE')) {
-                storeFile file(System.getenv('KEYSTORE'))
-                storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias 'radio'
-                keyPassword System.getenv('KEYSTORE_PASSWORD')
-            }
-        }
-    }
-    buildTypes {
-        release { if (System.getenv('KEYSTORE')) signingConfig signingConfigs.release }
-    }
+    // The release is built unsigned. Only the last step of the workflow has the key, and runs nothing else (see README.md).
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'                                // the page's link to the app, open to our own page only
     implementation 'com.google.android.gms:play-services-cast-framework:22.1.0'   // Google speakers and speaker groups
     implementation 'androidx.mediarouter:mediarouter:1.7.0'                      // the speaker list and Android's output picker
     implementation 'androidx.appcompat:appcompat:1.7.0'                          // the look of the speaker list

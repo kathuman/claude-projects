@@ -1,14 +1,14 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.8.0',ANDROID=window.RadioAndroid||null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
+const C=window.RadioCore,VERSION='0.9.0',ANDROID=window.RadioAndroid?new Proxy({},{get:(o,k)=>(...a)=>window.RadioAndroid.postMessage(JSON.stringify([k,...a]))}):null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
 const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.500 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 6.300-8.500 11.300-8.500 11.300z"/></svg>'};
-let saved={favs:[],recent:[],vol:80,issues:{},key:true};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d)saved={...saved,...d}}catch{}
+C.developing(location.hostname==='localhost');
+let saved;try{saved=C.restore(JSON.parse(localStorage.getItem(KEY)))}catch{saved=C.restore()}
 let warned=false;
 function persist(){const d=JSON.stringify(saved);IOS?.keep(d);try{localStorage.setItem(KEY,d)}catch{if(!warned){warned=true;toast('This browser is not letting the app save. Use Save backup under Favourites.')}}}
 const names=(()=>{try{return new Intl.DisplayNames(['en'],{type:'region'})}catch{return null}})();
@@ -120,13 +120,13 @@ async function load(){
   if(loading)return;loading=true;$('down').hidden=true;$('stat').textContent='Contacting the station directory…';
   let old=null;
   try{old=await idb('readonly',s=>s.get('list3'))}catch{}
-  if(old?.rows?.length){add(old.rows);refresh();if(Date.now()-old.at<864e5){done();return}}
+  if(old?.rows?.length){add(C.stations(old.rows,MAX*3));refresh();if(Date.now()-old.at<864e5){done();return}}
   let off=0,got=0;
   try{
     for(const lim of[1000,3000,3000,3000]){
       const rows=await api(Q({has_geo_info:'true',limit:lim,offset:off}));
       if(!Array.isArray(rows))throw Error('Unexpected answer');
-      off+=lim;got+=rows.length;add(rows.map(norm));refresh();
+      off+=lim;got+=rows.length;add(rows.slice(0,lim).map(norm));refresh();
       $('stat').textContent=fmt(mapped())+' stations so far…';
       if(rows.length<lim||got>=MAX)break;
     }
@@ -404,7 +404,7 @@ function play(s,keep){
   if(!keep)queue=shown.includes(s)?[...shown]:queue;
   cur=s;turn++;silence();
   tries=plan([...new Set([s.u,s.u2].filter(Boolean))]);wake();
-  $('nname').textContent=s.n;$('nheart').disabled=$('locate').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h)$('site').href=h;
+  $('nname').textContent=s.n;$('nheart').disabled=$('locate').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h){$('site').href=h;$('site').textContent='↗ '+new URL(h).host;$('site').title='Station website: '+h}
   saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
   heart();$('flag').disabled=false;closeReport();
   if(castTo){castPlay();if(tab==='recent')compute();else{draw();mark()}return}
@@ -432,12 +432,12 @@ function attempt(t){
   au.onerror=()=>{if(el===au&&el.getAttribute('src')&&!hls)fail()};
   const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
   if(h){el.removeAttribute('crossorigin');
-    hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(el);go();
+    hls=new Hls({xhrSetup:(x,u)=>{if(!web(u))throw Error('not a public address')}});hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(el);go();
   }else{if(tap)el.crossOrigin='anonymous';else el.removeAttribute('crossorigin');
     el.src=u;go()}
 }
 for(const p of players){
-p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':''));wave()};
+p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':'')+(NATIVE&&/^http:/i.test(now.u)?', not encrypted':''));wave()};
 p.onwaiting=()=>{if(p!==au||state!=='live')return;say('wait','Reconnecting…');const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=plan([now.u||cur.u]);attempt(t)}},12000)};
 p.onended=()=>{if(p===au&&state==='live'){tries=plan([now.u||cur.u]);attempt(turn)}};
 }
@@ -517,11 +517,11 @@ $('exp').onclick=()=>{if(!saved.favs.length&&!Object.keys(saved.issues).length){
   if(NATIVE){NATIVE.save('world-radio-backup.json',backup());return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='world-radio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!==APP_TAG||!Array.isArray(d.favourites))throw 0;let n=0;
-    const back=r=>r&&norm({stationuuid:r.id,name:r.n,url_resolved:r.u,url:r.u2,homepage:r.h,countrycode:r.c,state:r.s,tags:r.t,codec:r.k,bitrate:r.b,clickcount:r.p,hls:r.hls,geo_lat:r.la,geo_long:r.lo});
-    for(const r of d.favourites){const s=back(r);if(s&&!isFav(s.id)){saved.favs.push(s);n++}}
-    for(const e of Object.values(d.problems||{})){const s=back(e?.s);if(s)for(const k in C.PROBLEMS)if(e.k?.[k]&&!saved.issues[s.id]?.k[k])C.mark(saved.issues,s,k,e.k[k].by==='you'?'you':'app',+e.k[k].at||Date.now())}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){toast('That file is too large to be a backup from this app');return}
+  try{const d=JSON.parse(await f.text());if(d?.app!==APP_TAG||!Array.isArray(d.favourites))throw 0;let n=0;
+    const list=C.stations(d.favourites,C.MOST);
+    for(const s of list)if(!isFav(s.id)&&saved.favs.length<C.MOST){saved.favs.push(s);n++}
+    for(const[id,e]of Object.entries(C.issues(d.problems)))if(!saved.issues[id])saved.issues[id]=e;else for(const k in e.k)saved.issues[id].k[k]??=e.k[k];
     persist();compute();toast('Backup loaded: '+(n===1?'1 new favourite':n+' new favourites'))}catch{toast('That file is not a backup from this app')}};
 let toT=0;function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
 
