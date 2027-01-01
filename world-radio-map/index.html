@@ -18,11 +18,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.10.0">
+<link rel="stylesheet" href="style.css?v=0.11.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">tune in to stations around the world</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.11.0</span><span class="sub">tune in to stations around the world</span></div>
   <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" data-about="#phones" href="about.html#phones" target="_blank" rel="noopener">Phone apps</a><a class="back-link" id="about" data-about href="about.html" target="_blank" rel="noopener">About</a><label class="back-link lang"><b id="langcode">EN</b><select id="langsel" aria-label="Language"></select></label><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" data-about href="about.html" target="_blank" rel="noopener">About</a></p>
@@ -67,6 +67,11 @@
   <div id="ptools" hidden>
     <div id="kinds" role="group" aria-label="Kind of problem"></div>
     <button id="retest">Test again</button><button id="forget">Clear record</button>
+  </div>
+  <div id="folders" hidden>
+    <div id="fchips" role="group" aria-label="Folders"></div>
+    <button id="fopen" aria-label="Edit folder" title="Edit folder" hidden><svg viewBox="0 0 24 24"><path d="M4 17.200V20h2.800L17.600 9.200l-2.800-2.800zM19.700 7.100a1 1 0 000-1.400l-1.400-1.400a1 1 0 00-1.400 0L15.800 5.400l2.800 2.800z"/></svg></button>
+    <button id="fnew">New folder</button>
   </div>
   <div id="head"><span id="headt"></span><button id="clear" hidden>Clear</button></div>
   <ul id="list"></ul>
@@ -125,13 +130,29 @@
   <p id="unote" hidden>This version cannot install over the one you have. First use Save backup under Favourites, then uninstall this app, install the new one and use Load backup.</p>
   <div class="acts"><a class="solid" id="uget" hidden>Download</a><button id="uagain">Check again</button><button data-close>Close</button></div>
 </dialog>
+<dialog id="fdlg" aria-labelledby="fh">
+  <form>
+  <h2 id="fh">New folder</h2>
+  <label for="fname">Name</label>
+  <input id="fname" maxlength="40" autocomplete="off" enterkeyhint="done">
+  <p id="ferr" role="alert"></p>
+  <fieldset id="fset"><legend>Stations in this folder</legend><div id="fall"></div></fieldset>
+  <div class="acts"><button class="solid">Save</button><button type="button" id="fdel">Delete folder</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="fpick" aria-labelledby="fph">
+  <h2 id="fph">Choose a folder</h2>
+  <p id="fpn"></p>
+  <div id="fpl"></div>
+  <div class="acts"><button id="fpnew">New folder</button><button data-close>Close</button></div>
+</dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.10.0"></script>
-<script src="vendor/hls.light.min.js?v=0.10.0"></script>
-<script src="src/i18n.js?v=0.10.0"></script>
-<script src="src/core.js?v=0.10.0"></script>
-<script src="app.js?v=0.10.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.11.0"></script>
+<script src="vendor/hls.light.min.js?v=0.11.0"></script>
+<script src="src/i18n.js?v=0.11.0"></script>
+<script src="src/core.js?v=0.11.0"></script>
+<script src="app.js?v=0.11.0"></script>
 </body>
 </html>

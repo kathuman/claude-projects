@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.10.0">
+<link rel="stylesheet" href="style.css?v=0.11.0">
 </head>
 <body class="doc-page">
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">cómo se hizo y de dónde vienen las emisoras</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.11.0</span><span class="sub">cómo se hizo y de dónde vienen las emisoras</span></div>
   <nav class="topnav"><a class="back-link" href="./?lang=es">Abrir el mapa</a><a class="back-link" href="../" aria-label="Todos los proyectos">←<span> Todos los proyectos</span></a></nav>
 </header>
 <div class="doc"><nav class="toc" aria-label="Secciones"><a href="#stations">De dónde vienen las emisoras</a><a href="#the-map">El mapa</a><a href="#problems">Emisoras con problemas</a><a href="#sound">Ver el sonido</a><a href="#speakers">Otros parlantes</a><a href="#categories">Categorías</a><a href="#phones">App para Android</a><a href="#iphone">iPhone</a><a href="#made">Cómo se hizo</a><a href="#security">Seguridad</a><a href="#privacy">Tus datos</a></nav>
@@ -64,7 +64,9 @@
 <p>Un parlante de Google rechaza algunas emisoras que suenan bien en un teléfono. Eso no se anota como problema de la emisora. El envío a parlantes solo se ha probado con parlantes simulados.</p></section>
 <section id="categories"><h2>Categorías</h2>
 <p>Radio Browser no tiene categorías fijas. Tiene etiquetas libres, como "80s", "noticias" o "usa". La app ordena las emisoras en 17 categorías buscando palabras en esas etiquetas, en varios idiomas. Si las etiquetas no dicen nada útil, mira el nombre de la emisora. Una emisora puede estar en más de una categoría: "classic rock" es a la vez Rock y metal y Clásicos de ayer.</p>
-<p>Las reglas son simples coincidencias de palabras, así que algunas emisoras acaban en el lugar equivocado. En la copia del directorio de diciembre de 2026 se pudo ordenar algo más de la mitad. El resto suele llevar solo nombres de lugares como etiquetas, y aparece como "Sin categoría".</p></section>
+<p>Las reglas son simples coincidencias de palabras, así que algunas emisoras acaban en el lugar equivocado. En la copia del directorio de diciembre de 2026 se pudo ordenar algo más de la mitad. El resto suele llevar solo nombres de lugares como etiquetas, y aparece como "Sin categoría".</p>
+<h3>Carpetas</h3>
+<p>Puedes agrupar las favoritas en carpetas con el nombre que quieras. Pulsa <b>Nueva carpeta</b> en Favoritas, escribe un nombre y marca las emisoras que van en ella. El botón de carpeta junto a una favorita mueve solo esa. Una favorita está en una carpeta o en ninguna. Anterior y siguiente se quedan dentro de la carpeta que estás viendo. Al eliminar una carpeta se conservan sus emisoras, y <b>Guardar copia</b> incluye las carpetas.</p></section>
 <span id="phones"></span><section id="android"><h2>App para Android</h2><p>¿Tienes un iPhone? <a href="#iphone">Mira más abajo.</a></p>
 <p>La app muestra el mismo mapa y añade lo que una página web no puede hacer:</p>
 <ul><li>sigue sonando con la pantalla apagada, con controles en la notificación y en la pantalla de bloqueo;</li><li>reproduce emisoras que transmiten sin cifrado, que los navegadores bloquean.</li></ul>
@@ -95,7 +97,8 @@
 <li><b>Versión 0.7.</b> El globo, y la marca, los anillos y el país en verde de la emisora elegida.</li>
 <li><b>Versión 0.8.</b> La app para iPhone y un icono para la pantalla de inicio.</li>
 <li><b>Versión 0.9.</b> Seguridad: <a href="#security">de qué se protege ahora la app</a>.</li>
-<li><b>Versión 0.10.</b> La app y esta página en español y danés.</li></ul>
+<li><b>Versión 0.10.</b> La app y esta página en español y danés.</li>
+<li><b>Versión 0.11.</b> Carpetas para las favoritas.</li></ul>
 <h3>Con qué está construida</h3>
 <p>JavaScript simple, sin framework ni paso de compilación. El mapa se dibuja en un canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) reproduce las emisoras que usan HLS, y <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) descomprime los contornos de los países. La app para Android es una pequeña envoltura en Java alrededor de los mismos archivos, y la de iPhone una pequeña en Swift.</p>
 <h3>Idiomas</h3>
@@ -120,7 +123,7 @@
 <p>Estos otros pueden ver tu dirección de internet, como con cualquier sitio que visitas:</p>
 <ul><li>las emisoras que reproduces o pruebas;</li><li>Radio Browser, que además recibe qué emisora reproduces, porque cuenta las reproducciones;</li><li>Google Fonts, por las letras;</li><li>Google, cuando abres las opciones de parlantes en un navegador y siempre que envías sonido a un parlante;</li><li>GitHub, que aloja la página y responde a la comprobación de actualizaciones de las apps móviles.</li></ul></section>
 </article></div>
-<script src="src/core.js?v=0.10.0"></script>
-<script src="about.js?v=0.10.0"></script>
+<script src="src/core.js?v=0.11.0"></script>
+<script src="about.js?v=0.11.0"></script>
 </body>
 </html>

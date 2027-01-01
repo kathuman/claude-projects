@@ -102,6 +102,32 @@ function stations(list, most) {
   for (const r of Array.isArray(list) ? list : []) { const s = back(r); if (s && !seen.has(s.id)) { seen.add(s.id); out.push(s); if (out.length >= most) break; } }
   return out;
 }
+/* Folders of favourites: [{ n: name, s: [station ids] }]. A favourite is in one folder or in none. */
+const FOLDERS = 100;
+const folderName = x => typeof x === 'string' ? [...x.replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 40).join('').trim() : '';
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+function folders(list, favs) {
+  const free = new Set(favs.map(s => s.id)), out = [];
+  for (const f of Array.isArray(list) ? list : []) {
+    const n = folderName(f && f.n); if (!n || out.some(o => sameName(o.n, n))) continue;
+    out.push({ n, s: (Array.isArray(f.s) ? f.s : []).filter(id => free.delete(id)) });
+    if (out.length >= FOLDERS) break;
+  }
+  return out;
+}
+/* puts stations in a folder, or in none when there is no name, and takes them out of where they were */
+function file(all, name, ids) {
+  for (const f of all) f.s = f.s.filter(id => !ids.includes(id));
+  const f = name && all.find(f => sameName(f.n, name)); if (f) f.s.push(...ids);
+}
+/* folders from a backup: those with a name already here are joined, and a station already filed here stays where it is */
+function joinFolders(all, more, favs) {
+  const filed = new Set(all.flatMap(f => f.s));
+  for (const f of folders(more, favs)) {
+    const s = f.s.filter(id => !filed.has(id)), to = all.find(o => sameName(o.n, f.n));
+    if (to) to.s.push(...s); else if (all.length < FOLDERS) all.push({ n: f.n, s });
+  }
+}
 function issues(d) {
   const out = {}; let n = 0;
   for (const e of d && typeof d === 'object' ? Object.values(d) : []) {
@@ -114,7 +140,8 @@ function issues(d) {
 function restore(d) {
   d = d && typeof d === 'object' ? d : {};
   const flag = k => d[k] === undefined ? {} : { [k]: d[k] ? 1 : 0 };
-  return { favs: stations(d.favs, MOST), recent: stations(d.recent, 30), issues: issues(d.issues), vol: typeof d.vol === 'number' && d.vol >= 0 && d.vol <= 100 ? d.vol : 80,
+  const favs = stations(d.favs, MOST);
+  return { favs, folders: folders(d.folders, favs), recent: stations(d.recent, 30), issues: issues(d.issues), vol: typeof d.vol === 'number' && d.vol >= 0 && d.vol <= 100 ? d.vol : 80,
     key: d.key === undefined ? true : !!d.key, ...flag('keyset'), ...flag('open'), ...flag('ball'), ...flag('cast'), view: d.view === 'scope' ? 'scope' : 'spectrum',
     ...(['en', 'es', 'da'].includes(d.lang) ? { lang: d.lang } : {}),
     ...(['globe', 'map', 'fav', 'recent', 'prob'].includes(d.pane) ? { pane: d.pane } : {}) };
@@ -290,6 +317,6 @@ function mime(codec, url, hls) {
   return hls || /\.m3u8(\?|$)/i.test(url) ? 'application/x-mpegurl' : /ogg|opus|vorbis/i.test(c) ? 'audio/ogg' : /flac/i.test(c) ? 'audio/flac' : /aac|m4a/i.test(c) ? 'audio/aac' : 'audio/mpeg';
 }
 
-const api = { developing, back, stations, issues, restore, MOST, invert, vec, turn, see, unsee, pack, inSight, ringTo, lineTo, mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
+const api = { developing, back, stations, issues, restore, MOST, FOLDERS, folderName, sameName, folders, file, joinFolders, invert, vec, turn, see, unsee, pack, inSight, ringTo, lineTo, mime, LOW, HIGH, bandAt, bands, trace, peak, newer, latest, proj, web, norm, CATEGORIES, OTHER, categories, makeShapes, kmOutside, misplaced, NEAR_KM, PROBLEMS, mark, unmark, failure, minPop, pickCities, findCity, fold, unroll };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RadioCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

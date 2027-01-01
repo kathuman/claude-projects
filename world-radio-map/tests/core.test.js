@@ -131,4 +131,16 @@ if (fs.existsSync(D('ios/WorldRadioMap.xcodeproj/project.pbxproj'))) ok(fs.readF
   ok(bones('about.html') === bones('about.es.html') && bones('about.html') === bones('about.da.html'), 'the three About pages have the same sections, links and marks');
 }
 
+/* ---------- folders of favourites ---------- */
+{
+  const st = id => ({ id, n: id, u: 'https://a.example/' + id, c: 'DK', t: '' }), favs = ['a', 'b', 'c', 'd'].map(st);
+  const r = C.restore({ favs, folders: [{ n: '  Morning \u202e\n news ', s: ['a', 'gone', 'a', 5] }, { n: 'morning news', s: ['b'] }, { n: '', s: ['b'] }, null, 7, { n: 'Jazz', s: ['a', 'b'] }, { n: 'Empty', s: 'x' }] }).folders;
+  ok(JSON.stringify(r) === JSON.stringify([{ n: 'Morning news', s: ['a'] }, { n: 'Jazz', s: ['b'] }, { n: 'Empty', s: [] }]), 'saved folders are checked: clean names, no twins, real favourites, each in one folder ' + JSON.stringify(r));
+  ok(C.restore({ favs }).folders.length === 0 && C.restore({ folders: '<b>' }).folders.length === 0, 'earlier versions had none');
+  ok(C.restore({ folders: Array.from({ length: 300 }, (_, i) => ({ n: 'f' + i })) }).folders.length === C.FOLDERS, 'at most ' + C.FOLDERS);
+  ok([...C.folderName('🎷'.repeat(60))].length === 40, 'a long name is cut between characters');
+  C.file(r, 'JAZZ', ['a', 'c']); ok(r[0].s.length === 0 && r[1].s.join() === 'b,a,c', 'moving takes a station out of its old folder'); C.file(r, '', ['a']); ok(r[1].s.join() === 'b,c', 'or out of all');
+  C.joinFolders(r, [{ n: 'jazz', s: ['d', 'gone'] }, { n: 'New', s: ['b', 'a'] }], favs); ok(r[1].s.join() === 'b,c,d' && r[3].n === 'New' && r[3].s.join() === 'a', 'a backup adds to folders and leaves filed stations where they are');
+}
+
 console.log(`${n - bad} of ${n} checks pass`); process.exit(bad ? 1 : 0);
