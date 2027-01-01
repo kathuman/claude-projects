@@ -1,9 +1,10 @@
 # The page inside the iPhone app, with a made-up phone behind the bridge: python3 tests/iphone_test.py [webkit|chromium]
-import functools,http.server,json,os,re,sys,threading
+import nopolicy,functools,http.server,json,os,re,sys,threading
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
+  def do_GET(self):nopolicy.serve(self,HERE) or super().do_GET()
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=HERE));srv.daemon_threads=True;threading.Thread(target=srv.serve_forever,daemon=True).start()
 ST=[dict(stationuuid=f's{i}',name=f'Radio number {i}',url=f'http://s.test/{i}',url_resolved=f'http://s.test/{i}',countrycode='DE',tags='jazz',bitrate=128,clickcount=999-i,geo_lat=48+i%7,geo_long=8+i%6) for i in range(30)]
 def route(r):
@@ -45,5 +46,6 @@ with sync_playwright() as p:
   g.click('#dock [data-pane=fav]');g.click('#exp');ok('the backup goes to the phone','Radio number 5' in last('save')['text'])
   ok('what is saved is kept on the phone too','Radio number 5' in last('keep')['text'])
   ok('nothing sticks out',g.evaluate("document.documentElement.scrollWidth<=innerWidth"));ok('no script errors '+str(errs),not errs)
+  nopolicy.check(c,f'http://localhost:{srv.server_port}',ok)
   g.screenshot(path=os.environ.get('SHOT','/tmp/iphone.png'))
 sys.exit(bad>0)

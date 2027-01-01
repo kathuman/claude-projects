@@ -1,5 +1,5 @@
 # The spectrum analyser and oscilloscope against real local streams, sharing, and the Android update check: python3 tests/wave_test.py [chromium|firefox]
-import functools,http.server,math,os,re,struct,sys,threading,time
+import nopolicy,functools,http.server,math,os,re,struct,sys,threading,time
 from urllib.parse import urlparse,unquote
 from playwright.sync_api import sync_playwright
 KIND=sys.argv[1] if len(sys.argv)>1 else 'chromium'
@@ -12,6 +12,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     super().end_headers()
   def do_GET(self):
     p=urlparse(self.path).path
+    if nopolicy.serve(self,HERE):return
     if not p.startswith('/live/'):return super().do_GET()
     self.send_response(200);self.send_header('Content-Type','audio/wav')
     if 'open' in p:self.send_header('Access-Control-Allow-Origin','*')
@@ -76,4 +77,5 @@ with sync_playwright() as p:
   g=page(False,390)
   if os.environ.get('SHOTS'):g.screenshot(path=os.environ['SHOTS']+'/phone.png')
   ok('phone web: no sideways scroll',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+  nopolicy.check(g.context,PAGE,ok)
   print('FAILED' if bad else 'all passed');sys.stdout.flush();os._exit(1 if bad else 0)
