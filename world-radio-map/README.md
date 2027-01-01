@@ -8,6 +8,8 @@ stations are silent or misplaced. A spectrum analyser and an oscilloscope show t
 
 ```
 index.html, app.js, style.css   the page
+about.html, about.es.html, about.da.html   how it was made; change all three together
+src/i18n.js                     every text in Spanish and Danish, keyed by the English one, and the names of cities
 src/core.js                     the logic without the page: projection, categories, location check, problem record, city names
 data/countries-*.json           country outlines, fine and coarse: Natural Earth through world-atlas 2.0.2
 data/cities.json                [name, lat, lon, country, population in thousands, capital]: GeoNames, 15,000 people or more, and capitals
@@ -18,7 +20,7 @@ ios/                            a Swift shell around the same files: Player.swif
                                 stands in for the <audio> element and the Android link. Xcode copies the page in at build time
 app.webmanifest, icons/         for "Add to Home Screen"
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, security_test.py (hostile stations,
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, language_test.py (nothing left in English, nothing cut off), security_test.py (hostile stations,
                                 backups and saved data), cast_live.py (Google's script under the content policy), iphone_test.py (the page with the iPhone bridge, WebKit),
                                 android-smoke.sh and ios-smoke.sh (emulator and simulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
@@ -26,11 +28,17 @@ tests/                          core.test.js, browser_test.py (Playwright), wave
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by
 [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+## Languages
+
+English is written in the page and the scripts. `src/i18n.js` has each text in Spanish and Danish. In `app.js`, a text is `['English with {0}', value]`,
+shown with `put()` or `t_()`; a new one goes into `i18n.js` too, or `core.test.js` fails. The Android app's own texts are in
+`android/app/src/main/res/values*/strings.xml`. The choice of language is `?lang=`, then the last choice, then the browser's.
+
 ## Releasing
 
 Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode` too), `ios/WorldRadioMap.xcodeproj/project.pbxproj`
 (`MARKETING_VERSION`, and raise `CURRENT_PROJECT_VERSION`), and the `?v=` and labels in `index.html` and
-`about.html`; `core.test.js` checks them. A push to `main` with a new version builds the app and publishes it as a release.
+the three About pages; `core.test.js` checks them. A push to `main` with a new version builds the app and publishes it as a release.
 
 **iPhone.** The release holds `world-radio-map.ipa`, which is not signed and so installs on no iPhone by itself. Signing it, TestFlight and the
 App Store need a paid Apple Developer account. None is set up here.

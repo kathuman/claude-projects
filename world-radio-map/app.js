@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.9.0',ANDROID=window.RadioAndroid?new Proxy({},{get:(o,k)=>(...a)=>window.RadioAndroid.postMessage(JSON.stringify([k,...a]))}):null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
+const C=window.RadioCore,X=window.RadioText,VERSION='0.10.0',ANDROID=window.RadioAndroid?new Proxy({},{get:(o,k)=>(...a)=>window.RadioAndroid.postMessage(JSON.stringify([k,...a]))}):null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -9,11 +9,22 @@ const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',st
   heart:'<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.500 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 6.300-8.500 11.300-8.500 11.300z"/></svg>'};
 C.developing(location.hostname==='localhost');
 let saved;try{saved=C.restore(JSON.parse(localStorage.getItem(KEY)))}catch{saved=C.restore()}
+/* ---------- the language: src/i18n.js holds the texts ---------- */
+/* A text on the page is a literal string, or ['English text with {0}', value, ...]. put() remembers what it has put where, so that
+   another choice of language writes everything again without touching the radio. */
+const asked=new URLSearchParams(location.search).get('lang');if(X.LANGUAGES[asked])saved.lang=asked;
+let lang=X.choose(navigator.languages||[navigator.language],saved.lang);
+const t_=(x,...v)=>X.get(lang,x,v),words=m=>typeof m==='function'?words(m()):Array.isArray(m)?t_(m[0],...m.slice(1).map(words)):m==null?'':String(m);
+const written=new Map;
+function put(e,msg,what='textContent'){if(typeof e==='string')e=$(e);let o=written.get(e);if(!o)written.set(e,o={});o[what]=msg;const s=words(msg);if(what in e)e[what]=s;else e.setAttribute(what,s)}
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const x=n.data.trim();if(x&&X.has(x)&&!n.parentElement.closest('.brand h1,script')){const[a,b]=n.data.split(x);put(n,()=>a+t_(x)+b,'data')}}
+  for(const e of document.body.querySelectorAll('[aria-label],[title],[placeholder]'))for(const a of['aria-label','title','placeholder'])if(e.hasAttribute(a))put(e,[e.getAttribute(a)],a)}
 let warned=false;
-function persist(){const d=JSON.stringify(saved);IOS?.keep(d);try{localStorage.setItem(KEY,d)}catch{if(!warned){warned=true;toast('This browser is not letting the app save. Use Save backup under Favourites.')}}}
-const names=(()=>{try{return new Intl.DisplayNames(['en'],{type:'region'})}catch{return null}})();
-const cname=c=>{try{return names?.of(c)||c}catch{return c}};
-const fmt=n=>n.toLocaleString('en');
+function persist(){const d=JSON.stringify(saved);IOS?.keep(d);try{localStorage.setItem(KEY,d)}catch{if(!warned){warned=true;toast(['This browser is not letting the app save. Use Save backup under Favourites.'])}}}
+const regions={},names=()=>{try{return regions[lang]||=new Intl.DisplayNames([lang],{type:'region'})}catch{return null}};
+const cname=c=>{try{return names()?.of(c)||c}catch{return c}};
+const fmt=n=>n.toLocaleString(lang);
 const {web,norm,proj}=C;
 
 /* ---------- map outlines (filled in once the country file has loaded) ---------- */
@@ -99,8 +110,9 @@ function checkPlaces(){                                       // in small slices
     while(unchecked.length&&performance.now()-t<12){const s=unchecked.pop();if(C.misplaced(s,shapes)){s._m=true;hit=true}}
     if(unchecked.length)checkPlaces();else{compute();return}if(hit)draw()},8)}
 const kinds=s=>{const k=saved.issues[s.id]?.k,o=k?Object.keys(k):[];if(s._m&&!o.includes('place'))o.push('place');return o};
-const idx=s=>s._q??=(s.n+' '+s.s+' '+cname(s.c)+' '+s.t+' '+C.categories(s).join(' ')).toLowerCase();
-const strip=({x,y,_q,_g,_m,_v,...s})=>s;
+const english=(()=>{try{const d=new Intl.DisplayNames(['en'],{type:'region'});return c=>{try{return d.of(c)||c}catch{return c}}}catch{return c=>c}})();
+const idx=s=>s._l===lang?s._q:(s._l=lang,s._q=[s.n,s.s,english(s.c),cname(s.c),s.t,...C.categories(s),...C.categories(s).map(g=>t_(g))].join(' ').toLowerCase());   // found by its English words and by the reader's own
+const strip=({x,y,_q,_l,_g,_m,_v,...s})=>s;
 async function api(path,ms=25000){
   let err;
   for(const host of[...servers]){
@@ -117,7 +129,7 @@ const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open(KEY,1);o.onupg
   o.onsuccess=()=>{const tx=o.result.transaction('c',mode),q=fn(tx.objectStore('c'));tx.oncomplete=()=>{ok(q.result);o.result.close()};tx.onerror=()=>no(tx.error)}});
 let loading=false;
 async function load(){
-  if(loading)return;loading=true;$('down').hidden=true;$('stat').textContent='Contacting the station directory…';
+  if(loading)return;loading=true;$('down').hidden=true;put('stat',['Contacting the station directory…']);
   let old=null;
   try{old=await idb('readonly',s=>s.get('list3'))}catch{}
   if(old?.rows?.length){add(C.stations(old.rows,MAX*3));refresh();if(Date.now()-old.at<864e5){done();return}}
@@ -127,7 +139,7 @@ async function load(){
       const rows=await api(Q({has_geo_info:'true',limit:lim,offset:off}));
       if(!Array.isArray(rows))throw Error('Unexpected answer');
       off+=lim;got+=rows.length;add(rows.slice(0,lim).map(norm));refresh();
-      $('stat').textContent=fmt(mapped())+' stations so far…';
+      put('stat',['{0} stations so far…',()=>fmt(mapped())]);
       if(rows.length<lim||got>=MAX)break;
     }
     done();
@@ -136,27 +148,27 @@ async function load(){
   }catch(e){
     done();
     if(!got&&!old?.rows?.length){
-      $('stat').textContent='Not connected';
-      $('downmsg').textContent=navigator.onLine===false?'You are offline. Connect to the internet, then try again.':'The station directory did not answer. It may be down for a moment, or blocked on this network.';
+      put('stat',['Not connected']);
+      put('downmsg',[navigator.onLine===false?'You are offline. Connect to the internet, then try again.':'The station directory did not answer. It may be down for a moment, or blocked on this network.']);
       $('down').hidden=false;
     }
   }
 }
 const mapped=()=>{let n=0;for(const s of all.values())if(s.la!=null)n++;return n};
-function done(){loading=false;$('stat').textContent=fmt(mapped())+' stations on the map';refresh()}
+function done(){loading=false;put('stat',['{0} stations on the map',()=>fmt(mapped())]);refresh()}
 
 /* ---------- filtering ---------- */
 let qT=0,qN=0,cities=[];
 let tab='map',near=null,limit=80,shown=[],dots=[],busy=false;
-for(const g of[...C.CATEGORIES.map(c=>c.name),C.OTHER])$('genre').append(new Option(g,g));
+for(const g of[...C.CATEGORIES.map(c=>c.name),C.OTHER])$('genre').append(new Option(t_(g),g));
 let probKind='';
 const isFav=id=>saved.favs.some(f=>f.id===id);
 function fill(){
   const cnt={};for(const s of all.values())if(s.c)cnt[s.c]=(cnt[s.c]||0)+1;
-  const sel=$('country'),v=sel.value,o=Object.keys(cnt).map(c=>[cname(c),c]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const sel=$('country'),v=sel.value,o=Object.keys(cnt).map(c=>[cname(c),c]).sort((a,b)=>a[0].localeCompare(b[0],lang));
   const gc={};for(const s of all.values())for(const g of C.categories(s))gc[g]=(gc[g]||0)+1;
-  for(const o of $('genre').options)if(o.value)o.textContent=o.value+(gc[o.value]?' ('+fmt(gc[o.value])+')':'');
-  sel.replaceChildren(new Option('All countries',''),...o.map(([n,c])=>new Option(n,c)));sel.value=v;
+  for(const o of $('genre').options)if(o.value)o.textContent=t_(o.value)+(gc[o.value]?' ('+fmt(gc[o.value])+')':'');
+  sel.replaceChildren(new Option(t_('All countries'),''),...o.map(([n,c])=>new Option(n,c)));sel.value=v;
 }
 function problems(){const m=new Map;for(const e of Object.values(saved.issues))m.set(e.s.id,all.get(e.s.id)||place(e.s));for(const s of all.values())if(s._m)m.set(s.id,s);
   const at=s=>Math.max(0,...Object.values(saved.issues[s.id]?.k||{}).map(o=>o.at));return[...m.values()].sort((a,b)=>at(b)-at(a)||b.p-a.p)}
@@ -170,51 +182,53 @@ const inView=s=>s.x!=null&&T(s)&&TX>=0&&TX<=W&&TY>=0&&TY<=H;
 let refT=0;
 function refresh(){fillSoon();compute()}
 function fillSoon(){clearTimeout(refT);refT=setTimeout(fill,60)}
+const count=(L,one,many)=>L.length===1?[one]:[many,fmt(L.length)];
 function compute(){
   const m=matches(),searching=$('q').value.trim()||$('country').value;
   dots=m.filter(s=>s.x!=null);
   let L=m,t;
   const q=$('q').value.trim();
   if(tab==='map'){
-    if(near){L=near.list.filter(s=>m.includes(s));t=fmt(L.length)+(L.length===1?' station':' stations')+' at this spot'}
-    else if(!searching&&moved){L=dots.filter(inView);t=fmt(L.length)+' in this map view, most played first'}
-    else t=fmt(L.length)+(searching?' found':' stations')+', most played first';
-    if(busy)t='Searching the full directory…';
+    if(near){L=near.list.filter(s=>m.includes(s));t=count(L,'1 station at this spot','{0} stations at this spot')}
+    else if(!searching&&moved){L=dots.filter(inView);t=['{0} in this map view, most played first',fmt(L.length)]}
+    else t=[searching?'{0} found, most played first':'{0} stations, most played first',fmt(L.length)];
+    if(busy)t=['Searching the full directory…'];
     L=[...L].sort((a,b)=>b.p-a.p);
-  }else if(tab==='fav')t=L.length===1?'1 favourite':fmt(L.length)+' favourites';
-  else if(tab==='prob')t=L.length===1?'1 station with a problem':fmt(L.length)+' stations with a problem';
-  else t='Last stations you played';
-  shown=L;$('headt').textContent=t;
+  }else if(tab==='fav')t=count(L,'1 favourite','{0} favourites');
+  else if(tab==='prob')t=count(L,'1 station with a problem','{0} stations with a problem');
+  else t=['Last stations you played'];
+  shown=L;put('headt',t);
   $('clear').hidden=!(near||q||$('country').value||$('genre').value);
   $('nfav').textContent=saved.favs.length||'';
   $('tools').hidden=tab!=='fav';$('ptools').hidden=tab!=='prob';if(tab==='prob')drawKinds();
   const np=problems().length;$('nprob').textContent=np||'';
   const badge=(p,n)=>{document.querySelector('#dock [data-pane='+p+'] i').textContent=n>999?'999+':n||''};badge('fav',saved.favs.length);badge('prob',np);
-  $('clear').textContent=near?'Close':'Clear';document.body.classList.toggle('near',!!near);document.body.classList.toggle('few',tab!=='map'&&!q&&L.length<=12);
+  put('clear',[near?'Close':'Clear']);document.body.classList.toggle('near',!!near);document.body.classList.toggle('few',tab!=='map'&&!q&&L.length<=12);
   draw();drawList();
 }
-const where=s=>[s.s,cname(s.c)].filter(Boolean).join(', ')||'Country not listed';
+const where=s=>[s.s,cname(s.c)].filter(Boolean).join(', ')||t_('Country not listed');
+const spot=s=>s.la==null?t_('{0} (exact location not published)',where(s)):where(s);
 function drawList(){
   const ul=$('list'),fr=document.createDocumentFragment();
   for(const s of shown.slice(0,limit)){
     const li=document.createElement('li');li.dataset.id=s.id;if(cur?.id===s.id)li.className='on';
     const b=document.createElement('button');b.className='st';
     const n=document.createElement('b');n.textContent=s.n;
-    const w=document.createElement('small');w.textContent=where(s)+(s.la==null?' (exact location not published)':'');
+    const w=document.createElement('small');w.textContent=spot(s);
     b.append(n,w);
-    const g=C.categories(s),d=[g[0]===C.OTHER?s.t.split(', ').filter(Boolean).slice(0,2).join(', '):g.slice(0,3).join(', '),s.b?s.b+' kbps':''].filter(Boolean).join(' · ');
+    const g=C.categories(s),d=[g[0]===C.OTHER?s.t.split(', ').filter(Boolean).slice(0,2).join(', '):g.slice(0,3).map(x=>t_(x)).join(', '),s.b?s.b+' kbps':''].filter(Boolean).join(' · ');
     if(d){const e=document.createElement('small');e.textContent=d;b.append(e)}
-    const pk=kinds(s);if(pk.length){const e=document.createElement('span');e.className='pk';for(const k of pk){const i=document.createElement('i');i.className='k-'+k;i.textContent=C.PROBLEMS[k].name;i.title=C.PROBLEMS[k].help;e.append(i)}b.append(e)}
+    const pk=kinds(s);if(pk.length){const e=document.createElement('span');e.className='pk';for(const k of pk){const i=document.createElement('i');i.className='k-'+k;i.textContent=t_(C.PROBLEMS[k].name);i.title=t_(C.PROBLEMS[k].help);e.append(i)}b.append(e)}
     const h=document.createElement('button');h.className='heart';h.innerHTML=ICON.heart;const f=isFav(s.id);
-    h.setAttribute('aria-pressed',f);h.setAttribute('aria-label',(f?'Remove ':'Add ')+s.n+(f?' from favourites':' to favourites'));
+    h.setAttribute('aria-pressed',f);h.setAttribute('aria-label',t_(f?'Remove {0} from favourites':'Add {0} to favourites',s.n));
     li.append(b,h);fr.append(li);
   }
-  if(shown.length>limit){const li=document.createElement('li'),b=document.createElement('button');b.className='more';b.textContent='Show more';li.append(b);fr.append(li)}
-  const q=$('q').value.trim(),ct=tab==='map'&&q&&!near?C.findCity(cities,q):null;
-  if(ct){const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),w=document.createElement('small');li.className='city';b.className='st';n.textContent='Go to '+ct[0];w.textContent=cname(ct[3])+' on the map';b.append(n,w);b.onclick=e=>{e.stopPropagation();goCity(ct)};li.append(b);fr.prepend(li)}
+  if(shown.length>limit){const li=document.createElement('li'),b=document.createElement('button');b.className='more';b.textContent=t_('Show more');li.append(b);fr.append(li)}
+  const q=$('q').value.trim(),ct=tab==='map'&&q&&!near?findPlace(q):null;
+  if(ct){const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),w=document.createElement('small');li.className='city';b.className='st';n.textContent=t_('Go to {0}',town(ct));w.textContent=t_('{0} on the map',cname(ct[3]));b.append(n,w);b.onclick=e=>{e.stopPropagation();goCity(ct)};li.append(b);fr.prepend(li)}
   if(!shown.length&&!ct){const li=document.createElement('li');li.className='none';
-    li.textContent=tab==='fav'&&!saved.favs.length?'No favourites yet. Press the heart beside any station to keep it here.':tab==='prob'?'No problems recorded'+(probKind?' of this kind':'')+'. Stations that fail to play are added here by themselves.':tab==='recent'&&!saved.recent.length?'Stations you play will be listed here.':
-      busy||loading?'Loading stations…':!all.size?'No stations loaded.':moved&&!near&&!$('q').value&&!$('country').value&&tab==='map'?'No stations in this part of the map. Zoom out or drag.':'Nothing matches. Try fewer words or clear the filters.';fr.append(li)}
+    li.textContent=t_(tab==='fav'&&!saved.favs.length?'No favourites yet. Press the heart beside any station to keep it here.':tab==='prob'?probKind?'No problems of this kind recorded.':'No problems recorded. Stations that fail to play are added here by themselves.':tab==='recent'&&!saved.recent.length?'Stations you play will be listed here.':
+      busy||loading?'Loading stations…':!all.size?'No stations loaded.':moved&&!near&&!$('q').value&&!$('country').value&&tab==='map'?'No stations in this part of the map. Zoom out or drag.':'Nothing matches. Try fewer words or clear the filters.');fr.append(li)}
   ul.replaceChildren(fr);
 }
 $('list').onclick=e=>{
@@ -253,7 +267,7 @@ const phone=matchMedia('(max-width:760px),(max-height:480px) and (pointer:coarse
 function setPane(p){saved.pane=p;persist();document.body.dataset.pane=p==='globe'?'map':'list';setTab(p==='globe'?'map':p);
   for(const b of document.querySelectorAll('#dock button'))p===b.dataset.pane?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
 $('dock').onclick=e=>{const b=e.target.closest('button');if(b)setPane(b.dataset.pane)};
-function openPlayer(o){saved.open=o?1:0;persist();document.querySelector('footer').classList.toggle('open',o);$('more').setAttribute('aria-expanded',o);$('more').setAttribute('aria-label',o?'Fewer player controls':'More player controls');closeReport()}
+function openPlayer(o){saved.open=o?1:0;persist();document.querySelector('footer').classList.toggle('open',o);$('more').setAttribute('aria-expanded',o);put('more',[o?'Fewer player controls':'More player controls'],'aria-label');closeReport()}
 $('more').onclick=()=>openPlayer(!saved.open);$('now').onclick=()=>{if(phone.matches)openPlayer(!saved.open)};
 phone.onchange=()=>setPane(phone.matches?saved.pane||'globe':'map');
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -280,9 +294,9 @@ function paint(){
   const boxes=[];
   if(cur&&place(cur).x!=null&&T(cur))boxes.push([TX-13,TY-15,TX+34+Math.min(30,cur.n.length)*8,TY+15]);      // city names stay clear of the station's label
   if(zoom>1.7&&zoom<40){cx.font='600 14px Barlow,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#9fcdea';
-    for(const l of labels){if(!T(l)||TZ<.25)continue;const X=TX,Y=TY,w=cx.measureText(l.t).width;if(X<0||X>W||Y<0||Y>H||l.w*k<w*(ball?2.200:1.25))continue;cx.fillText(l.t,X,Y);boxes.push([X-w/2-4,Y-10,X+w/2+4,Y+10])}}
-  const town=zoom>2.2&&cities.length?C.pickCities(cities,cityXY,W,H,zoom,cityWidth,boxes,ball&&br()<600?(W<600?9:16):W<600?22:60):[];
-  lastTowns=town.length;
+    for(const l of labels){if(!T(l)||TZ<.25)continue;const X=TX,Y=TY,name=land_(l),w=cx.measureText(name).width;if(X<0||X>W||Y<0||Y>H||l.w*k<w*(ball?2.200:1.25))continue;cx.fillText(name,X,Y);boxes.push([X-w/2-4,Y-10,X+w/2+4,Y+10])}}
+  const towns=zoom>2.2&&cities.length?C.pickCities(cities,cityXY,W,H,zoom,cityWidth,boxes,ball&&br()<600?(W<600?9:16):W<600?22:60):[];
+  lastTowns=towns.length;
   const r=Math.min(5.5,Math.max(W<600?1.3:1.6,1.2+Math.log2(zoom)*.75-(ball?Math.max(0,1.2-br()/900):0))),key=r.toFixed(1)+D;
   if(sp.key!==key)sp={key,d:sprite(r,'#7dd3fc'),f:sprite(r+2.200,'#ffcf4a'),hd:0};
   const w=sp.d.width/D;cx.globalAlpha=zoom<3?.8:.92;
@@ -291,8 +305,8 @@ function paint(){
   cx.globalAlpha=1;for(let i=0;i<odd.length;i+=3){const ks=kinds(odd[i]);glyph(SHAPE.find(q=>ks.includes(q)),odd[i+1],odd[i+2],Math.max(2.6,r*.95))}
   cx.globalAlpha=1;const fw=sp.f.width/D;
   for(const s of saved.favs){place(s);if(s.x!=null&&tab!=='recent'&&T(s))cx.drawImage(sp.f,TX-fw/2,TY-fw/2,fw,fw)}
-  if(town.length){cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#0a2f52';cx.lineWidth=3;
-    for(const{c,x,y}of town){cx.font=cityFont(c);cx.fillStyle='#e6f4ff';const z=c[5]?3.2:2.2;cx.fillRect(x-z,y-z,2*z,2*z);cx.strokeText(c[0],x+7,y+.5);cx.fillText(c[0],x+7,y+.5)}}
+  if(towns.length){cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#0a2f52';cx.lineWidth=3;
+    for(const{c,x,y}of towns){cx.font=cityFont(c);cx.fillStyle='#e6f4ff';const z=c[5]?3.2:2.2;cx.fillRect(x-z,y-z,2*z,2*z);cx.strokeText(town(c),x+7,y+.5);cx.fillText(town(c),x+7,y+.5)}}
   if(near&&T(near)){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(TX,TY,Math.max(12,r+7),0,7);cx.stroke()}
   const bc=$('beacon');bc.hidden=true;
   if(cur){place(cur);if(cur.x!=null){const seen=T(cur);let X=TX,Y=TY;const a=Math.atan2(TY-by(),TX-bx());
@@ -300,7 +314,7 @@ function paint(){
     else{X=Math.max(16,Math.min(W-16,bx()+Math.cos(a)*(br()+12)));Y=Math.max(16,Math.min(H-16,by()+Math.sin(a)*(br()+12)))}                                    // behind the globe: an arrow at the rim
     cx.fillStyle='#1f9d5b';cx.strokeStyle='#fff';cx.lineWidth=2.500;cx.beginPath();
     if(seen)cx.arc(X,Y,7.500,0,7);else{for(const[d,q]of[[0,11],[2.500,10],[-2.500,10]])cx.lineTo(X+Math.cos(a+d)*q,Y+Math.sin(a+d)*q);cx.closePath()}cx.fill();cx.stroke();
-    cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;if(!seen)t='Far side: '+t;const tw=cx.measureText(t).width+18,left=X+tw+16>W;
+    cx.font='600 15px Barlow,Arial,sans-serif';cx.textBaseline='middle';let t=cur.n.length>30?cur.n.slice(0,29)+'…':cur.n;if(!seen)t=t_('Far side: {0}',t);const tw=cx.measureText(t).width+18,left=X+tw+16>W;
     cx.textAlign='left';let lx=left?X-14-tw:X+14,ly=Y;if(lx<4){lx=Math.max(4,Math.min(W-tw-4,X-tw/2));ly=Y>H-60?Y-28:Y+28}      // no room beside it: below
     cx.fillStyle='#082444';cx.beginPath();cx.roundRect?cx.roundRect(lx,ly-14,tw,28,6):cx.rect(lx,ly-14,tw,28);cx.fill();cx.fillStyle='#fff';cx.fillText(t,lx+9,ly+1)}}
 }
@@ -328,7 +342,7 @@ function paintBall(lit){
   if(r<Math.max(W,H)*2){const s=cx.createRadialGradient(X-r*.3,Y-r*.32,r*.1,X,Y,r*1.03);s.addColorStop(.35,'rgba(3,16,30,0)');s.addColorStop(.8,'rgba(3,16,30,.16)');s.addColorStop(1,'rgba(3,16,30,.62)');cx.fillStyle=s;disc(r);cx.fill()}
   if(B&&B===balls.high)slow=slow*.7+(performance.now()-t0)*.3;
 }
-function v3d(){$('v3d').textContent=ball?'Flat':'3D';$('v3d').setAttribute('aria-label',ball?'Show the flat map':'Show the globe in 3D');$('v3d').title=ball?'Flat map':'Globe in 3D';document.body.classList.toggle('ball',ball)}
+function v3d(){put('v3d',[ball?'Flat':'3D']);put('v3d',[ball?'Show the flat map':'Show the globe in 3D'],'aria-label');put('v3d',[ball?'Flat map':'Globe in 3D'],'title');document.body.classList.toggle('ball',ball)}
 $('v3d').onclick=()=>setBall(!ball);
 /* brings the chosen station to the middle; without coordinates, its country */
 function centre(s,k){place(s);if(s.x!=null){fly(s.x,s.y,k);return}const l=labels.find(l=>l.id!=null&&l.id===isoNum[s.c]);if(l)fly(l.x,l.y,Math.min(k,Math.max(kmin*2,W*.5/l.w)))}
@@ -337,7 +351,10 @@ $('locate').onclick=()=>{if(cur)centre(cur,Math.max(view.k,ball?fit()/FLAT:kmin*
 let lastTowns=0;
 const cityXY=c=>{if(ball)return T(c._o||(c._o={lo:c[2],la:c[1]}))&&TZ>.12?[TX,TY]:[-1,-1];const p=c._p||(c._p=proj(c[2],c[1]));return[sx(p[0]),sy(p[1])]};
 const cityFont=c=>(c[5]?'600 14px':'500 13px')+' Barlow,Arial,sans-serif';
-const cityWidth=c=>c._w||(cx.font=cityFont(c),c._w=cx.measureText(c[0]).width);
+const town=c=>X.city(lang,c[0],c[3]);
+const findPlace=q=>{const k=X.cityKey(lang,q,C.fold,true);return k&&cities.find(c=>c[0]===k&&town(c)!==k)||C.findCity(cities,q)||((k=>k&&cities.find(c=>c[0]===k&&town(c)!==k))(X.cityKey(lang,q,C.fold)))||null};
+const cityWidth=c=>c._wl===lang?c._w:(cx.font=cityFont(c),c._wl=lang,c._w=cx.measureText(town(c)).width);
+let numIso=null;const land_=l=>{if(lang==='en')return l.t;if(!numIso){numIso={};for(const c in isoNum)numIso[isoNum[c]]=c}return numIso[l.id]?cname(numIso[l.id]):l.t};
 let viewT=0;
 function changed(){lastMove=performance.now();clamp();draw();clearTimeout(viewT);viewT=setTimeout(()=>{draw();if(tab==='map'&&!near){reset();compute()}},180)}
 const ro=new ResizeObserver(()=>{const b=$('mapbox').getBoundingClientRect(),first=W===1,cxm=(W/2-view.x)/view.k,cym=(H/2-view.y)/view.k;
@@ -368,7 +385,7 @@ cv.onpointerup=cv.onpointercancel=up;
 cv.onpointerleave=()=>{$('tip').hidden=true};
 cv.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);moved=true;near=null;$('tip').hidden=true;zoomAt(Math.exp(-Math.max(-120,Math.min(120,e.deltaMode?e.deltaY*30:e.deltaY))*.0035),...at(e))},{passive:false});
 function hover([x,y]){const h=hits(x,y,9),t=$('tip');cv.classList.toggle('hit',!!h.length);t.hidden=!h.length;if(!h.length)return;
-  t.textContent=h.length===1?h[0].n+', '+where(h[0])+(kinds(h[0]).length?' ('+kinds(h[0]).map(k=>C.PROBLEMS[k].name.toLowerCase()).join(', ')+')':''):fmt(h.length)+' stations here. Click to list them.';
+  t.textContent=h.length===1?h[0].n+', '+where(h[0])+(kinds(h[0]).length?' ('+kinds(h[0]).map(k=>t_(C.PROBLEMS[k].name).toLowerCase()).join(', ')+')':''):t_('{0} stations here. Click to list them.',fmt(h.length));
   const w=t.offsetWidth;t.style.left=Math.min(x+14,W-w-8)+'px';t.style.top=(y>H-60?y-44:y+14)+'px'}
 function pick(x,y,r){
   const h=hits(x,y,r);if(!h.length){if(near){near=null;compute()}return}
@@ -393,9 +410,9 @@ const TAP=IOS?'':HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElemen
 const plain=IOS?.player||$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
 let au=plain,now={u:'',tap:0};const unreadable=new Set;
 let castTo='',ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
-function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
-  $('nsub').textContent=msg;$('beacon').dataset.s=st;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
-  try{NATIVE?.state(st,cur?.n||'',castTo?'On '+castTo:cur?where(cur):'')}catch{}}
+function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;put('play',[on?'Stop':'Play'],'aria-label');
+  put('nsub',msg);$('beacon').dataset.s=st;$('nsub').className=st==='bad'?'bad':st==='live'?'live':'';
+  try{NATIVE?.state(st,cur?.n||'',st==='wait'?words(msg):castTo?t_('On {0}',castTo):cur?where(cur):'')}catch{}}
 function silence(){clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}for(const a of players){a.pause();a.removeAttribute('src');a.load()}if(ac&&TAP==='copy')ac.suspend()}
 const isHls=u=>cur.hls||/\.m3u8(\?|$)/i.test(u);
 const hlsjs=!!window.Hls?.isSupported(),ownHls=!!plain.canPlayType('application/vnd.apple.mpegurl');
@@ -404,7 +421,7 @@ function play(s,keep){
   if(!keep)queue=shown.includes(s)?[...shown]:queue;
   cur=s;turn++;silence();
   tries=plan([...new Set([s.u,s.u2].filter(Boolean))]);wake();
-  $('nname').textContent=s.n;$('nheart').disabled=$('locate').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h){$('site').href=h;$('site').textContent='↗ '+new URL(h).host;$('site').title='Station website: '+h}
+  $('nname').textContent=s.n;$('nheart').disabled=$('locate').disabled=false;const h=web(s.h);$('site').hidden=!h;if(h){$('site').href=h;$('site').textContent='↗ '+new URL(h).host;put('site',['Station website: {0}',h],'title')}
   saved.recent=[strip(s),...saved.recent.filter(r=>r.id!==s.id)].slice(0,30);persist();
   heart();$('flag').disabled=false;closeReport();
   if(castTo){castPlay();if(tab==='recent')compute();else{draw();mark()}return}
@@ -417,11 +434,11 @@ function mark(){document.querySelectorAll('#list li').forEach(l=>l.classList.tog
 function attempt(t){
   if(t!==turn)return;const next=tries.shift();
   if(!next){silence();
-    if(navigator.onLine===false){say('bad','You are offline, so nothing was recorded against this station.');return}
+    if(navigator.onLine===false){say('bad',['You are offline, so nothing was recorded against this station.']);return}
     const k=C.failure([cur.u,cur.u2].filter(Boolean),location.protocol==='https:'&&!NATIVE);
     C.unmark(saved.issues,cur.id,['silent','blocked']);C.mark(saved.issues,strip(cur),k,'app',Date.now());persist();
-    say('bad',k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the phone apps can usually play it.':'No answer from this station. Marked on the map. Try the next one.');compute();return}
-  say('wait','Tuning in…');clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}
+    say('bad',[k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the phone apps can usually play it.':'No answer from this station. Marked on the map. Try the next one.']);compute();return}
+  say('wait',['Tuning in…']);clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}
   now=next;const{u,tap}=now,h=isHls(u)&&hlsjs&&(!!tap||!ownHls);
   if(TAP==='route'&&tap&&ac?.state!=='running'){               // the routed player would be silent
     if(h){tries.unshift({u,tap:0})}attempt(t);return}
@@ -430,15 +447,15 @@ function attempt(t){
   let failed=false;const fail=slow=>{if(failed||t!==turn)return;failed=true;if(NATIVE)console.info('stream failed, readable '+tap+': '+(slow===true?'too slow':el.error?.message||el.error?.code||'?'));if(slow===true)tries=tries.filter(x=>x.u!==u);attempt(t)};
   wd=setTimeout(()=>fail(true),15000);
   au.onerror=()=>{if(el===au&&el.getAttribute('src')&&!hls)fail()};
-  const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle','Your browser held the sound. Press play.')}else if(e.name==='NotSupportedError')fail()});
+  const go=()=>el.play().catch(e=>{if(t!==turn||failed)return;if(e.name==='NotAllowedError'){clearTimeout(wd);silence();say('idle',['Your browser held the sound. Press play.'])}else if(e.name==='NotSupportedError')fail()});
   if(h){el.removeAttribute('crossorigin');
     hls=new Hls({xhrSetup:(x,u)=>{if(!web(u))throw Error('not a public address')}});hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(el);go();
   }else{if(tap)el.crossOrigin='anonymous';else el.removeAttribute('crossorigin');
     el.src=u;go()}
 }
 for(const p of players){
-p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}say('live','On air from '+where(cur)+(cur.la==null?' (exact location not published)':'')+(NATIVE&&/^http:/i.test(now.u)?', not encrypted':''));wave()};
-p.onwaiting=()=>{if(p!==au||state!=='live')return;say('wait','Reconnecting…');const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=plan([now.u||cur.u]);attempt(t)}},12000)};
+p.onplaying=()=>{if(p!==au||!cur)return;clearTimeout(wd);if(!now.tap&&TAP)unreadable.add(now.u);if(cur&&C.unmark(saved.issues,cur.id,['silent','blocked'])){persist();compute()}const from=['On air from {0}',()=>spot(cur)];say('live',NATIVE&&/^http:/i.test(now.u)?['{0}, not encrypted',from]:from);wave()};
+p.onwaiting=()=>{if(p!==au||state!=='live')return;say('wait',['Reconnecting…']);const t=turn;clearTimeout(wd);wd=setTimeout(()=>{if(t===turn&&state==='wait'){tries=plan([now.u||cur.u]);attempt(t)}},12000)};
 p.onended=()=>{if(p===au&&state==='live'){tries=plan([now.u||cur.u]);attempt(turn)}};
 }
 
@@ -451,17 +468,17 @@ function wake(){                                               // from a press: 
       if(TAP==='route'){routeNode=ac.createMediaElementSource(routed);routeNode.connect(an);routeNode.connect(ac.destination)}}
     ac.resume().catch(()=>{})}catch{ac=null}
 }
-function unwave(){cancelAnimationFrame(wraf);wraf=0;heard=false;if(srcNode){srcNode.disconnect();srcNode=null}$('wmsg').textContent='';flat()}
+function unwave(){cancelAnimationFrame(wraf);wraf=0;heard=false;if(srcNode){srcNode.disconnect();srcNode=null}put('wmsg','');flat()}
 function wsize(){const b=wv.getBoundingClientRect(),w=Math.round(b.width*D),h=Math.round(b.height*D);if(wv.width!==w||wv.height!==h){wv.width=w;wv.height=h}return[w,h]}
-const scope=()=>saved.view==='scope';
+const scope=()=>saved.view==='scope',scopeName=()=>scope()?'Oscilloscope of the station playing':'Spectrum analyser of the station playing';
 function flat(){caps=[];const[w,h]=wsize(),y=scope()?h/2:h-D;wx.clearRect(0,0,w,h);wx.strokeStyle='#2a5580';wx.lineWidth=1.5*D;wx.beginPath();wx.moveTo(0,y);wx.lineTo(w,y);wx.stroke()}
 function wave(){
   if(wraf)return;
   let ok=!!(TAP&&ac&&now.tap);if(ok&&!document.hidden)ac.resume();
   if(ok&&TAP==='copy')try{const st=au.captureStream();if(srcNode)srcNode.disconnect();srcNode=null;
       const tie=()=>{if(!srcNode&&st.getAudioTracks().length){srcNode=ac.createMediaStreamSource(st);srcNode.connect(an)}};tie();if(!srcNode)st.onaddtrack=tie}catch{ok=false}
-  wv.setAttribute('aria-label',ok?(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing':'No sound display');
-  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound':IOS?'No sound display on iPhone':'This browser cannot show the sound';return}
+  put(wv,[ok?scopeName():'No sound display'],'aria-label');
+  if(!ok){flat();put('wmsg',[TAP?'This station does not share its sound':IOS?'No sound display on iPhone':'This browser cannot show the sound']);return}
   loud=.05;refDb=-60;caps=[];wraf=requestAnimationFrame(wdraw);
 }
 function wdraw(t){
@@ -485,45 +502,45 @@ function wdraw(t){
   wx.fillStyle='#ffcf4a';                                      // the highest recent level, sinking slowly
   caps.forEach((c,i)=>{caps[i]=Math.max(lev[i],c-.011);if(caps[i]>.03)wx.fillRect(i*slot+D,h-caps[i]*(h-4*D)-3*D,bw,2*D)});
 }
-function wname(){$('wmode').textContent=scope()?'Scope':'Spectrum';$('wmode').setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+'. Press to switch.');
-  wv.title=scope()?'Oscilloscope: the shape of the sound, about 45 thousandths of a second at a time':'Spectrum analyser: how loud each pitch is, from 50 Hz on the left to 16,000 Hz on the right'}
-$('wmode').onclick=()=>{saved.view=scope()?'spectrum':'scope';persist();wname();if(wraf){caps=[];wv.setAttribute('aria-label',(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing')}else flat()};
+function wname(){put('wmode',[scope()?'Scope':'Spectrum']);put('wmode',[scope()?'Oscilloscope. Press to switch.':'Spectrum analyser. Press to switch.'],'aria-label');
+  put(wv,[scope()?'Oscilloscope: the shape of the sound, about 45 thousandths of a second at a time':'Spectrum analyser: how loud each pitch is, from 50 Hz on the left to 16,000 Hz on the right'],'title')}
+$('wmode').onclick=()=>{saved.view=scope()?'spectrum':'scope';persist();wname();if(wraf){caps=[];put(wv,[scopeName()],'aria-label')}else flat()};
 wname();
 document.addEventListener('visibilitychange',()=>{if(ac&&TAP==='copy')document.hidden?ac.suspend():state==='live'&&ac.resume()});   // saves battery; the radio itself plays on
 new ResizeObserver(()=>{if(!wraf)flat()}).observe(wv);
-function stop(msg){turn++;silence();if(castTo){clearTimeout(cwd);curl='';CAST?.stop()}say('idle',msg||'Stopped')}
+function stop(msg){turn++;silence();if(castTo){clearTimeout(cwd);curl='';CAST?.stop()}say('idle',msg||['Stopped'])}
 const toggle=()=>{if(state==='live'||state==='wait')stop();else if(cur)play(cur,true);else if(shown.length)play(shown[0])};
 function hop(d){const q=queue.length?queue:shown;if(!q.length)return;const i=q.findIndex(s=>s.id===cur?.id);const s=q[i<0?0:(i+d+q.length)%q.length];play(s,true);reveal(s)}
 function random(){const ok=dots.filter(s=>!saved.issues[s.id]?.k.silent&&!saved.issues[s.id]?.k.blocked),p=ok.length?ok:shown;if(!p.length)return;const s=p[Math.random()*p.length|0];play(s);reveal(s)}
 $('play').onclick=toggle;$('next').onclick=()=>hop(1);$('prev').onclick=()=>hop(-1);$('rand').onclick=random;
 $('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').oninput=e=>{if(castTo){CAST?.volume(e.target.value/100);return}saved.vol=+e.target.value;for(const p of players)p.volume=saved.vol/100;persist()};
 if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
-function asleep(){if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'}
-let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;IOS?.sleep(m);if(m){if(!IOS)slT=setTimeout(asleep,m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
+function asleep(){if(state==='live'||state==='wait')stop(['Stopped by the sleep timer']);$('sleep').value='0'}
+let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;IOS?.sleep(m);if(m){if(!IOS)slT=setTimeout(asleep,m*6e4);toast(['Radio stops in {0} minutes',m])}else toast(['Sleep timer off'])};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
   if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='f'&&cur)toggleFav(cur)});
 
 /* ---------- favourites ---------- */
-function heart(){const b=$('nheart'),f=!!cur&&isFav(cur.id);b.innerHTML=ICON.heart;b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favourites':'Add to favourites')}
+function heart(){const b=$('nheart'),f=!!cur&&isFav(cur.id);b.innerHTML=ICON.heart;b.setAttribute('aria-pressed',f);put(b,[f?'Remove from favourites':'Add to favourites'],'aria-label')}
 function toggleFav(s){
   const i=saved.favs.findIndex(f=>f.id===s.id);
-  if(i<0){saved.favs.unshift(strip(s));toast('Added '+s.n)}
-  else{const[o]=saved.favs.splice(i,1);toast('Removed '+s.n,()=>{if(!isFav(o.id))saved.favs.splice(i,0,o);persist();heart();compute()})}
+  if(i<0){saved.favs.unshift(strip(s));toast(['Added {0}',s.n])}
+  else{const[o]=saved.favs.splice(i,1);toast(['Removed {0}',s.n],()=>{if(!isFav(o.id))saved.favs.splice(i,0,o);persist();heart();compute()})}
   persist();heart();compute();
 }
 $('nheart').onclick=()=>cur&&toggleFav(cur);
 const backup=()=>JSON.stringify({app:APP_TAG,version:VERSION,favourites:saved.favs.map(strip),problems:saved.issues},null,1);
-$('exp').onclick=()=>{if(!saved.favs.length&&!Object.keys(saved.issues).length){toast('There is nothing to save yet');return}
+$('exp').onclick=()=>{if(!saved.favs.length&&!Object.keys(saved.issues).length){toast(['There is nothing to save yet']);return}
   if(NATIVE){NATIVE.save('world-radio-backup.json',backup());return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='world-radio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){toast('That file is too large to be a backup from this app');return}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){toast(['That file is too large to be a backup from this app']);return}
   try{const d=JSON.parse(await f.text());if(d?.app!==APP_TAG||!Array.isArray(d.favourites))throw 0;let n=0;
     const list=C.stations(d.favourites,C.MOST);
     for(const s of list)if(!isFav(s.id)&&saved.favs.length<C.MOST){saved.favs.push(s);n++}
     for(const[id,e]of Object.entries(C.issues(d.problems)))if(!saved.issues[id])saved.issues[id]=e;else for(const k in e.k)saved.issues[id].k[k]??=e.k[k];
-    persist();compute();toast('Backup loaded: '+(n===1?'1 new favourite':n+' new favourites'))}catch{toast('That file is not a backup from this app')}};
-let toT=0;function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
+    persist();compute();toast(n===1?['Backup loaded: 1 new favourite']:['Backup loaded: {0} new favourites',n])}catch{toast(['That file is not a backup from this app'])}};
+let toT=0;function toast(m,undo){const t=$('toast');put(t.firstChild,m);const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
 
 /* ---------- reporting, the problem list and re-testing ---------- */
 function closeReport(){$('report').hidden=true;$('flag').setAttribute('aria-expanded','false')}
@@ -535,17 +552,17 @@ $('report').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
   if(k){if(saved.issues[cur.id]?.k[k])C.unmark(saved.issues,cur.id,[k]);else C.mark(saved.issues,strip(cur),k,'you',Date.now());persist();compute();b.setAttribute('aria-pressed',!!saved.issues[cur.id]?.k[k])}else closeReport()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeReport()});
 function drawKinds(){const n={};for(const s of problems())for(const k of kinds(s))n[k]=(n[k]||0)+1;
-  $('kinds').replaceChildren(...['',...SHAPE].filter(k=>!k||n[k]||k===probKind).map(k=>{const b=document.createElement('button');b.className=k?'k-'+k:'';b.textContent=k?C.PROBLEMS[k].name+' '+(n[k]||0):'All';b.title=k?C.PROBLEMS[k].help:'';b.setAttribute('aria-pressed',k===probKind);b.onclick=()=>{probKind=k;reset();compute()};return b}))}
+  $('kinds').replaceChildren(...['',...SHAPE].filter(k=>!k||n[k]||k===probKind).map(k=>{const b=document.createElement('button');b.className=k?'k-'+k:'';b.textContent=k?t_(C.PROBLEMS[k].name)+' '+(n[k]||0):t_('All');b.title=k?t_(C.PROBLEMS[k].help):'';b.setAttribute('aria-pressed',k===probKind);b.onclick=()=>{probKind=k;reset();compute()};return b}))}
 let testing=0;
 const probe=s=>IOS?IOS.probe(s.u):new Promise(done=>{const a=new Audio();a.muted=true;a.preload='auto';const end=r=>{clearTimeout(t);a.oncanplay=a.onerror=null;a.removeAttribute('src');a.load();done(r)},t=setTimeout(()=>end(false),12000);a.oncanplay=()=>end(true);a.onerror=()=>end(false);a.src=s.u});
 $('retest').onclick=async()=>{
   if(testing){testing=0;return}
   const L=Object.values(saved.issues).filter(e=>(e.k.silent||e.k.blocked)&&!e.s.hls&&!/\.m3u8/i.test(e.s.u)).map(e=>e.s);
-  if(!L.length){toast('No silent stations to test');return}
-  const run=testing=Date.now();let i=0,back=0;$('retest').textContent='Stop testing';
-  const work=async()=>{while(i<L.length&&testing===run){const s=L[i++];$('headt').textContent='Testing '+i+' of '+L.length+'…';if(await probe(s)&&C.unmark(saved.issues,s.id,['silent','blocked'])){back++;persist()}}};
-  await Promise.all([work(),work(),work()]);testing=0;$('retest').textContent='Test again';compute();toast(back===1?'1 station answers again':back+' stations answer again')};
-$('forget').onclick=()=>{const old=saved.issues;if(!Object.keys(old).length){toast('The record is already empty');return}saved.issues={};persist();compute();toast('Record cleared',()=>{saved.issues=old;persist();compute()})};
+  if(!L.length){toast(['No silent stations to test']);return}
+  const run=testing=Date.now();let i=0,back=0;put('retest',['Stop testing']);
+  const work=async()=>{while(i<L.length&&testing===run){const s=L[i++];put('headt',['Testing {0} of {1}…',i,L.length]);if(await probe(s)&&C.unmark(saved.issues,s.id,['silent','blocked'])){back++;persist()}}};
+  await Promise.all([work(),work(),work()]);testing=0;put('retest',['Test again']);compute();toast(back===1?['1 station answers again']:['{0} stations answer again',back])};
+$('forget').onclick=()=>{const old=saved.issues;if(!Object.keys(old).length){toast(['The record is already empty']);return}saved.issues={};persist();compute();toast(['Record cleared'],()=>{saved.issues=old;persist();compute()})};
 if(saved.key===true&&innerWidth<760&&!saved.keyset)saved.key=false;
 function key(){$('key').hidden=!saved.key;$('keyb').setAttribute('aria-expanded',!!saved.key)}
 $('keyb').onclick=()=>{saved.key=!saved.key;saved.keyset=1;persist();key()};
@@ -555,25 +572,25 @@ $('keyb').onclick=()=>{saved.key=!saved.key;saved.keyset=1;persist();key()};
    Google's script in Chrome and Edge, and the Android app's own link (CastLink.java). Both report back through cast(). */
 let CAST=null,cwd=0,curl='',ctries=[];
 function cast(what,a){                                         // on|off|playing|buffering|failed|level, and a name, address or number
-  if(what==='on'){const was=state;castTo=a||'the speaker';saved.cast=1;persist();outState();
+  if(what==='on'){const was=state;castTo=a||t_('the speaker');saved.cast=1;persist();outState();
     if(cur&&(was==='live'||was==='wait'))play(cur,true);else castNote()}
   else if(what==='off'){if(!castTo)return;castTo='';curl='';clearTimeout(cwd);saved.cast=0;persist();$('vol').value=saved.vol;outState();castNote();
-    if(state==='live'||state==='wait'){turn++;say('idle','No longer on the speaker. Press play to listen here.')}}
+    if(state==='live'||state==='wait'){turn++;say('idle',['No longer on the speaker. Press play to listen here.'])}}
   else if(!castTo)return;
   else if(what==='level')$('vol').value=Math.round(a*100);
-  else if(what==='playing'){if(!cur)return;clearTimeout(cwd);say('live','On '+castTo+', from '+where(cur))}
-  else if(what==='buffering'){if(state==='live')say('wait','The speaker is buffering…')}
+  else if(what==='playing'){if(!cur)return;clearTimeout(cwd);say('live',['On {0}, from {1}',castTo,()=>where(cur)])}
+  else if(what==='buffering'){if(state==='live')say('wait',['The speaker is buffering…'])}
   else if(what==='failed'&&curl&&(!a||a===curl)){curl='';castNext()}
 }
 function castPlay(){ctries=[...new Set([cur.u,cur.u2].filter(Boolean))];castNext()}
 function castNext(){clearTimeout(cwd);castNote();
-  if(!ctries.length){CAST?.stop();say('bad',castTo+' could not play this station. Try another, or listen on this device.');return}      // not a fault of the station, so not recorded
-  curl=ctries.shift();say('wait','Starting on '+castTo+'…');const u=curl;cwd=setTimeout(()=>cast('failed',u),20000);
+  if(!ctries.length){CAST?.stop();say('bad',['{0} could not play this station. Try another, or listen on this device.',castTo]);return}      // not a fault of the station, so not recorded
+  curl=ctries.shift();say('wait',['Starting on {0}…',castTo]);const u=curl;cwd=setTimeout(()=>cast('failed',u),20000);
   CAST.load({url:u,type:C.mime(cur.k,u,cur.hls),title:cur.n,sub:where(cur)})}
-function castNote(){$('wmsg').textContent=castTo?'Playing on '+castTo:''}
-function outState(){$('outbtn').setAttribute('aria-pressed',!!castTo);$('outnow').textContent=castTo?'Playing on '+castTo+'.':'Playing on this '+(NATIVE||matchMedia('(pointer:coarse)').matches?'phone, or the Bluetooth speaker it is connected to.':'computer, or the Bluetooth speaker it is connected to.');
+function castNote(){put('wmsg',castTo?['Playing on {0}',castTo]:'')}
+function outState(){$('outbtn').setAttribute('aria-pressed',!!castTo);put('outnow',castTo?['Playing on {0}',castTo]:[NATIVE||matchMedia('(pointer:coarse)').matches?'Playing on this phone, or the Bluetooth speaker it is connected to.':'Playing on this computer, or the Bluetooth speaker it is connected to.']);
   $('castgo').hidden=!!castTo;$('castend').hidden=!castTo}
-const castHelp=t=>{const e=$('casthelp');if(e)e.textContent=t};
+const castHelp=x=>put('casthelp',x?[x]:'');
 const CASTINFO='Choose a speaker or a speaker group on the same Wi-Fi as this device.';
 
 /* Chrome and Edge: Google's script, fetched only when someone opens the speaker panel (or was casting before) */
@@ -606,38 +623,52 @@ $('castgo').onclick=async()=>{try{await CAST.choose();if(!NATIVE&&castTo)$('out'
 $('castend').onclick=()=>CAST?.end();
 $('btout').onclick=()=>NATIVE.output();$('btpair').onclick=()=>NATIVE.bluetooth();
 $('btacts').hidden=!NATIVE;$('btweb').hidden=!!ANDROID;
-if(IOS){document.querySelectorAll('.gcast').forEach(e=>e.hidden=true);$('bth').textContent='AirPlay and Bluetooth';$('btout').textContent='Choose AirPlay or Bluetooth';$('btpair').hidden=true;$('btweb').textContent='Connect a new Bluetooth speaker in the iPhone\'s Settings first. After that it appears in this list.'}
+if(IOS){document.querySelectorAll('.gcast').forEach(e=>e.hidden=true);put('bth',['AirPlay and Bluetooth']);put('btout',['Choose AirPlay or Bluetooth']);$('btpair').hidden=true;put('btweb',['Connect a new Bluetooth speaker in the iPhone\'s Settings first. After that it appears in this list.'])}
 window.radioCastHelp=castHelp;                                 // the Android app explains itself here
 outState();if(ANDROID)NATIVE.castReady();else if(!IOS&&saved.cast)webCaster().catch(()=>{});
 
 /* ---------- telling others about the app ---------- */
 const HOME='https://kathuman.github.io/claude-projects/world-radio-map/';
-const PITCH='I am listening to radio stations from all over the world on this map. It is free and needs no account:\n'+HOME+'\n\nThere are Android and iPhone versions too:\n'+HOME+'about.html#phones';
+const about=()=>'about'+(lang==='en'?'':'.'+lang)+'.html';
+const pitch=()=>t_('I am listening to radio stations from all over the world on this map. It is free and needs no account:\n{0}\n\nThere are Android and iPhone versions too:\n{1}',HOME,HOME+about()+'#phones');let pitched='';
 const line=t=>encodeURIComponent(t.replace(/\r?\n/g,'\r\n'));
 function links(){const t=$('smsg').value;$('smail').href='mailto:?subject='+line('World Radio Map')+'&body='+line(t);$('ssms').href='sms:?&body='+encodeURIComponent(t)}
-$('smsg').value=PITCH;links();$('smsg').oninput=links;
+function offer(){if($('smsg').value===pitched)$('smsg').value=pitched=pitch();links()}      // a message someone has changed is left alone
+offer();$('smsg').oninput=links;
 $('sharebtn').onclick=()=>$('share').showModal();
 $('sother').hidden=!(NATIVE||navigator.share);
 $('sother').onclick=async()=>{if(NATIVE)NATIVE.share($('smsg').value);else try{await navigator.share({title:'World Radio Map',text:$('smsg').value})}catch{}};
-$('scopy').onclick=async()=>{const m=$('smsg');try{await navigator.clipboard.writeText(m.value);$('snote').textContent='Copied. Paste it where you like.'}catch{m.focus();m.select();$('snote').textContent=document.execCommand('copy')?'Copied. Paste it where you like.':'Select the text above and copy it.'}};
+$('scopy').onclick=async()=>{const m=$('smsg');try{await navigator.clipboard.writeText(m.value);put('snote',['Copied. Paste it where you like.'])}catch{m.focus();m.select();put('snote',[document.execCommand('copy')?'Copied. Paste it where you like.':'Select the text above and copy it.'])}};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
 
 /* ---------- phone apps: is there a newer version? ---------- */
 $('update').hidden=!NATIVE;
 $('update').onclick=()=>{$('updates').showModal();check()};
 async function check(){
-  const m=$('umsg'),g=$('uget'),n=$('unote');g.hidden=n.hidden=true;m.textContent='Asking GitHub…';
+  const m=$('umsg'),g=$('uget'),n=$('unote');g.hidden=n.hidden=true;put(m,['Asking GitHub…']);
   try{
     const r=await fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-    if(r.status===403||r.status===429){m.textContent='GitHub is not taking more questions from this network for now. Try again in an hour.';return}
+    if(r.status===403||r.status===429){put(m,['GitHub is not taking more questions from this network for now. Try again in an hour.']);return}
     if(!r.ok)throw 0;
     const l=C.latest(await r.json(),VERSION,IOS?'ipa':'apk');
     if(!l)throw 0;
-    if(!C.newer(l.version,VERSION)){m.textContent='You have the newest version, '+VERSION+'.';return}
-    m.textContent='Version '+l.version+' is out'+(l.date?' ('+l.date+')':'')+'. You have '+VERSION+'.';g.href=IOS?HOME+'about.html#iphone':l.url;g.textContent=IOS?'How to update':'Download';g.hidden=false;n.hidden=IOS||!l.reinstall;
-  }catch{m.textContent='GitHub did not answer. Check your connection and try again.'}
+    if(!C.newer(l.version,VERSION)){put(m,['You have the newest version, {0}.',VERSION]);return}
+    put(m,[l.date?'Version {0} is out ({2}). You have {1}.':'Version {0} is out. You have {1}.',l.version,VERSION,l.date]);g.href=IOS?HOME+about()+'#iphone':l.url;put(g,[IOS?'How to update':'Download']);g.hidden=false;n.hidden=IOS||!l.reinstall;
+  }catch{put(m,['GitHub did not answer. Check your connection and try again.'])}
 }
 $('uagain').onclick=check;
+
+/* ---------- choosing the language ---------- */
+for(const l in X.LANGUAGES){const o=new Option(X.LANGUAGES[l],l);o.lang=l;$('langsel').append(o)}
+function speak(){
+  document.documentElement.lang=lang;NATIVE?.lang?.(lang);$('langsel').value=lang;$('langcode').textContent=lang.toUpperCase();
+  for(const a of document.querySelectorAll('a[data-about]'))a.setAttribute('href',about()+a.dataset.about);
+  for(const[e,o]of written)for(const k in o)put(e,o[k],k);
+  offer()}
+$('langsel').onchange=e=>{lang=saved.lang=e.target.value;persist();speak();
+  try{NATIVE?.state(state,cur?.n||'',state==='wait'?$('nsub').textContent:castTo?t_('On {0}',castTo):cur?where(cur):'')}catch{}
+  fill();compute()};
+speak();
 
 /* ---------- start ---------- */
 if(NATIVE)document.body.classList.add('native');
@@ -647,13 +678,13 @@ async function boot(){
   const get=getJson;v3d();if(ball)loadBall();
   key();load();
   try{const[w,iso]=await Promise.all([get('data/countries-50m.json'),get('data/iso.json')]),f=topojson.feature(w,w.objects.countries).features;
-    isoNum=iso;buildLand(f);draw();shapes=C.makeShapes(f,iso);checkPlaces()}catch{toast('The map outlines did not load. Refresh the page to try again.')}
+    isoNum=iso;buildLand(f);draw();shapes=C.makeShapes(f,iso);checkPlaces()}catch{toast(['The map outlines did not load. Refresh the page to try again.'])}
   try{cities=await get('data/cities.json');draw()}catch{}
 }
 $('retry').onclick=load;
 addEventListener('online',()=>{if(!all.size)load()});
 $('play').innerHTML=ICON.play;heart();
-if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play.';$('nheart').disabled=$('flag').disabled=$('locate').disabled=false;heart()}
+if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;put('nsub',['Last played. Press play.']);$('nheart').disabled=$('flag').disabled=$('locate').disabled=false;heart()}
 openPlayer(!!saved.open);if(phone.matches)setPane(saved.pane||'globe');else setPane('map');boot();
 IOS?.ready();
 }

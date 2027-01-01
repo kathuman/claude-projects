@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing">En reproducción</string>
+    <string name="tuning">Sintonizando…</string>
+    <string name="previous">Anterior</string>
+    <string name="stop">Detener</string>
+    <string name="next">Siguiente</string>
+    <string name="webview">Actualiza «WebView del sistema Android» en Play Store. Hasta entonces, la radio se detiene al salir de la app.</string>
+    <string name="no_link_app">Ninguna app puede abrir este enlace</string>
+    <string name="no_file_app">No se encontró una app de archivos</string>
+    <string name="saved">Copia guardada</string>
+    <string name="not_saved">No se pudo guardar la copia</string>
+    <string name="open_bluetooth">Abre Bluetooth en los ajustes del teléfono</string>
+</resources>

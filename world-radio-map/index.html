@@ -18,14 +18,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.9.0">
+<link rel="stylesheet" href="style.css?v=0.10.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.9.0</span><span class="sub">tune in to stations around the world</span></div>
-  <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#phones" target="_blank" rel="noopener">Phone apps</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">tune in to stations around the world</span></div>
+  <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" data-about="#phones" href="about.html#phones" target="_blank" rel="noopener">Phone apps</a><a class="back-link" id="about" data-about href="about.html" target="_blank" rel="noopener">About</a><label class="back-link lang"><b id="langcode">EN</b><select id="langsel" aria-label="Language"></select></label><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
-<p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
+<p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" data-about href="about.html" target="_blank" rel="noopener">About</a></p>
 <main id="mapbox">
   <canvas id="map" tabindex="0" role="application" aria-label="World map of radio stations. Arrow keys move, plus and minus zoom. The station list holds the same stations."></canvas>
   <p id="stat" role="status">Contacting the station directory…</p>
@@ -128,9 +128,10 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.9.0"></script>
-<script src="vendor/hls.light.min.js?v=0.9.0"></script>
-<script src="src/core.js?v=0.9.0"></script>
-<script src="app.js?v=0.9.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.10.0"></script>
+<script src="vendor/hls.light.min.js?v=0.10.0"></script>
+<script src="src/i18n.js?v=0.10.0"></script>
+<script src="src/core.js?v=0.10.0"></script>
+<script src="app.js?v=0.10.0"></script>
 </body>
 </html>

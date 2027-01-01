@@ -70,4 +70,10 @@ last=$(log | grep "state: " | tail -1); echo "service in foreground: $svc, last 
 adb shell dumpsys audio | grep -iE "state:started" | head -3
 log | tail -40
 why; log | grep -q "Process: $PKG" && { echo "crashed"; exit 1; }
-[ $live = yes ] && [ $wave = yes ] && [ $ball = yes ] && [ $home = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live"
+pass=no; [ $live = yes ] && [ $wave = yes ] && [ $ball = yes ] && [ $home = yes ] && [ -n "$castbox" ] && log | grep -q "output picker: " && [ $sms = yes ] && echo "$upd" | grep -qE "newest|is out|is not taking" && [ "$svc" -ge 1 ] && echo "$last" | grep -q "state: live" && pass=yes
+# the same app on a Danish phone: the page, and the notification's buttons
+adb shell cmd locale set-app-locales $PKG --locales da; adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 30
+for i in 1 2 3; do tap Afspil && break; sleep 8; done; sleep 4
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml . >/dev/null 2>&1; adb exec-out screencap -p > smoke-danish.png
+page=no; grep -q "Favoritter" u.xml && page=yes; note=no; adb shell dumpsys notification --noredact | grep -q "Forrige" && note=yes; echo "danish: page $page, notification $note"
+[ $pass = yes ] && [ $page = yes ] && [ $note = yes ]

@@ -121,7 +121,7 @@ final class RadioController: UIViewController, WKScriptMessageHandler, WKNavigat
 
     private func nowPlaying(_ state: String, _ name: String, _ place: String) {
         log.info("state: \(state, privacy: .public) \(name, privacy: .public)")
-        var i: [String: Any] = [MPMediaItemPropertyTitle: name, MPMediaItemPropertyArtist: state == "wait" ? "Tuning in…" : place,
+        var i: [String: Any] = [MPMediaItemPropertyTitle: name, MPMediaItemPropertyArtist: place,
                                 MPNowPlayingInfoPropertyIsLiveStream: true, MPNowPlayingInfoPropertyPlaybackRate: state == "live" ? 1.0 : 0.0]
         if let g = UIImage(named: "Globe") { i[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: g.size) { _ in g } }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = name.isEmpty ? nil : i

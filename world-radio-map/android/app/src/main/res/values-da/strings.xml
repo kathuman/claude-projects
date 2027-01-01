@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing">Afspiller nu</string>
+    <string name="tuning">Finder stationen…</string>
+    <string name="previous">Forrige</string>
+    <string name="stop">Stop</string>
+    <string name="next">Næste</string>
+    <string name="webview">Opdater »Android System WebView« i Play Butik. Indtil da stopper radioen, når du forlader appen.</string>
+    <string name="no_link_app">Ingen app kan åbne dette link</string>
+    <string name="no_file_app">Ingen filapp fundet</string>
+    <string name="saved">Kopien er gemt</string>
+    <string name="not_saved">Kopien kunne ikke gemmes</string>
+    <string name="open_bluetooth">Åbn Bluetooth i telefonens indstillinger</string>
+</resources>

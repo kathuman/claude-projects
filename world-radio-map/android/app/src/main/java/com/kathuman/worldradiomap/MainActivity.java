@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         // Only our own page, in the main frame, may give orders. WebView checks the address itself.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))
             WebViewCompat.addWebMessageListener(web, "RadioAndroid", Collections.singleton("https://kathuman.github.io"), (v, m, origin, main, reply) -> { if (main && m.getData() != null) order(m.getData()); });
-        else say("Please update \"Android System WebView\" in the Play Store. Until then the radio stops when you leave the app.");
+        else say(R.string.webview);
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 WebResourceResponse p = packed(r.getUrl());
@@ -123,15 +123,15 @@ public class MainActivity extends Activity {
     }
 
     private void open(String action, Uri u) {
-        try { startActivity(new Intent(action, u)); } catch (ActivityNotFoundException e) { say("No app can open this link"); }
+        try { startActivity(new Intent(action, u)); } catch (ActivityNotFoundException e) { say(R.string.no_link_app); }
     }
     private void start(Intent i, int code) {
         try { startActivityForResult(i, code); } catch (ActivityNotFoundException e) {
-            say("No file app found");
+            say(R.string.no_file_app);
             if (code == PICK && picked != null) { picked.onReceiveValue(null); picked = null; }
         }
     }
-    private void say(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+    private void say(int id) { Toast.makeText(this, PlayerService.text(this, id), Toast.LENGTH_LONG).show(); }
 
     /** Runs one of the page's own actions: toggle, stop, next or prev. */
     void page(String action) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.radioApp&&radioApp." + action + "()", null); }); }
@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
             JSONArray a = new JSONArray(text);
             switch (a.getString(0)) {
                 case "state": PlayerService.show(this, a.getString(1), a.getString(2), a.getString(3)); Log.i(TAG, "state: " + a.getString(1)); break;
+                case "lang": PlayerService.speak(a.getString(1)); break;
                 case "share":
                     startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "World Radio Map").putExtra(Intent.EXTRA_TEXT, a.getString(1)), null));
                     break;
@@ -197,14 +198,14 @@ public class MainActivity extends Activity {
         } else if (code == SAVE && u != null && toSave != null) {
             try (OutputStream o = getContentResolver().openOutputStream(u)) {
                 o.write(toSave.getBytes(StandardCharsets.UTF_8));
-                say("Backup saved");
-            } catch (IOException | RuntimeException e) { say("The backup could not be saved"); }
+                say(R.string.saved);
+            } catch (IOException | RuntimeException e) { say(R.string.not_saved); }
             toSave = null;
         }
     }
 
     private void settings() {
-        try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (ActivityNotFoundException e) { say("Open Bluetooth in your phone's settings"); }
+        try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (ActivityNotFoundException e) { say(R.string.open_bluetooth); }
     }
 
     @Override public void onBackPressed() { moveTaskToBack(true); }         // keep playing
