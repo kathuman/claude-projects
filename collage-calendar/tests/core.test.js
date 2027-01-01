@@ -1,10 +1,12 @@
 // Collage Calendar — core checks. Run with: node collage-calendar/tests/core.test.js
-import { easter, isoWeek, monthGrid, danishHolidays, eventsOn, names, addMonths } from "../src/dates.js";
+import { easter, isoWeek, monthGrid, eventsOn, names, addMonths } from "../src/dates.js";
 import { TEMPLATES, split, moveDivider, crop } from "../src/collage.js";
-import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.1.0";
+import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.2.0";
 import { layoutPage } from "../src/layout.js";
-import { preflight } from "../src/check.js";
-import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.1.0";
+import { COUNTRIES, NAMES, daysOf, holidayMap, proposal, guessCountry, solstice } from "../src/holidays.js?v=0.2.0";
+import { preflight, PROFILES } from "../src/check.js";
+import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.2.0";
+import { TEXTS, LANGS, t, tn, setLang, chooseLang, known } from "../src/i18n.js?v=0.2.0";
 import { takenOn } from "../src/exif.js";
 import { pack, unpack } from "../src/store.js";
 import { buildPdf } from "../src/pdf.js";
@@ -17,16 +19,35 @@ const same = (a, b) => { const f = (x) => (x && typeof x === "object" ? (Array.i
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 
 // ---- dates ----
-const known = { 2024: "3-31", 2025: "4-20", 2026: "4-5", 2027: "3-28", 2028: "4-16", 2029: "4-1", 2030: "4-21", 2038: "4-25", 2000: "4-23", 1961: "4-2", 1818: "3-22" };
-for (const [y, e] of Object.entries(known)) { const r = easter(+y); check("Easter " + y, `${r.m + 1}-${r.d}` === e, r); }
+const easters = { 2024: "3-31", 2025: "4-20", 2026: "4-5", 2027: "3-28", 2028: "4-16", 2029: "4-1", 2030: "4-21", 2038: "4-25", 2000: "4-23", 1961: "4-2", 1818: "3-22" };
+for (const [y, e] of Object.entries(easters)) { const r = easter(+y); check("Easter " + y, `${r.m + 1}-${r.d}` === e, r); }
 check("ISO weeks at the year's ends", isoWeek(2026, 11, 31) === 53 && isoWeek(2027, 0, 3) === 53 && isoWeek(2027, 0, 4) === 1 && isoWeek(2024, 11, 30) === 1 && isoWeek(2020, 11, 31) === 53);
 const feb27 = monthGrid(2027, 1); check("February 2027 starts on a Monday and is exactly four weeks", feb27.length === 4 && feb27[0].days[0].d === 1 && feb27[3].days[6].d === 28);
 let ok = true; for (let y = 2020; y < 2040; y++) for (let m = 0; m < 12; m++) { const g = monthGrid(y, m), d = g.flatMap((w) => w.days).filter((x) => !x.out).map((x) => x.d); if (d.length !== new Date(y, m + 1, 0).getDate() || d.some((x, i) => x !== i + 1) || g[0].days.every((x) => x.out) || g.at(-1).days.every((x) => x.out)) ok = false; }
 check("every month from 2020 to 2039 has all its days once and no empty week", ok);
-const h27 = danishHolidays(2027, "da"), nm = (h, k) => (h.get(k) || []).map((x) => x.name).join();
+// ---- holidays ----
+const nm = (h, k) => (h.get(k) || []).map((x) => x.name).join(), h27 = holidayMap("dk", 2027, "da");
 check("Danish holidays 2027", nm(h27, "2027-03-25") === "Skærtorsdag" && nm(h27, "2027-03-26") === "Langfredag" && nm(h27, "2027-05-06") === "Kristi himmelfartsdag" && nm(h27, "2027-05-17") === "2. pinsedag" && nm(h27, "2027-12-26") === "2. juledag");
-check("Great Prayer Day ends with 2023", [...danishHolidays(2023).values()].flat().some((x) => x.name === "Store bededag") && ![...danishHolidays(2024).values()].flat().some((x) => x.name === "Store bededag"));
-check("ten public holidays a year since 2024", [...h27.values()].flat().filter((x) => x.off).length === 10, [...h27.values()].flat().filter((x) => x.off).length);
+check("Great Prayer Day ends with 2023", daysOf("dk", 2023).some((x) => x.id === "prayer") && !daysOf("dk", 2024).some((x) => x.id === "prayer"));
+check("Denmark opens with the same days as before: 10 public holidays and 5 others", [...h27.values()].flat().filter((x) => x.off).length === 10 && [...h27.values()].flat().length === 15, [...h27.values()].flat().length);
+{ // Public holidays of every country against an independent library (date-holidays), whose dates are stored in holidays.json.
+  const ref = JSON.parse(fs.readFileSync(new URL("./holidays.json", import.meta.url))), odd = []; let n = 0;
+  const known = { is: /-12-24$|-12-31$|^20(24|30)-04-(18|25)$/, es: /-12-26$/, ar: /^2024-(04-01|06-21|10-11)$/ }; // half days; the library's first day of summer a week early; regional Mondays; bridge days set by decree
+  for (const c of Object.keys(COUNTRIES)) for (const [y, list] of Object.entries(ref.dates[c])) {
+    const mine = new Set(daysOf(c, +y).filter((x) => x.level === 2 && x.y === +y).map((x) => x.n)), day = (s) => Date.parse(s + "T00:00Z") / 86400000, lib = new Set(list.map(day)), e = easter(+y), es = Date.UTC(+y, e.m, e.d) / 86400000;
+    for (const k of new Set([...mine, ...lib])) { n++; const s = new Date(k * 86400000).toISOString().slice(0, 10); if (mine.has(k) === lib.has(k) || known[c]?.test(s)) continue; if (["cl", "co", "pe"].includes(c) && (k === es || (c === "cl" && k === es - 1))) continue; /* Easter Sunday is listed there as any Sunday; Chile's Holy Saturday is missing from the library */ odd.push(c + " " + s); }
+  }
+  check(`${n} public holidays in ${Object.keys(COUNTRIES).length} countries agree with an independent library`, !odd.length && n > 2500, odd.slice(0, 8)); }
+const has = (c, y, id, d) => daysOf(c, y).some((x) => x.id === id && `${x.d}/${x.m + 1}` === d);
+check("published 2027 dates: Chile, Argentina, Colombia, Italy, Peru", has("cl", 2027, "indigenous", "21/6") && has("cl", 2027, "peter", "28/6") && has("cl", 2027, "patriasextra", "17/9") && has("cl", 2027, "encounter", "11/10") && has("ar", 2027, "guemes", "21/6") && has("ar", 2027, "sanmartin", "16/8") && has("co", 2027, "chiquinquira", "12/7") && has("it", 2027, "francis", "4/10") && has("pe", 2027, "junin", "6/8"));
+check("Mother's Day differs by country", has("dk", 2027, "mother", "9/5") && has("no", 2027, "mother", "14/2") && has("gb", 2027, "mother", "7/3") && has("es", 2027, "mother", "2/5") && has("fr", 2027, "mother", "30/5") && has("ar", 2027, "mother", "17/10") && has("mx", 2027, "mother", "10/5"));
+check("clocks change on the right days", has("dk", 2027, "clockon", "28/3") && has("dk", 2027, "clockoff", "31/10") && has("us", 2027, "clockon", "14/3") && !daysOf("co", 2027).some((x) => /clock/.test(x.id)));
+check("the June solstice of 2027 is at 14:10 UTC", Math.abs(solstice(2027, true) - Date.UTC(2027, 5, 21, 14, 10)) < 120000 && has("dk", 2027, "longest", "21/6") && has("cl", 2027, "shortest", "21/6") && has("dk", 2027, "shortest", "22/12"));
+check("every day has a name in three languages that the lettering can print", Object.values(COUNTRIES).every((C) => C.days.every(([id]) => NAMES[id]?.length === 3)) && Object.values(NAMES).every((a) => a.length === 3 && a.every((s) => s && !["clean", "classic", "hand"].some((l) => dropped(l, s).length))));
+check("no country lists a day twice", Object.values(COUNTRIES).every((C) => new Set(C.days.map((d) => d[0])).size === C.days.length), Object.entries(COUNTRIES).filter(([, C]) => new Set(C.days.map((d) => d[0])).size !== C.days.length).map(([c]) => c));
+check("ticks add and remove days", !holidayMap("dk", 2027, "en", { xmas: false }).has("2027-12-25") && nm(holidayMap("dk", 2027, "es", { mother: true }), "2027-05-09") === "Día de la Madre" && holidayMap("none", 2027, "en").size === 0);
+{ const r = proposal("dk", 2027, 7); check("the proposal covers the calendar's own twelve months", r.find((x) => x.id === "easter").dates[0].y === 2028 && r.find((x) => x.id === "xmas").dates[0].y === 2027 && r.every((x) => x.dates.length === 1)); }
+check("the country is guessed from the time zone", guessCountry("Europe/Copenhagen") === "dk" && guessCountry("America/Santiago") === "cl" && guessCountry("America/Chicago") === "us" && guessCountry("Asia/Tokyo") === "dk");
 check("month and day names", names("da").months[0] === "Januar" && names("da").days[0] === "Mandag" && names("es").days[6] === "Domingo" && names("en").months[11] === "December");
 const ev = [{ name: "Ida", kind: "birthday", day: 29, month: 1, year: 2000 }, { name: "Trip", kind: "once", day: 3, month: 6, year: 2027 }, { name: "Bo", kind: "birthday", day: 3, month: 6, year: null }];
 check("a 29 February birthday shows on the 28th in ordinary years, with the age", eventsOn(ev, 2027, 1, 28)[0]?.name === "Ida 27" && eventsOn(ev, 2028, 1, 29)[0]?.name === "Ida 28" && !eventsOn(ev, 2028, 1, 28).length);
@@ -48,6 +69,7 @@ check("a crop fills the frame and stays inside the photo", near(c.w, 3000) && ne
 c = crop(ph, { zoom: 2, cx: 1, cy: 1, rot: 1 }, 100, 100); check("a turned, zoomed crop stays inside", c.iw === 3000 && near(c.x + c.w, 3000) && near(c.y + c.h, 4000) && near(c.w, 1500));
 
 // ---- project ----
+{ const old = { ...blank(2027), holidays: "none" }; delete old.country; delete old.marks; check("a calendar saved by 0.1.0 opens", clean(old).country === "none" && clean({ ...old, holidays: "dk" }).country === "dk"); }
 const P = blank(2027); check("a new project survives cleaning unchanged", same(clean(P), P));
 for (const junk of [null, 7, [], { format: "__proto__", theme: "constructor", collages: { m0: { slots: [1, { photo: 3 }], weights: { "": ["x"], "__proto__": [1] } } }, events: [{}, null, { name: "x", day: 31, month: 1 }], startY: NaN, share: "a" }]) { const q = clean(junk, 2027); check("junk becomes a valid project", FORMATS[q.format] && THEMES[q.theme] && q.startY === 2027 && q.events.length === 0 && pages(q).length === 13); }
 check("impossible dates are refused", !cleanEvent({ name: "a", kind: "yearly", day: 31, month: 3 }) && !cleanEvent({ name: "a", kind: "once", day: 29, month: 1, year: 2027 }) && cleanEvent({ name: "a", kind: "yearly", day: 29, month: 1 }));
@@ -90,6 +112,18 @@ const full = clean(P); fill(full, pics, false); let pf = preflight(full, lib1, "
 pf = preflight(full, new Map(pics.map((f) => [f.id, { ...f, w: 640, h: 480 }])), "danish", m0); check("very small text is reported", preflight(clean({ ...P, format: "a5", share: 0.75, events: people }), new Map(), "danish", m0).findings.some((f) => /points/.test(f.text)));
 check("small photos are reported", pf.findings.some((f) => /soft/.test(f.text)));
 check("Prodigi is refused in the wrong shape, accepted in the right one", preflight(full, lib1, "prodigi", m0).findings[0].level === "stop" && !preflight(clean({ ...full, arrange: "split", orient: "l" }), lib1, "prodigi", m0).findings.some((f) => f.level === "stop"));
+
+// ---- the interface in three languages ----
+{ const gaps = (x) => (x.match(/\{\d\}/g) || []).sort().join(), read = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  const bad = TEXTS.filter((r) => r.length !== 3 || r.some((x) => !x) || gaps(r[0]) !== gaps(r[1]) || gaps(r[0]) !== gaps(r[2])); check("every text exists in English, Danish and Spanish with the same gaps", !bad.length, bad[0]);
+  check("no text is listed twice", new Set(TEXTS.map((r) => r[0])).size === TEXTS.length, TEXTS.map((r) => r[0]).filter((x, i, a) => a.indexOf(x) !== i));
+  const html = read("index.html"), body = html.slice(html.indexOf("<body>")).replace(/<script[^]*?<\/script>/g, ""), plain = (x) => x.replace(/&amp;/g, "&"), same = new Set(["Collage", "Calendar", "‹", "›"]);
+  const texts = [...body.matchAll(/>([^<]+)</g)].map((m) => plain(m[1]).trim()).concat([...body.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map((m) => plain(m[1]))).filter((x) => /[A-Za-z]/.test(x) && !same.has(x));
+  const missing = texts.filter((x) => !known(x)); check(`all ${texts.length} texts of the page can be translated`, !missing.length, missing);
+  const js = ["app.js", "src/check.js"].map(read).join("\n"), keys = [...js.matchAll(/\b(?:t|tn)\(([^;]*)/g)].flatMap((m) => [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((q) => q[1])).filter((k) => /^[A-Z{].*[ .:…]/.test(k)); const lost = [...new Set(keys)].filter((k) => !known(k)); check(`all ${new Set(keys).size} sentences in the code can be translated`, keys.length > 60 && !lost.length, lost);
+  const named = [...Object.values(FORMATS).filter((f) => f.cm).map((f) => f.name), ...Object.values(THEMES).map((x) => x.name), ...Object.values(PROFILES).flatMap((x) => [x.name, x.note]), ...Object.values(COUNTRIES).map((x) => x.note).filter(Boolean), ...[...js.matchAll(/EXAMPLES = (.*);/g)].flatMap((m) => [...m[1].matchAll(/\["([^"]+)"/g)].map((q) => q[1]))]; check("names of formats, colours, outputs and examples too", named.length > 25 && named.every(known), named.filter((x) => !known(x)));
+  setLang("da"); const da = preflight(P, new Map(), "danish", m0).findings[0].text; setLang("es"); const es = tn(1, "{0} photo", "{0} photos") + tn(2, "{0} photo", "{0} photos"); setLang("en");
+  check("texts come out in the chosen language", /rammer har intet foto/.test(da) && es === "1 foto2 fotos", [da, es]); check("the language follows the browser, or the choice made", chooseLang(["da-DK", "en"]) === "da" && chooseLang(["es-CL"]) === "es" && chooseLang(["fr", "sv"]) === "en" && chooseLang(["da"], "es") === "es" && Object.keys(LANGS).length === 3); }
 
 // ---- Exif ----
 { const b = new ArrayBuffer(200), d = new DataView(b), t = 12; d.setUint16(0, 0xffd8); d.setUint16(2, 0xffe1); d.setUint16(4, 150); d.setUint32(6, 0x45786966); d.setUint16(t, 0x4949); d.setUint16(t + 2, 42, true); d.setUint32(t + 4, 8, true); d.setUint16(t + 8, 1, true);

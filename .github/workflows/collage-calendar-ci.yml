@@ -1,6 +1,6 @@
 name: Collage Calendar tests
 
-# Dates and Danish holidays, collage geometry, the layout of every format and arrangement, the PDF's page boxes, the saved
+# Dates, the holidays of 19 countries against an independent library, the translations, collage geometry, the layout of every format and arrangement, the PDF's page boxes, the saved
 # file and matching versions; then the whole page in a browser, with the PDF compared to the screen.
 on:
   push:
@@ -20,7 +20,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

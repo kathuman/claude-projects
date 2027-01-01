@@ -8,16 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><h1>Collage <span>Calendar</span></h1><span class="sub">how it works, and what to check before printing</span></div>
-  <nav class="topnav"><a class="back-link" href="./">Open the app</a><a class="back-link" href="../">← All projects</a></nav>
+  <nav class="topnav" aria-label="Language"><a class="back-link" href="about.html" lang="en" aria-current="page">English</a><a class="back-link" href="about.da.html" lang="da">Dansk</a><a class="back-link" href="about.es.html" lang="es">Español</a><a class="back-link" href="./">Open the app</a><a class="back-link" href="../">← All projects</a></nav>
 </header>
 <div class="doc">
 <nav class="toc" aria-label="Sections">
-  <a href="#start">Start</a><a href="#photos">Photos</a><a href="#collage">Collage and frames</a><a href="#dates">Dates</a><a href="#formats">Formats</a><a href="#pdf">The PDF</a><a href="#printing">Having it printed</a><a href="#keep">Keeping your work</a><a href="#limits">Limits</a><a href="#credits">Credits</a>
+  <a href="#start">Start</a><a href="#language">Language</a><a href="#photos">Photos</a><a href="#collage">Collage and frames</a><a href="#holidays">Holidays</a><a href="#dates">Your own dates</a><a href="#formats">Formats</a><a href="#pdf">The PDF</a><a href="#printing">Having it printed</a><a href="#keep">Keeping your work</a><a href="#limits">Limits</a><a href="#credits">Credits</a>
 </nav>
 <article>
 <h2>From your photos to a printed calendar</h2>
@@ -25,6 +25,8 @@
 <section id="start"><h2>Start</h2>
 <p>Add your photos, press <b>Fill by month taken</b>, then go through the pages and adjust. <b>Make PDF</b> gives the file to print. If you have no photos at hand, the sample pictures show how it works.</p>
 <p>A new calendar opens as A4, upright, 13 pages: a cover and twelve months, photos above the days.</p></section>
+<section id="language"><h2>Language</h2>
+<p>The app is in English, Danish and Spanish. It starts in your browser's language, and you can change it at the top of the page. The printed calendar has its own language, under Calendar. If the two were the same, changing the app changes the calendar too. To print in another language, set the calendar's language afterwards.</p></section>
 <section id="photos"><h2>Photos</h2>
 <p>JPEG, PNG, WebP and AVIF work in every current browser. HEIC photos from an iPhone open in Safari only; elsewhere, export them as JPEG first.</p>
 <p><b>Fill by month taken</b> reads the date stored in each JPEG and puts the photo in that month. Photos without a date, or beyond what the month holds, fill the frames that are left. <b>Fill in order</b> ignores dates. Neither replaces a photo you have already placed.</p>
@@ -32,9 +34,15 @@
 <section id="collage"><h2>Collage and frames</h2>
 <ul><li><b>Choose a collage</b> under the page. There are 21, for one to twelve photos.</li><li><b>Drag a photo</b> to move it inside its frame. Zoom with the slider, or with Ctrl and the mouse wheel.</li><li><b>Drag the white handles</b> to change the size of the frames.</li><li><b>Drag from the tray</b> to a frame, or click a frame and then a photo.</li><li><b>Keys:</b> arrows move, + and − zoom, Delete takes the photo out, Ctrl+Z undoes.</li></ul>
 <p>On a touch screen, tap a frame once to select it, then drag.</p></section>
-<section id="dates"><h2>Dates</h2>
+<section id="holidays"><h2>Holidays</h2>
+<p>Under <b>Dates</b>, choose the country where the calendar will hang. The app starts with the one your computer's time zone points to. There are 19: Argentina, Chile, Colombia, Denmark, England and Wales, Finland, France, Germany, Iceland, Ireland, Italy, Mexico, the Netherlands, Norway, Peru, Portugal, Spain, Sweden and the United States.</p>
+<ul><li><b>Public holidays</b> are ticked and print in colour.</li><li><b>More days worth marking</b> are proposals: Mother's Day, clock changes, Advent, Sankthans and others that fit the country. A few that calendars there usually name are ticked; the rest are up to you. They print in grey.</li></ul>
+<p>The dates are worked out by rule for any year, and checked against an independent library for 2024 to 2036. Only national holidays are ticked; regional ones are not complete. Governments change holidays, sometimes late: <b>Argentina</b> adds bridge days by decree, and <b>Peru</b> has announced that some holidays may move to Mondays. Check the official list before you print many.</p>
+<p>Weeks start on Monday and are numbered by ISO 8601, for every country.</p></section>
+<section id="dates"><h2>Your own dates</h2>
+<p>Press an example, such as <b>Wedding anniversary</b> or <b>Passport expires</b>, and fill in the day. Or type your own.</p>
 <p>A birthday with a year of birth prints the age reached: “Anna 40”. Someone born on 29 February is shown on the 28th in ordinary years. You can paste a whole list at once.</p>
-<p>Danish holidays are worked out from the date of Easter, so any year works. Public holidays are in colour; days such as Fastelavn, Grundlovsdag and Juleaften are named in grey. Great Prayer Day (Store bededag) stops after 2023, when it was abolished. Weeks start on Monday and are numbered as in Denmark (ISO 8601).</p></section>
+<p>If a day is crowded, public holidays come first, then your dates, then the rest.</p></section>
 <section id="formats"><h2>Formats</h2>
 <table><tr><th>Wall calendar</th><td>A3, A4, A5, square 21 and 30 cm, slim 14.8 × 40 cm</td></tr><tr><th>Year poster</th><td>A3, A2, B2 (50 × 70 cm), B1 (70 × 100 cm)</td></tr></table>
 <p>The dots along the top of a wall calendar show where the spiral goes. They are not printed. Dates and titles stay clear of it; keep faces clear of it too.</p></section>
@@ -44,11 +52,11 @@
 <section id="printing"><h2>Having it printed</h2>
 <p>In Denmark, LumaPrint and Monsterbilligt advertise spiral calendars from a single copy. LaserTryk lists prices from 10 copies. Prices and terms change, so check them before you order. Ask whether they accept a finished PDF and where the hanging hook goes.</p></section>
 <section id="keep"><h2>Keeping your work</h2>
-<p>The calendar is saved in this browser as you work. Clearing the browser's data deletes it, and some browsers clear sites you have not visited for a while. <b>Save</b> puts the calendar and its photos in one file, which <b>Open</b> reads on any computer.</p></section>
+<p>The calendar is saved in this browser as you work. Clearing the browser's data deletes it, and some browsers clear sites you have not visited for a while. <b>Save</b> puts the calendar and its photos in one file, which <b>Open file</b> reads on any computer.</p></section>
 <section id="limits"><h2>Limits</h2>
-<ul><li><b>No sample has been printed and checked yet.</b> Order one copy first.</li><li><b>Colours are RGB.</b> Print shops print in CMYK and convert; bright blues and greens turn duller. Black text in the Paper colours is stored as black ink only, so it stays sharp.</li><li><b>It is not a certified PDF/X file,</b> which a few services ask for.</li><li>Emoji and non-Latin letters are not in the lettering. The app leaves them out and tells you.</li><li>Only Danish holidays are built in.</li></ul></section>
+<ul><li><b>No sample has been printed and checked yet.</b> Order one copy first.</li><li><b>Colours are RGB.</b> Print shops print in CMYK and convert; bright blues and greens turn duller. Black text in the Paper colours is stored as black ink only, so it stays sharp.</li><li><b>It is not a certified PDF/X file,</b> which a few services ask for.</li><li>Emoji and non-Latin letters are not in the lettering. The app leaves them out and tells you.</li></ul></section>
 <section id="credits"><h2>Credits</h2>
-<p>Lettering: Barlow, Crimson Text and Kalam, under the SIL Open Font License. PDF writing: pdf-lib and its fontkit, under the MIT License.</p></section>
+<p>Lettering: Barlow, Crimson Text and Kalam, under the SIL Open Font License. PDF writing: pdf-lib and its fontkit, under the MIT License. Holiday dates checked against date-holidays (data CC BY-SA 3.0).</p></section>
 </article>
 </div>
 </body>

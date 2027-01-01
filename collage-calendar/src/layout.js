@@ -1,9 +1,10 @@
 // Lays out one page as a list of drawing operations in millimetres from the top-left trim corner. The screen and the PDF
 // draw the same list, so what is shown is what prints. `measure(text, weight, size)` gives a width in mm. No DOM.
-import { THEMES, BINDING, size } from "./project.js?v=0.1.0";
-import { template, split } from "./collage.js?v=0.1.0";
-import { monthGrid, isoWeek, daysIn, weekday, key, danishHolidays, names, eventsOn, addMonths } from "./dates.js?v=0.1.0";
-import { printable } from "./glyphs.js?v=0.1.0";
+import { THEMES, BINDING, size } from "./project.js?v=0.2.0";
+import { template, split } from "./collage.js?v=0.2.0";
+import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.2.0";
+import { holidayMap } from "./holidays.js?v=0.2.0";
+import { printable } from "./glyphs.js?v=0.2.0";
 
 export function fit(s, w, weight, sz, measure) {
   if (measure(s, weight, sz) <= w) return s;
@@ -35,9 +36,11 @@ export function layoutPage(p, page, measure, bleed = 3) {
 
   rect(-B, -B, w + 2 * B, h + 2 * B, T.bg);
   const L = names(p.lang), cache = {};
-  const holidays = (y) => (p.holidays === "dk" ? (cache[y] ||= danishHolidays(y, p.lang)) : new Map());
-  const marks = (y, m, d) => [...(holidays(y).get(key(y, m, d)) || []).map((x) => ({ name: clean(x.name), off: x.off, hol: true })),
-    ...eventsOn(p.events, y, m, d).map((x) => ({ ...x, name: clean(x.name) }))].filter((x) => x.name);
+  const holidays = (y) => (cache[y] ||= holidayMap(p.country, y, p.lang, p.marks));
+  const marks = (y, m, d) => { // public holidays, then the user's own dates, then the rest: if room runs out, the least important go first
+    const h = (holidays(y).get(key(y, m, d)) || []).map((x) => ({ name: clean(x.name), off: x.off, hol: true }));
+    return [...h.filter((x) => x.off), ...eventsOn(p.events, y, m, d).map((x) => ({ ...x, name: clean(x.name) })), ...h.filter((x) => !x.off)].filter((x) => x.name);
+  };
   const red = (y, m, d) => weekday(y, m, d) === 6 || (holidays(y).get(key(y, m, d)) || []).some((x) => x.off);
 
   function photos(box) {
