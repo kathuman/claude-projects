@@ -32,7 +32,9 @@ function enter(next) {
 }
 const other = () => (studio() ? "calendar" : "collages");
 function sections() { for (const m of Object.keys(KEYS)) { if (m === mod) $("m-" + m).setAttribute("aria-current", "page"); else $("m-" + m).removeAttribute("aria-current"); } for (const v of ["photos", "col", "cal", "dates"]) $("t-" + v).hidden = !tabsOf[mod].includes(v); }
-const follow = () => { const m = location.hash === "#collages" ? "collages" : "calendar"; if (busy) history.replaceState(null, "", "#" + mod); else enter(m); };
+const follow = () => { const m = location.hash === "#collages" ? "collages" : "calendar"; if (busy) { wanted = m; history.replaceState(null, "", "#" + mod); } else enter(m); };
+let wanted = null; // a section asked for while photos were being read: shown when that is done
+function free() { busy--; if (!busy && wanted) { const m = wanted; wanted = null; enter(m); history.replaceState(null, "", "#" + mod); } }
 
 // ---- changes, undo, saving ----
 function change(tag, f) {
@@ -136,7 +138,7 @@ async function prepare(rec) { // upright size, and a smaller copy for the screen
   big.close(); return rec;
 }
 const bare = ({ id, name, size, blob, w, h, date, at }) => ({ id, name, size, blob, w, h, date, at, in: mod });
-async function addFiles(files, into) { busy++; try { return await readFiles(files, into); } finally { busy--; } }
+async function addFiles(files, into) { busy++; try { return await readFiles(files, into); } finally { free(); } }
 async function readFiles(files, into) {
   const bad = [], added = []; let n = 0;
   for (const f of files) {
@@ -257,7 +259,7 @@ async function openFile(f, sure) {
     const recs = []; for (const ph of r.photos) recs.push(await prepare({ ...ph, at: Date.now() + recs.length })); // read everything before replacing anything
     if (home !== mod) { busy--; enter(home); busy++; history.replaceState(null, "", "#" + home); }
     const old = [...photos.keys()]; P = next; photos.clear(); await store.dropPhotos(old).catch(lost); for (const x of recs) { photos.set(x.id, x); store.addPhoto(bare(x)).catch(lost); } past.length = 0; cur = sel = 0; tray(); refresh(); toast(t(studio() ? "Collages opened." : "Calendar opened."));
-  } catch (e) { toast(t(known(e.message) ? e.message : "This file could not be opened.")); } finally { busy--; }
+  } catch (e) { toast(t(known(e.message) ? e.message : "This file could not be opened.")); } finally { free(); }
 }
 const dlg = $("dlg"), close = () => dlg.close();
 function ask(title, text, yes, f, extra) { dlg.replaceChildren(el("h2", { textContent: title }), el("p", { textContent: text }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: close }), ...(extra ? [extra] : []), el("button", { className: "btn primary", textContent: yes, onclick: () => { close(); f(); } }))); dlg.showModal(); }
@@ -348,7 +350,7 @@ for (const b of $("ev-kind").children) b.onclick = () => setKind(b.dataset.v); t
 $("ev-form").onsubmit = (e) => { e.preventDefault(); const v = cleanEvent({ name: $("ev-name").value, day: +$("ev-day").value, month: +$("ev-month").value, year: $("ev-year").value ? +$("ev-year").value : null, kind }); if (!v) { toast(t("That date does not exist. Check the day, month and year.")); return; } change("ev", () => P.events.push(v)); lastTag = ""; $("ev-name").value = $("ev-day").value = $("ev-year").value = ""; $("ev-name").focus(); };
 $("ev-paste").onclick = () => { const r = parseDates($("ev-list").value); change("ev", () => P.events.push(...r.good)); lastTag = ""; $("ev-list").value = r.bad.join("\n"); toast(tn(r.good.length, "{0} date added.", "{0} dates added.") + (r.bad.length ? " " + tn(r.bad.length, "Could not read {0} line, left in the box.", "Could not read {0} lines, left in the box.") : "")); };
 $("files").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f); }; $("fill-date").onclick = () => fillAll(true); $("fill-order").onclick = () => fillAll(false);
-$("sample").onclick = async (e) => { e.target.disabled = true; busy++; const { samplePicture } = await import("./src/sample.js?v=0.3.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(!studio()); e.target.disabled = false; busy--; };
+$("sample").onclick = async (e) => { e.target.disabled = true; busy++; const { samplePicture } = await import("./src/sample.js?v=0.3.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(!studio()); e.target.disabled = false; free(); };
 $("prev").onclick = () => go(cur - 1); $("next").onclick = () => go(cur + 1); $("undo").onclick = undo; $("save").onclick = saveFile; $("export").onclick = exportDialog;
 $("open").onclick = () => (dirty() ? ask(t(studio() ? "Open other collages?" : "Open another calendar?"), t(studio() ? "They replace the ones you are working on." : "It replaces the one you are working on."), t("Choose file"), () => $("open-file").click(), el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : $("open-file").click()); $("open-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openFile(f); };
 $("new").onclick = () => studio() ? ask(t("Start over?"), t("Your collages and their photos are removed from this browser. The calendar is not touched."), t("Start new"), () => { P = blankStudio(); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : ask(t("Start a new calendar?"), t("Your pages and photos are removed from this browser. Your dates are kept."), t("Start new"), () => { const { events, country, marks } = P; P = Object.assign(fresh(), { events, country, marks }); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } }));
@@ -368,4 +370,4 @@ try {
   all.sort((x, y) => (x.at || 0) - (y.at || 0)); refresh(); let n = 0;
   for (const r of all) { $("photo-hint").textContent = t("Opening photo {0} of {1}…", ++n, all.length); try { (r.in === "collages" ? rest.collages.photos : photos).set(r.id, await prepare(r)); } catch { /* unreadable: leave its frame empty */ } }
 } catch { lost(); }
-busy--; tray(); refresh(); follow(); document.documentElement.dataset.ready = "1";
+free(); tray(); refresh(); follow(); document.documentElement.dataset.ready = "1";
