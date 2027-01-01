@@ -7,9 +7,9 @@ final class RadioTests: XCTestCase {
     private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
     private func text(_ part: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", part, part)).firstMatch }
 
-    /// By label, in any case: WebKit reports text as the style sheet shows it, in capitals.
+    /// By label, in any case: WebKit reports text as the style sheet shows it, in capitals, and a button that stays pressed is a switch.
     private func press(_ label: String) {
-        let b = app.webViews.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+        let b = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
         if !b.waitForExistence(timeout: 10) { print("buttons on the screen: \(app.webViews.buttons.allElementsBoundByIndex.map(\.label))") }
         b.tap()
     }
