@@ -1,7 +1,7 @@
 /* World Radio Map — the site's blueprint theme (the same tokens as the other apps) */
 :root{--bg:#0a2f52;--panel:#0d3a63;--panel-2:#082444;--line:#2a5580;--ink:#bfe4ff;--ink-dim:#8fd0f2;--ink-faint:#7fb4d3;
   --accent:#7dd3fc;--accent-ink:#04202b;--warn:#ffcf4a;--good:#7ee0a0;--bad:#ff8a7a;
-  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--head:'Rajdhani','Arial Narrow',sans-serif;--body:'Barlow','Helvetica Neue',Arial,sans-serif;color-scheme:dark}
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--head:'Rajdhani','Roboto Condensed','sans-serif-condensed','Avenir Next Condensed','Arial Narrow','Arial Narrow',sans-serif;--body:'Barlow','Helvetica Neue',Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -126,7 +126,7 @@ dialog label{display:block;font-size:15px;margin-bottom:6px}dialog textarea{widt
 @media(max-width:1340px){footer .t{display:none}#wbox{width:180px}}
 @media(max-width:1000px){body{grid-template-columns:320px minmax(0,1fr)}footer .t,#site{display:none}#wbox{width:150px}}
 /* Spanish and Danish words are longer */
-:is(:lang(es),:lang(da)) #tabs button{padding-inline:5px;letter-spacing:.01em;font-size:13px}
+:is(:lang(es),:lang(da)) #tabs{padding-inline:8px;gap:0}:is(:lang(es),:lang(da)) #tabs button{padding-inline:5px;letter-spacing:.01em;font-size:13px}
 #dock,#more{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -145,7 +145,7 @@ article code{font:14px var(--mono);overflow-wrap:anywhere}
 /* Phones: one thing at a time. The map or a list fills the screen, the bottom bar switches, and the player is one row that opens on demand. */
 @media (max-width:760px),(max-height:480px) and (pointer:coarse){
 body{grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr)}
-.topbar{padding:7px 12px;flex-wrap:nowrap;gap:8px}.brand{flex-wrap:nowrap;align-items:center}.sub,.ver{display:none}h1{font-size:18px;white-space:nowrap}
+.topbar{padding:7px 12px;flex-wrap:nowrap;gap:8px}.brand{flex-wrap:nowrap;align-items:center;min-width:0;overflow:hidden}.topnav{flex:none}.sub,.ver{display:none}h1{font-size:18px;white-space:nowrap}
 .topnav{flex-wrap:nowrap;gap:5px}.topnav .back-link{padding:6px 7px;white-space:nowrap}.topnav span{display:none}
 body:not(.native) #about{display:none}.phone{display:inline}.native h1{display:none}.native .ver{display:inline}
 .notice{padding:4px 12px;font-size:13px}.notice span{display:none}body[data-pane=list] .notice{display:none}

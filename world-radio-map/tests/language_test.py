@@ -14,6 +14,7 @@ def route(r):
   u=r.request.url
   if '/app.js' in u:return r.fulfill(content_type='text/javascript',body=open(HERE+'/app.js').read().rstrip()[:-1]+';window.inside=x=>eval(x)}')      # a door to the page's own variables
   if u.startswith('http://localhost'):return r.continue_()
+  if 'https://fonts.g' in u:return r.continue_()                 # the real lettering: widths matter here
   if 'radio-browser' in u:return r.fulfill(json=ST if 'search' in u else {},headers={'access-control-allow-origin':'*'})
   if 'api.github.com' in u:return r.fulfill(json=[dict(tag_name='world-radio-map-v9.9.9',body='uninstall',published_at='2027-02-01',assets=[dict(name='a.apk',browser_download_url='https://github.com/kathuman/claude-projects/a.apk')])],headers={'access-control-allow-origin':'*'})
   r.abort()
@@ -34,7 +35,7 @@ with sync_playwright() as p:
     keep=dict(favs=[short(s) for s in ST[5:12]],recent=[short(ST[0])],vol=80,issues=ISS)
     if lang:keep['lang']=lang
     c.add_init_script(("window.sent=[];window.RadioAndroid={postMessage(m){sent.push(JSON.parse(m))}};" if native else "")+"if(!localStorage.getItem('world-radio-map.v1'))localStorage.setItem('world-radio-map.v1',"+json.dumps(json.dumps(keep))+")")
-    g.goto(f'http://localhost:{srv.server_port}/{q}');g.wait_for_function("window.inside&&inside('loading')===false");return g
+    g.goto(f'http://localhost:{srv.server_port}/{q}');g.wait_for_function("window.inside&&inside('loading')===false");g.evaluate('document.fonts.ready.then(()=>0)');return g
   pic=lambda g,n:PIC and g.screenshot(path=f'{PIC}/{n}.png')
   for loc,l,w1,w2 in(('es-CL','es','Favoritas','Dinamarca'),('da-DK','da','Favoritter','Danmark')):
     for w,h,native in((390,800,True),(360,640,False),(360,640,True),(1440,850,False),(1024,700,False)):
