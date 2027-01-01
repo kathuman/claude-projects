@@ -1,7 +1,7 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,VERSION='0.7.0',NATIVE=window.RadioAndroid||null;   // RadioAndroid: the Android app's bridge
+const C=window.RadioCore,VERSION='0.8.0',ANDROID=window.RadioAndroid||null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
@@ -10,7 +10,7 @@ const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',st
 let saved={favs:[],recent:[],vol:80,issues:{},key:true};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d)saved={...saved,...d}}catch{}
 let warned=false;
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{if(!warned){warned=true;toast('This browser is not letting the app save. Use Save backup under Favourites.')}}}
+function persist(){const d=JSON.stringify(saved);IOS?.keep(d);try{localStorage.setItem(KEY,d)}catch{if(!warned){warned=true;toast('This browser is not letting the app save. Use Save backup under Favourites.')}}}
 const names=(()=>{try{return new Intl.DisplayNames(['en'],{type:'region'})}catch{return null}})();
 const cname=c=>{try{return names?.of(c)||c}catch{return c}};
 const fmt=n=>n.toLocaleString('en');
@@ -389,8 +389,8 @@ cv.onkeydown=e=>{const m={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],Arr
    servers refuse to play at all. So each address is tried as readable first, then plainly. Chrome copies the sound of the one
    player (captureStream); Firefox has to route it through the analyser, so there readable stations get a player of their own;
    Safari offers no dependable way. tests/cors_survey.py: 179 of 195 popular stations were readable on 31 December 2026. */
-const TAP=HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElement.prototype.mozCaptureStream?'route':'';
-const plain=$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
+const TAP=IOS?'':HTMLMediaElement.prototype.captureStream?'copy':HTMLMediaElement.prototype.mozCaptureStream?'route':'';
+const plain=IOS?.player||$('audio'),routed=TAP==='route'?new Audio():plain,players=new Set([plain,routed]);
 let au=plain,now={u:'',tap:0};const unreadable=new Set;
 let castTo='',ac=null,cur=null,state='idle',tries=[],turn=0,hls=null,wd=0,queue=[];
 function say(st,msg){state=st;const on=st==='live'||st==='wait';$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play');
@@ -410,7 +410,7 @@ function play(s,keep){
   if(castTo){castPlay();if(tab==='recent')compute();else{draw();mark()}return}
   const t=turn;if(TAP==='route'&&ac&&ac.state!=='running')Promise.race([ac.resume(),new Promise(k=>setTimeout(k,600))]).catch(()=>{}).then(()=>attempt(t));else attempt(t);
   fetch('https://'+servers[0]+'/json/url/'+encodeURIComponent(s.id)).catch(()=>{});   // counts the listen, as the directory asks
-  if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:where(s),album:'World radio map'});
+  if(!IOS&&'mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:where(s),album:'World radio map'});
   if(tab==='recent')compute();else{draw();mark()}
 }
 function mark(){document.querySelectorAll('#list li').forEach(l=>l.classList.toggle('on',!!l.dataset.id&&l.dataset.id===cur?.id))}
@@ -420,7 +420,7 @@ function attempt(t){
     if(navigator.onLine===false){say('bad','You are offline, so nothing was recorded against this station.');return}
     const k=C.failure([cur.u,cur.u2].filter(Boolean),location.protocol==='https:'&&!NATIVE);
     C.unmark(saved.issues,cur.id,['silent','blocked']);C.mark(saved.issues,strip(cur),k,'app',Date.now());persist();
-    say('bad',k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the Android app can usually play it.':'No answer from this station. Marked on the map. Try the next one.');compute();return}
+    say('bad',k==='blocked'?'This station streams without encryption, which your browser blocks. Marked on the map; the phone apps can usually play it.':'No answer from this station. Marked on the map. Try the next one.');compute();return}
   say('wait','Tuning in…');clearTimeout(wd);unwave();if(hls){hls.destroy();hls=null}
   now=next;const{u,tap}=now,h=isHls(u)&&hlsjs&&(!!tap||!ownHls);
   if(TAP==='route'&&tap&&ac?.state!=='running'){               // the routed player would be silent
@@ -461,7 +461,7 @@ function wave(){
   if(ok&&TAP==='copy')try{const st=au.captureStream();if(srcNode)srcNode.disconnect();srcNode=null;
       const tie=()=>{if(!srcNode&&st.getAudioTracks().length){srcNode=ac.createMediaStreamSource(st);srcNode.connect(an)}};tie();if(!srcNode)st.onaddtrack=tie}catch{ok=false}
   wv.setAttribute('aria-label',ok?(scope()?'Oscilloscope':'Spectrum analyser')+' of the station playing':'No sound display');
-  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound':'This browser cannot show the sound';return}
+  if(!ok){flat();$('wmsg').textContent=TAP?'This station does not share its sound':IOS?'No sound display on iPhone':'This browser cannot show the sound';return}
   loud=.05;refDb=-60;caps=[];wraf=requestAnimationFrame(wdraw);
 }
 function wdraw(t){
@@ -498,7 +498,8 @@ function random(){const ok=dots.filter(s=>!saved.issues[s.id]?.k.silent&&!saved.
 $('play').onclick=toggle;$('next').onclick=()=>hop(1);$('prev').onclick=()=>hop(-1);$('rand').onclick=random;
 $('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').oninput=e=>{if(castTo){CAST?.volume(e.target.value/100);return}saved.vol=+e.target.value;for(const p of players)p.volume=saved.vol/100;persist()};
 if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
-let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;if(m){slT=setTimeout(()=>{if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'},m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
+function asleep(){if(state==='live'||state==='wait')stop('Stopped by the sleep timer');$('sleep').value='0'}
+let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;IOS?.sleep(m);if(m){if(!IOS)slT=setTimeout(asleep,m*6e4);toast('Radio stops in '+m+' minutes')}else toast('Sleep timer off')};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
   if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='f'&&cur)toggleFav(cur)});
 
@@ -536,7 +537,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeReport()});
 function drawKinds(){const n={};for(const s of problems())for(const k of kinds(s))n[k]=(n[k]||0)+1;
   $('kinds').replaceChildren(...['',...SHAPE].filter(k=>!k||n[k]||k===probKind).map(k=>{const b=document.createElement('button');b.className=k?'k-'+k:'';b.textContent=k?C.PROBLEMS[k].name+' '+(n[k]||0):'All';b.title=k?C.PROBLEMS[k].help:'';b.setAttribute('aria-pressed',k===probKind);b.onclick=()=>{probKind=k;reset();compute()};return b}))}
 let testing=0;
-const probe=s=>new Promise(done=>{const a=new Audio();a.muted=true;a.preload='auto';const end=r=>{clearTimeout(t);a.oncanplay=a.onerror=null;a.removeAttribute('src');a.load();done(r)},t=setTimeout(()=>end(false),12000);a.oncanplay=()=>end(true);a.onerror=()=>end(false);a.src=s.u});
+const probe=s=>IOS?IOS.probe(s.u):new Promise(done=>{const a=new Audio();a.muted=true;a.preload='auto';const end=r=>{clearTimeout(t);a.oncanplay=a.onerror=null;a.removeAttribute('src');a.load();done(r)},t=setTimeout(()=>end(false),12000);a.oncanplay=()=>end(true);a.onerror=()=>end(false);a.src=s.u});
 $('retest').onclick=async()=>{
   if(testing){testing=0;return}
   const L=Object.values(saved.issues).filter(e=>(e.k.silent||e.k.blocked)&&!e.s.hls&&!/\.m3u8/i.test(e.s.u)).map(e=>e.s);
@@ -572,7 +573,7 @@ function castNext(){clearTimeout(cwd);castNote();
 function castNote(){$('wmsg').textContent=castTo?'Playing on '+castTo:''}
 function outState(){$('outbtn').setAttribute('aria-pressed',!!castTo);$('outnow').textContent=castTo?'Playing on '+castTo+'.':'Playing on this '+(NATIVE||matchMedia('(pointer:coarse)').matches?'phone, or the Bluetooth speaker it is connected to.':'computer, or the Bluetooth speaker it is connected to.');
   $('castgo').hidden=!!castTo;$('castend').hidden=!castTo}
-const castHelp=t=>{$('casthelp').textContent=t};
+const castHelp=t=>{const e=$('casthelp');if(e)e.textContent=t};
 const CASTINFO='Choose a speaker or a speaker group on the same Wi-Fi as this device.';
 
 /* Chrome and Edge: Google's script, fetched only when someone opens the speaker panel (or was casting before) */
@@ -598,19 +599,20 @@ function webCaster(){
   });
 }
 const cast_=()=>window.cast.framework;
-if(NATIVE)CAST={choose:()=>NATIVE.castChoose(),end:()=>NATIVE.castEnd(),stop:()=>NATIVE.castStop(),volume:v=>NATIVE.castVolume(v),load:m=>NATIVE.castLoad(m.url,m.type,m.title,m.sub)};
+if(ANDROID)CAST={choose:()=>NATIVE.castChoose(),end:()=>NATIVE.castEnd(),stop:()=>NATIVE.castStop(),volume:v=>NATIVE.castVolume(v),load:m=>NATIVE.castLoad(m.url,m.type,m.title,m.sub)};
 $('outbtn').onclick=()=>{outState();$('out').showModal();castHelp(CASTINFO);
-  if(!NATIVE){$('castgo').disabled=true;webCaster().then(()=>{$('castgo').disabled=false},m=>castHelp(m))}};
+  if(IOS)castHelp('');else if(!ANDROID){$('castgo').disabled=true;webCaster().then(()=>{$('castgo').disabled=false},m=>castHelp(m))}};
 $('castgo').onclick=async()=>{try{await CAST.choose();if(!NATIVE&&castTo)$('out').close()}catch(e){if(e!=='cancel')castHelp('No speaker answered. Is it on, and on the same Wi-Fi as this device?')}};
 $('castend').onclick=()=>CAST?.end();
 $('btout').onclick=()=>NATIVE.output();$('btpair').onclick=()=>NATIVE.bluetooth();
-$('btacts').hidden=!NATIVE;$('btweb').hidden=!!NATIVE;
+$('btacts').hidden=!NATIVE;$('btweb').hidden=!!ANDROID;
+if(IOS){document.querySelectorAll('.gcast').forEach(e=>e.hidden=true);$('bth').textContent='AirPlay and Bluetooth';$('btout').textContent='Choose AirPlay or Bluetooth';$('btpair').hidden=true;$('btweb').textContent='Connect a new Bluetooth speaker in the iPhone\'s Settings first. After that it appears in this list.'}
 window.radioCastHelp=castHelp;                                 // the Android app explains itself here
-outState();if(NATIVE)NATIVE.castReady();else if(saved.cast)webCaster().catch(()=>{});
+outState();if(ANDROID)NATIVE.castReady();else if(!IOS&&saved.cast)webCaster().catch(()=>{});
 
 /* ---------- telling others about the app ---------- */
 const HOME='https://kathuman.github.io/claude-projects/world-radio-map/';
-const PITCH='I am listening to radio stations from all over the world on this map. It is free and needs no account:\n'+HOME+'\n\nThere is an Android app too:\n'+HOME+'about.html#android';
+const PITCH='I am listening to radio stations from all over the world on this map. It is free and needs no account:\n'+HOME+'\n\nThere are Android and iPhone versions too:\n'+HOME+'about.html#phones';
 const line=t=>encodeURIComponent(t.replace(/\r?\n/g,'\r\n'));
 function links(){const t=$('smsg').value;$('smail').href='mailto:?subject='+line('World Radio Map')+'&body='+line(t);$('ssms').href='sms:?&body='+encodeURIComponent(t)}
 $('smsg').value=PITCH;links();$('smsg').oninput=links;
@@ -620,7 +622,7 @@ $('sother').onclick=async()=>{if(NATIVE)NATIVE.share($('smsg').value);else try{a
 $('scopy').onclick=async()=>{const m=$('smsg');try{await navigator.clipboard.writeText(m.value);$('snote').textContent='Copied. Paste it where you like.'}catch{m.focus();m.select();$('snote').textContent=document.execCommand('copy')?'Copied. Paste it where you like.':'Select the text above and copy it.'}};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
 
-/* ---------- Android app: is there a newer version? ---------- */
+/* ---------- phone apps: is there a newer version? ---------- */
 $('update').hidden=!NATIVE;
 $('update').onclick=()=>{$('updates').showModal();check()};
 async function check(){
@@ -629,17 +631,17 @@ async function check(){
     const r=await fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
     if(r.status===403||r.status===429){m.textContent='GitHub is not taking more questions from this network for now. Try again in an hour.';return}
     if(!r.ok)throw 0;
-    const l=C.latest(await r.json(),VERSION);
+    const l=C.latest(await r.json(),VERSION,IOS?'ipa':'apk');
     if(!l)throw 0;
     if(!C.newer(l.version,VERSION)){m.textContent='You have the newest version, '+VERSION+'.';return}
-    m.textContent='Version '+l.version+' is out'+(l.date?' ('+l.date+')':'')+'. You have '+VERSION+'.';g.href=l.url;g.hidden=false;n.hidden=!l.reinstall;
+    m.textContent='Version '+l.version+' is out'+(l.date?' ('+l.date+')':'')+'. You have '+VERSION+'.';g.href=IOS?HOME+'about.html#iphone':l.url;g.textContent=IOS?'How to update':'Download';g.hidden=false;n.hidden=IOS||!l.reinstall;
   }catch{m.textContent='GitHub did not answer. Check your connection and try again.'}
 }
 $('uagain').onclick=check;
 
 /* ---------- start ---------- */
 if(NATIVE)document.body.classList.add('native');
-window.radioApp={cast,toggle,stop,next:()=>hop(1),prev:()=>hop(-1)};     // called by the Android notification
+window.radioApp={cast,toggle,stop,asleep,next:()=>hop(1),prev:()=>hop(-1)};     // called from the notification and the lock screen
 async function getJson(p){const r=await fetch(p+'?v='+VERSION);if(!r.ok)throw Error(p);return r.json()}
 async function boot(){
   const get=getJson;v3d();if(ball)loadBall();
@@ -653,4 +655,5 @@ addEventListener('online',()=>{if(!all.size)load()});
 $('play').innerHTML=ICON.play;heart();
 if(saved.recent[0]){cur=saved.recent[0];$('nname').textContent=cur.n;$('nsub').textContent='Last played. Press play.';$('nheart').disabled=$('flag').disabled=$('locate').disabled=false;heart()}
 openPlayer(!!saved.open);if(phone.matches)setPane(saved.pane||'globe');else setPane('map');boot();
+IOS?.ready();
 }

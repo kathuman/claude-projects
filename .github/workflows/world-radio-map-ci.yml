@@ -1,8 +1,8 @@
 name: World Radio Map tests
 
 # The logic (categories, location check on real places, problem record, city names), the whole page in a browser against
-# a made-up directory, and the Android app: built, then run on an emulator against live stations.
-# On main, the signed app is published as a release.
+# a made-up directory, and the two phone apps: built, then run on an emulator and a simulator against live stations.
+# On main, the signed Android app and an unsigned iPhone build are published as a release.
 on:
   push:
     branches: [main]
@@ -29,12 +29,13 @@ jobs:
           node-version: 22
       - run: node world-radio-map/tests/core.test.js
       - run: node --check world-radio-map/app.js
-      - run: pip install playwright && playwright install --with-deps chromium firefox
+      - run: pip install playwright && playwright install --with-deps chromium firefox webkit
       - run: python3 world-radio-map/tests/browser_test.py
       - run: python3 world-radio-map/tests/wave_test.py chromium
       - run: python3 world-radio-map/tests/cast_test.py
       - run: python3 world-radio-map/tests/phone_test.py
       - run: python3 world-radio-map/tests/globe_test.py
+      - run: python3 world-radio-map/tests/iphone_test.py webkit
       - name: The same in Firefox, which needs a sound card
         run: |
           sudo apt-get install -y -q pulseaudio >/dev/null
@@ -86,9 +87,33 @@ jobs:
           name: smoke
           path: smoke-*.png
 
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play live stations on a simulated iPhone
+        run: bash world-radio-map/tests/ios-smoke.sh
+      - name: Build for real iPhones, unsigned
+        working-directory: world-radio-map/ios
+        run: |
+          xcodebuild -project WorldRadioMap.xcodeproj -scheme WorldRadioMap -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO build -quiet
+          mkdir -p build/Payload && cp -R build/device/Build/Products/Release-iphoneos/WorldRadioMap.app build/Payload/
+          test -f build/Payload/WorldRadioMap.app/web/index.html
+          (cd build && zip -qry world-radio-map.ipa Payload && ls -l world-radio-map.ipa)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: world-radio-map/ios/build/world-radio-map.ipa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-ios
+          path: smoke-ios
+
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [test, android]
+    needs: [test, android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -102,6 +127,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+          path: ipa
       - name: Build, sign and publish
         env:
           KEYSTORE_B64: ${{ secrets.WORLD_RADIO_KEYSTORE }}
@@ -118,5 +147,5 @@ jobs:
           got=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$apk" | grep -oP 'certificate SHA-256 digest: \K[0-9a-f]+' | head -1)
           [ "$got" = "$(cat world-radio-map/android/key.sha256)" ] || { echo "::error::Signed with another key ($got). Phones would refuse this update."; exit 1; }
           # the app's update check reads "version ... or older" here
-          notes="Android 8 or newer. Download world-radio-map.apk and open it on the phone. If you have version 0.4.0 or older: save a backup in it and uninstall it first, because those versions carried other keys. Later versions update in place."
-          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "World Radio Map $v for Android" --notes "$notes"
+          notes="Android 8 or newer. Download world-radio-map.apk and open it on the phone. If you have version 0.4.0 or older: save a backup in it and uninstall it first, because those versions carried other keys. Later versions update in place. iPhone: world-radio-map.ipa is not signed and does not install by itself; see https://kathuman.github.io/claude-projects/world-radio-map/about.html#iphone"
+          gh release create "$tag" "$apk" ipa/world-radio-map.ipa --target "$GITHUB_SHA" --title "World Radio Map $v for Android and iPhone" --notes "$notes"

@@ -3,7 +3,8 @@
 Online radio stations on a world map: play them, search by station, city, country or category, keep favourites, and see which
 stations are silent or misplaced. A spectrum analyser and an oscilloscope show the sound. [Open it](https://kathuman.github.io/claude-projects/world-radio-map/) ·
 [How it was made, and where the stations come from](https://kathuman.github.io/claude-projects/world-radio-map/about.html) ·
-[Android app](https://github.com/kathuman/claude-projects/releases)
+[Android app](https://github.com/kathuman/claude-projects/releases) ·
+[iPhone](https://kathuman.github.io/claude-projects/world-radio-map/about.html#iphone)
 
 ```
 index.html, app.js, style.css   the page
@@ -13,8 +14,12 @@ data/cities.json                [name, lat, lon, country, population in thousand
 data/iso.json                   country codes: letters to numbers
 vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
 android/                        a Java shell around the same files: background play, lock screen controls, http stations, Google Cast, output picker
+ios/                            a Swift shell around the same files: Player.swift plays (background, lock screen, http stations, AirPlay), bridge.js
+                                stands in for the <audio> element and the Android link. Xcode copies the page in at build time
+app.webmanifest, icons/         for "Add to Home Screen"
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, android-smoke.sh (emulator, live stations), cors_survey.py (how many stations can be drawn)
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, iphone_test.py (the page with the iPhone bridge, WebKit),
+                                android-smoke.sh and ios-smoke.sh (emulator and simulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
 Stations come live from [Radio Browser](https://www.radio-browser.info/) (public domain). City data by
@@ -22,8 +27,12 @@ Stations come live from [Radio Browser](https://www.radio-browser.info/) (public
 
 ## Releasing
 
-Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode` too), and the `?v=` and labels in `index.html` and
+Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode` too), `ios/WorldRadioMap.xcodeproj/project.pbxproj`
+(`MARKETING_VERSION`, and raise `CURRENT_PROJECT_VERSION`), and the `?v=` and labels in `index.html` and
 `about.html`; `core.test.js` checks them. A push to `main` with a new version builds the app and publishes it as a release.
+
+**iPhone.** The release holds `world-radio-map.ipa`, which is not signed and so installs on no iPhone by itself. Signing it, TestFlight and the
+App Store need a paid Apple Developer account. None is set up here.
 
 **One key for ever.** Android installs an update only if it is signed with the same key as the app on the phone. The key is stored in
 the repository secrets `WORLD_RADIO_KEYSTORE` (the file `radio.jks` in base64) and `WORLD_RADIO_KEYSTORE_PASSWORD`. Its fingerprint is in
