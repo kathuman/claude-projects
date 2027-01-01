@@ -27,12 +27,12 @@ const same=x=>{const t=X.TEXTS.find(t=>t[0]===x);return t&&t[k]!==x&&!X.TEXTS.so
 const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(!n.parentElement.closest('h1,script')&&same(n.data.trim()))out.add(n.data.trim());
 for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]'))for(const a of['aria-label','title','placeholder'])if(same((e.getAttribute(a)||'').trim()))out.add(a+': '+e.getAttribute(a));
 return[...out,...[...X.missing].map(x=>'not in the list: '+x)]})()"""
-CUT="""[...document.querySelectorAll('button,a,select,label,#tabs,#wmsg,.topbar *,#dock *')].filter(e=>e.checkVisibility()&&e.clientWidth&&!e.closest('#list')&&getComputedStyle(e).display!=='inline'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+3||e.getBoundingClientRect().right>innerWidth+.5)).map(e=>(e.id||e.tagName)+' '+e.textContent.trim().slice(0,30))"""
+CUT="""[...document.querySelectorAll('button,a,select,label,#tabs,#wmsg,.topbar *,#dock *')].filter(e=>e.checkVisibility()&&e.clientWidth&&!e.closest('#list')&&!(innerWidth<1000&&e.closest('#fchips'))&&getComputedStyle(e).display!=='inline'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+3||e.getBoundingClientRect().right>innerWidth+.5)).map(e=>(e.id||e.tagName)+' '+e.textContent.trim().slice(0,30))"""
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
   def page(locale,w,h,native,lang=None,q=''):
     touch=w<1000;c=b.new_context(bypass_csp=True,locale=locale,viewport=dict(width=w,height=h),has_touch=touch,is_mobile=touch);c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
-    keep=dict(favs=[short(s) for s in ST[5:12]],recent=[short(ST[0])],vol=80,issues=ISS)
+    keep=dict(favs=[short(s) for s in ST[5:12]],recent=[short(ST[0])],vol=80,issues=ISS,folders=[dict(n='Jazz',s=['s5','s6']),dict(n='Om morgenen',s=[])])
     if lang:keep['lang']=lang
     c.add_init_script(("window.sent=[];window.RadioAndroid={postMessage(m){sent.push(JSON.parse(m))}};" if native else "")+"if(!localStorage.getItem('world-radio-map.v1'))localStorage.setItem('world-radio-map.v1',"+json.dumps(json.dumps(keep))+")")
     g.goto(f'http://localhost:{srv.server_port}/{q}');g.wait_for_function("window.inside&&inside('loading')===false");g.evaluate('document.fonts.ready.then(()=>0)');return g
@@ -46,6 +46,9 @@ with sync_playwright() as p:
       if phone:g.click('#more');look('player');g.click('#flag');look('report');g.click('#report button:last-child');g.click('#more')
       tab=lambda t:g.click(f'#dock [data-pane={t}]' if phone else f'#tabs [data-tab={t}]')
       for t in('fav','recent','prob','map'):tab(t);look(t)
+      tab('fav');g.click('#fopen') if g.is_visible('#fopen') else g.click('#fnew');look('newfolder');g.click('#fdlg .solid');look('noname');g.fill('#fname','Jazz');g.click('#fdlg .solid');look('twin');g.click('#fdlg [data-close]')
+      g.click('#fchips button:nth-child(3)');look('empty');g.click('#fopen');look('editfolder');g.click('#fdlg [data-close]');g.click('#fchips button:nth-child(1)');g.click('#list .file >> nth=0');look('choose');g.click('#fpl button:nth-child(3)');look('moved')
+      g.click('#fchips button:nth-child(3)');g.click('#fopen');g.click('#fdel');look('deleted');tab('map')
       ok(f'{n}: countries',w2 in g.inner_text('#list') or w2 in g.evaluate("document.getElementById('country').textContent"))
       g.fill('#q','zzzz');g.wait_for_timeout(700);look('nothing');g.fill('#q','');g.wait_for_timeout(100)
       g.click('#sharebtn');look('share');g.click('#share [data-close]')

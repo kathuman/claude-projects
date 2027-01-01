@@ -88,7 +88,7 @@ footer .t{font:700 14px var(--head);letter-spacing:.06em;text-transform:uppercas
 #sleep{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;height:44px;padding:0 8px}
 #site{flex:none;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font:13px var(--mono)}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#0f4675;border:1px solid var(--accent);box-shadow:0 12px 32px rgba(2,16,32,.55);padding:6px 8px 6px 18px;border-radius:10px;display:flex;align-items:center;gap:10px;z-index:5;width:max-content;max-width:92vw;min-height:48px}
-#toast button{color:var(--warn);font-weight:600;padding:0 12px}
+#list li.none{padding:16px}#toast button{flex:none;color:var(--warn);font-weight:600;padding:0 12px}
 /* problems: the same colour and shape in the list, the key and on the map */
 .pk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .pk i{font:500 12px var(--mono);border:1px solid;border-radius:5px;padding:1px 6px}
@@ -97,6 +97,19 @@ footer .t{font:700 14px var(--head);letter-spacing:.06em;text-transform:uppercas
 #kinds button{font:500 12.5px var(--mono);text-transform:none;letter-spacing:0;min-height:34px;padding:0 9px;border:1px solid;border-radius:7px}
 #kinds .k-silent,#kinds .k-blocked{color:var(--bad)}#kinds .k-place,#kinds .k-site,#kinds .k-content{color:#d7a6ff}
 #kinds button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)!important;border-color:var(--accent)}
+/* folders of favourites */
+#folders{display:flex;align-items:flex-start;gap:6px;padding:8px 12px 2px 16px}#folders[hidden],#fset[hidden],#fopen[hidden]{display:none}
+#fchips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0;max-height:98px;overflow-y:auto}#folders:not(.some) #fchips{display:none}
+#folders button{font:600 14px var(--body);text-transform:none;letter-spacing:0;min-height:36px;min-width:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;color:var(--ink);white-space:nowrap;flex:none}
+#fchips button{max-width:100%;overflow:hidden;text-overflow:ellipsis}#fchips i{font:500 12.5px var(--mono);color:var(--ink-dim)}
+#folders button:hover{border-color:var(--accent);color:var(--accent)}#fchips [aria-pressed=true]{background:var(--accent);color:var(--accent-ink)!important;border-color:var(--accent)}#fchips [aria-pressed=true] i{color:inherit}
+#fnew::before{content:'+ '}#folders.some #fnew{font-size:0;padding:0;width:36px}#folders.some #fnew::before{content:'+';font-size:22px;line-height:1}#fopen{padding:0!important;width:36px}#fopen svg{width:18px;height:18px;margin:auto}
+#list .file{flex:none;width:44px;padding:0;color:var(--ink-dim);opacity:.75}#list .file.in,#list .file:hover{color:var(--accent);opacity:1}.file svg{width:20px;height:20px;margin:auto}
+.st small.infolder{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.infolder svg{display:inline-block;width:13px;height:13px;margin:0 4px 0 0;vertical-align:-1px}
+#fdlg{max-height:calc(100dvh - 24px);overflow:auto}#fname{width:100%;font-size:17px;min-height:46px;padding:0 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px}#toast:has(button[hidden]){padding-right:18px}#ferr{color:var(--bad);margin:6px 0 0}#ferr:empty{display:none}
+#fset{border:0;padding:0;margin:14px 0 0;min-width:0}#fset legend{padding:0;font-size:15px;margin-bottom:6px}#fall{max-height:min(38dvh,340px);overflow-y:auto;border:1px solid var(--line);border-radius:7px}
+#fall label{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;padding:6px 12px;border-bottom:1px solid #1d4470;font-size:16px;cursor:pointer}#fall label:last-child{border:0}#fall input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--accent)}#fall span{min-width:0;overflow-wrap:anywhere}#fall small{display:block;color:var(--ink-dim);font-size:13.5px}
+#fpl{display:grid;gap:6px;margin-top:12px;max-height:50dvh;overflow-y:auto}#fpl button{display:flex;align-items:center;gap:10px;min-height:46px;border:1px solid var(--line);padding:0 12px;text-align:left;text-transform:none;letter-spacing:0;font:600 16px var(--body);overflow-wrap:anywhere}#fpl svg{width:18px;height:18px;flex:none;margin:0}#fpl button:hover{border-color:var(--accent)}#fpl [aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #ptools{border-top:0;border-bottom:1px solid var(--line);padding:0 0 4px}#ptools>button{margin-left:8px}
 #list li.city{background:var(--panel)}#list li.city b{color:var(--accent)}
 #legend{position:absolute;left:14px;bottom:14px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;font-size:14px}
@@ -154,10 +167,10 @@ aside{grid-column:1;grid-row:3;border:0;z-index:2}
 body[data-pane=map] aside{display:none}
 body[data-pane=map].near aside{display:flex;align-self:end;height:56%;border-top:1px solid var(--accent);box-shadow:0 -10px 30px rgba(2,16,32,.5)}   /* several stations under one tap */
 .near[data-pane=map] #find{display:none}
-#tabs{display:none}#find{padding:10px 12px 6px}#head{padding:2px 12px 2px 16px;min-height:40px}#kinds{padding-inline:12px}
+#tabs{display:none}#find{padding:10px 12px 6px}#head{padding:2px 12px 2px 16px;min-height:40px}#kinds{padding-inline:12px}#folders{padding:4px 8px 4px 12px}#fchips{flex-wrap:nowrap;max-height:none;overflow:auto hidden;scrollbar-width:none}#fchips button{max-width:60vw}#folders button{min-height:40px}#folders.some #fnew,#fopen{width:40px}
 body:not([data-tab=map]) :is(#country,#genre),.few #find{display:none}
-#list{padding-bottom:6px;order:1}#list .st{padding-block:8px}.st small,.st small+small{display:inline;font:14px/1.35 var(--body);color:var(--ink-dim)}.st small+small::before{content:' · '}
-#tools{border-top:0;padding:0 8px}body[data-tab=fav] #head{display:none}                                                      /* the backup buttons take the heading's row */
+#list{padding-bottom:6px;order:1}#list .st{padding-block:8px}.st small,.st small+small{display:inline;font:14px/1.35 var(--body);color:var(--ink-dim)}.st small+small::before{content:' · ';color:var(--ink-dim)}
+#tools{border-top:0;padding:0 8px}body[data-tab=fav] #head{display:none}#list li.tools{border:0}.infolder svg{display:none}                       /* the backup buttons come after the last favourite */
 #stat{left:8px;top:8px}#zoom{right:8px;top:8px}#legend{left:8px;bottom:8px}
 footer{grid-row:4;z-index:3;padding:6px 8px;gap:0;flex-wrap:wrap}
 footer>*{position:relative;z-index:1}
@@ -176,4 +189,4 @@ footer:not(.open) :is(#wmode,#prev,#rand,#outbtn,#flag),footer:not(.open)>label,
 #dock i{position:absolute;left:calc(50% + 8px);top:3px;font:500 11.5px/16px var(--mono);min-width:16px;padding:0 4px;border-radius:8px;background:#14496f;color:#fff}#dock i:empty{display:none}
 }
 @media (max-height:480px) and (pointer:coarse){#dock button{min-height:36px;padding:2px 0}#dock svg{display:none}#zoom{grid-template-columns:auto auto}#find{grid-template-columns:2fr 1fr 1fr}#q{grid-column:auto}body[data-pane=list] .topbar{display:none}body:not([data-tab=map]) #find{display:none}#dock i{left:auto;right:6px;top:10px}body[data-pane=map].near aside{height:75%}}
-@media (max-width:380px){.topnav{gap:4px}.topnav .back-link{padding:6px 4px;letter-spacing:.03em}.ver{font-size:11px;padding-inline:4px}h1{font-size:16px}}
+@media (max-width:400px){.topnav{gap:4px}.topnav .back-link{padding:6px 4px;letter-spacing:.03em}.ver{font-size:11px;padding-inline:4px}h1{font-size:16px}}

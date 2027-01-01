@@ -1,11 +1,11 @@
 'use strict';
 /* World Radio Map — the page. The logic that needs no page is in src/core.js. */
 {
-const C=window.RadioCore,X=window.RadioText,VERSION='0.10.0',ANDROID=window.RadioAndroid?new Proxy({},{get:(o,k)=>(...a)=>window.RadioAndroid.postMessage(JSON.stringify([k,...a]))}):null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
+const C=window.RadioCore,X=window.RadioText,VERSION='0.11.0',ANDROID=window.RadioAndroid?new Proxy({},{get:(o,k)=>(...a)=>window.RadioAndroid.postMessage(JSON.stringify([k,...a]))}):null,IOS=window.RadioIPhone||null,NATIVE=ANDROID||IOS;   // the phone apps' bridges: MainActivity.java, ios/bridge.js
 /* ---------- helpers and saved data ---------- */
 const $=i=>document.getElementById(i);
 const KEY='world-radio-map.v1', MAX=10000, APP_TAG='world-radio-map';
-const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>',
+const ICON={folder:'<svg viewBox="0 0 24 24"><path d="M3 5h7l2 2.500h9V19H3z"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',stop:'<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.500 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 6.300-8.500 11.300-8.500 11.300z"/></svg>'};
 C.developing(location.hostname==='localhost');
 let saved;try{saved=C.restore(JSON.parse(localStorage.getItem(KEY)))}catch{saved=C.restore()}
@@ -174,7 +174,7 @@ function problems(){const m=new Map;for(const e of Object.values(saved.issues))m
   const at=s=>Math.max(0,...Object.values(saved.issues[s.id]?.k||{}).map(o=>o.at));return[...m.values()].sort((a,b)=>at(b)-at(a)||b.p-a.p)}
 function matches(){
   const words=$('q').value.toLowerCase().trim().split(/\s+/).filter(Boolean),c=$('country').value,g=$('genre').value;
-  const src=tab==='fav'?saved.favs:tab==='recent'?saved.recent:tab==='prob'?problems():all.values(),out=[];
+  const src=tab==='fav'?inFolder():tab==='recent'?saved.recent:tab==='prob'?problems():all.values(),out=[];
   for(const s of src){if(c&&s.c!==c)continue;if(g&&!C.categories(s).includes(g))continue;if(tab==='prob'&&probKind&&!kinds(s).includes(probKind))continue;if(words.length){const i=idx(s);if(!words.every(w=>i.includes(w)))continue}out.push(s)}
   return out;
 }
@@ -200,7 +200,7 @@ function compute(){
   shown=L;put('headt',t);
   $('clear').hidden=!(near||q||$('country').value||$('genre').value);
   $('nfav').textContent=saved.favs.length||'';
-  $('tools').hidden=tab!=='fav';$('ptools').hidden=tab!=='prob';if(tab==='prob')drawKinds();
+  tools.hidden=tab!=='fav';$('ptools').hidden=tab!=='prob';$('folders').hidden=tab!=='fav';if(tab==='fav')drawFolders();if(tab==='prob')drawKinds();
   const np=problems().length;$('nprob').textContent=np||'';
   const badge=(p,n)=>{document.querySelector('#dock [data-pane='+p+'] i').textContent=n>999?'999+':n||''};badge('fav',saved.favs.length);badge('prob',np);
   put('clear',[near?'Close':'Clear']);document.body.classList.toggle('near',!!near);document.body.classList.toggle('few',tab!=='map'&&!q&&L.length<=12);
@@ -208,6 +208,7 @@ function compute(){
 }
 const where=s=>[s.s,cname(s.c)].filter(Boolean).join(', ')||t_('Country not listed');
 const spot=s=>s.la==null?t_('{0} (exact location not published)',where(s)):where(s);
+const tools=$('tools');
 function drawList(){
   const ul=$('list'),fr=document.createDocumentFragment();
   for(const s of shown.slice(0,limit)){
@@ -216,26 +217,30 @@ function drawList(){
     const n=document.createElement('b');n.textContent=s.n;
     const w=document.createElement('small');w.textContent=spot(s);
     b.append(n,w);
-    const g=C.categories(s),d=[g[0]===C.OTHER?s.t.split(', ').filter(Boolean).slice(0,2).join(', '):g.slice(0,3).map(x=>t_(x)).join(', '),s.b?s.b+' kbps':''].filter(Boolean).join(' · ');
+    const g=C.categories(s),d=[g[0]===C.OTHER?s.t.split(', ').filter(Boolean).slice(0,2).join(', '):g.slice(0,3).map(x=>t_(x)).join(', '),s.b&&!(phone.matches&&tab==='fav'&&folder===null&&folderOf(s.id))?s.b+' kbps':''].filter(Boolean).join(' · ');
     if(d){const e=document.createElement('small');e.textContent=d;b.append(e)}
+    const at=tab==='fav'?folderOf(s.id):null;if(at&&folder===null){const e=document.createElement('small');e.className='infolder';e.innerHTML=ICON.folder;e.append(at.n);phone.matches?w.before(e):b.append(e)}
     const pk=kinds(s);if(pk.length){const e=document.createElement('span');e.className='pk';for(const k of pk){const i=document.createElement('i');i.className='k-'+k;i.textContent=t_(C.PROBLEMS[k].name);i.title=t_(C.PROBLEMS[k].help);e.append(i)}b.append(e)}
     const h=document.createElement('button');h.className='heart';h.innerHTML=ICON.heart;const f=isFav(s.id);
     h.setAttribute('aria-pressed',f);h.setAttribute('aria-label',t_(f?'Remove {0} from favourites':'Add {0} to favourites',s.n));
-    li.append(b,h);fr.append(li);
+    li.append(b);
+    if(tab==='fav'){const m=document.createElement('button');m.className='file';m.innerHTML=ICON.folder;m.title=t_('Choose a folder');m.setAttribute('aria-label',t_('Choose a folder for {0}',s.n));m.classList.toggle('in',!!at);li.append(m)}
+    li.append(h);fr.append(li);
   }
   if(shown.length>limit){const li=document.createElement('li'),b=document.createElement('button');b.className='more';b.textContent=t_('Show more');li.append(b);fr.append(li)}
   const q=$('q').value.trim(),ct=tab==='map'&&q&&!near?findPlace(q):null;
   if(ct){const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),w=document.createElement('small');li.className='city';b.className='st';n.textContent=t_('Go to {0}',town(ct));w.textContent=t_('{0} on the map',cname(ct[3]));b.append(n,w);b.onclick=e=>{e.stopPropagation();goCity(ct)};li.append(b);fr.prepend(li)}
   if(!shown.length&&!ct){const li=document.createElement('li');li.className='none';
-    li.textContent=t_(tab==='fav'&&!saved.favs.length?'No favourites yet. Press the heart beside any station to keep it here.':tab==='prob'?probKind?'No problems of this kind recorded.':'No problems recorded. Stations that fail to play are added here by themselves.':tab==='recent'&&!saved.recent.length?'Stations you play will be listed here.':
+    li.textContent=t_(tab==='fav'&&!saved.favs.length?'No favourites yet. Press the heart beside any station to keep it here.':tab==='fav'&&folder&&!folderOf(null,folder)?.s.length?'This folder is empty. Press the folder button beside a favourite, or edit the folder, to fill it.':tab==='prob'?probKind?'No problems of this kind recorded.':'No problems recorded. Stations that fail to play are added here by themselves.':tab==='recent'&&!saved.recent.length?'Stations you play will be listed here.':
       busy||loading?'Loading stations…':!all.size?'No stations loaded.':moved&&!near&&!$('q').value&&!$('country').value&&tab==='map'?'No stations in this part of the map. Zoom out or drag.':'Nothing matches. Try fewer words or clear the filters.');fr.append(li)}
+  if(phone.matches&&tab==='fav'){const li=document.createElement('li');li.className='tools';li.append(tools);fr.append(li)}else if(tools.parentNode!==ul.parentNode)ul.after(tools);
   ul.replaceChildren(fr);
 }
 $('list').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.className==='more'){limit+=120;drawList();return}
   const s=shown.find(x=>x.id===b.closest('li').dataset.id);if(!s)return;
-  if(b.className==='heart')toggleFav(s);else{play(s);reveal(s)}
+  if(b.className==='heart')toggleFav(s);else if(b.classList.contains('file'))choose(s);else{play(s);reveal(s)}
 };
 function goCity(c){clearTimeout(qT);qN++;busy=false;$('q').value='';if(phone.matches)setPane('globe');moved=true;const[x,y]=proj(c[2],c[1]);fly(x,y,Math.max(view.k,kmin*45));reset();compute()}
 function reset(){limit=80;$('list').scrollTop=0}
@@ -304,7 +309,7 @@ function paint(){
   for(const s of dots){if(!T(s))continue;const X=TX,Y=TY;if(X>-9&&X<W+9&&Y>-9&&Y<H+9){if(s._m||saved.issues[s.id])odd.push(s,X,Y);else cx.drawImage(sp.d,X-w/2,Y-w/2,w,w)}}
   cx.globalAlpha=1;for(let i=0;i<odd.length;i+=3){const ks=kinds(odd[i]);glyph(SHAPE.find(q=>ks.includes(q)),odd[i+1],odd[i+2],Math.max(2.6,r*.95))}
   cx.globalAlpha=1;const fw=sp.f.width/D;
-  for(const s of saved.favs){place(s);if(s.x!=null&&tab!=='recent'&&T(s))cx.drawImage(sp.f,TX-fw/2,TY-fw/2,fw,fw)}
+  for(const s of tab==='fav'?shown:saved.favs){place(s);if(s.x!=null&&tab!=='recent'&&T(s))cx.drawImage(sp.f,TX-fw/2,TY-fw/2,fw,fw)}
   if(towns.length){cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#0a2f52';cx.lineWidth=3;
     for(const{c,x,y}of towns){cx.font=cityFont(c);cx.fillStyle='#e6f4ff';const z=c[5]?3.2:2.2;cx.fillRect(x-z,y-z,2*z,2*z);cx.strokeText(town(c),x+7,y+.5);cx.fillText(town(c),x+7,y+.5)}}
   if(near&&T(near)){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(TX,TY,Math.max(12,r+7),0,7);cx.stroke()}
@@ -517,20 +522,62 @@ $('vol').value=saved.vol;for(const p of players)p.volume=saved.vol/100;$('vol').
 if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',()=>stop()],['stop',()=>stop()],['nexttrack',()=>hop(1)],['previoustrack',()=>hop(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
 function asleep(){if(state==='live'||state==='wait')stop(['Stopped by the sleep timer']);$('sleep').value='0'}
 let slT=0;$('sleep').onchange=e=>{clearTimeout(slT);const m=+e.target.value;IOS?.sleep(m);if(m){if(!IOS)slT=setTimeout(asleep,m*6e4);toast(['Radio stops in {0} minutes',m])}else toast(['Sleep timer off'])};
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT|BUTTON|^A$/.test(e.target.tagName)&&e.key!=='Escape')return;
   if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='f'&&cur)toggleFav(cur)});
 
 /* ---------- favourites ---------- */
 function heart(){const b=$('nheart'),f=!!cur&&isFav(cur.id);b.innerHTML=ICON.heart;b.setAttribute('aria-pressed',f);put(b,[f?'Remove from favourites':'Add to favourites'],'aria-label')}
 function toggleFav(s){
   const i=saved.favs.findIndex(f=>f.id===s.id);
-  if(i<0){saved.favs.unshift(strip(s));toast(['Added {0}',s.n])}
-  else{const[o]=saved.favs.splice(i,1);toast(['Removed {0}',s.n],()=>{if(!isFav(o.id))saved.favs.splice(i,0,o);persist();heart();compute()})}
+  if(i<0){saved.favs.unshift(strip(s));toast(['Added {0}',s.n],()=>choose(s),'Choose folder')}
+  else{const[o]=saved.favs.splice(i,1),was=folderOf(o.id)?.n;C.file(saved.folders,'',[o.id]);toast(['Removed {0}',s.n],()=>{if(!isFav(o.id)){saved.favs.splice(i,0,o);if(was)C.file(saved.folders,was,[o.id])}persist();heart();compute()})}
   persist();heart();compute();
 }
 $('nheart').onclick=()=>cur&&toggleFav(cur);
-const backup=()=>JSON.stringify({app:APP_TAG,version:VERSION,favourites:saved.favs.map(strip),problems:saved.issues},null,1);
-$('exp').onclick=()=>{if(!saved.favs.length&&!Object.keys(saved.issues).length){toast(['There is nothing to save yet']);return}
+
+/* ---------- folders of favourites ---------- */
+let folder=null;                                               // the one being looked at: null is all of them, '' those in no folder, else its name
+function folderOf(id,name){return saved.folders.find(f=>name?f.n===name:f.s.includes(id))}
+function inFolder(){
+  if(folder&&!folderOf(null,folder)||folder===''&&!saved.folders.length)folder=null;
+  if(folder===null)return saved.favs;
+  const ids=new Set(folder?folderOf(null,folder).s:saved.folders.flatMap(f=>f.s));return saved.favs.filter(s=>ids.has(s.id)===!!folder)}
+function show(name){folder=name;reset();compute();$('fchips').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function drawFolders(){
+  const had=$('fchips').contains(document.activeElement),filed=saved.folders.reduce((n,f)=>n+f.s.length,0),rest=saved.favs.length-filed;
+  const chip=(name,text,n)=>{const b=document.createElement('button'),i=document.createElement('i');i.textContent=fmt(n);b.append(text,' ',i);b.setAttribute('aria-pressed',folder===name);b.onclick=()=>show(name);return b};
+  $('fchips').replaceChildren(...saved.folders.length?[chip(null,t_('All'),saved.favs.length),...saved.folders.map(f=>chip(f.n,f.n,f.s.length)),...rest||folder===''?[chip('',t_('No folder'),rest)]:[]]:[]);
+  if(had)$('fchips').querySelector('[aria-pressed=true]')?.focus();
+  $('fopen').hidden=!folder;$('folders').classList.toggle('some',!!saved.folders.length)}
+/* one window to make a folder, rename it, tick what belongs in it, and delete it */
+let editing=null,bring='';
+function edit(f,id=''){
+  editing=f;bring=id;put('fh',[f?'Edit folder':'New folder']);$('fname').value=f?f.n:'';put('ferr','');$('fdel').hidden=!f;$('fset').hidden=!saved.favs.length;
+  $('fall').replaceChildren(...saved.favs.map(s=>{const l=document.createElement('label'),c=document.createElement('input'),x=document.createElement('span'),at=folderOf(s.id);
+    c.type='checkbox';c.value=s.id;c.checked=f?at===f:s.id===id;x.textContent=s.n;l.append(c,x);if(at&&at!==f){const e=document.createElement('small');e.textContent=at.n;x.append(e)}return l}));
+  $('fdlg').showModal();$('fdlg').scrollTop=$('fall').scrollTop=0;if(!f)$('fname').focus();if(id)$('fall').querySelector(':checked')?.scrollIntoView({block:'nearest'})}
+$('fdlg').querySelector('form').onsubmit=e=>{e.preventDefault();
+  const n=C.folderName($('fname').value),twin=saved.folders.find(f=>f!==editing&&C.sameName(f.n,n));
+  const wrong=!n?'Give the folder a name.':twin?'There is already a folder with that name.':!editing&&saved.folders.length>=C.FOLDERS?'There is no room for more folders. Delete one first.':'';
+  if(wrong){put('ferr',[wrong]);$('fname').focus();return}
+  const ids=[...$('fall').querySelectorAll(':checked')].map(c=>c.value).filter(isFav),f=editing||{n,s:[]};
+  if(!editing)saved.folders.push(f);f.n=n;f.s=[];C.file(saved.folders,n,ids);
+  $('fdlg').close();persist();if(!bring||tab!=='fav')folder=n;if(tab==='fav')show(folder);if(bring)toast(['Moved to {0}',n])};
+$('fdel').onclick=()=>{const f=editing,i=saved.folders.indexOf(f);$('fdlg').close();if(i<0)return;saved.folders.splice(i,1);persist();show(null);
+  toast(['Folder {0} deleted. Its stations are still favourites.',f.n],()=>{                    // put back, with the stations that have not gone elsewhere since
+    if(!saved.folders.some(o=>C.sameName(o.n,f.n))){f.s=f.s.filter(id=>isFav(id)&&!folderOf(id));saved.folders.splice(i,0,f);persist();compute()}})};
+$('fnew').onclick=()=>edit(null);$('fopen').onclick=()=>{const f=folderOf(null,folder);if(f)edit(f)};
+let picked=null;
+function choose(s){
+  if(!isFav(s.id))return;if(!saved.folders.length){edit(null,s.id);return}
+  picked=s;$('fpn').textContent=s.n;const at=folderOf(s.id);
+  $('fpl').replaceChildren(...[null,...saved.folders].map(f=>{const b=document.createElement('button');b.innerHTML=f?ICON.folder:'';b.append(f?f.n:t_('No folder'));b.setAttribute('aria-pressed',at===(f||undefined));
+    b.onclick=()=>{$('fpick').close();if(!isFav(s.id))return;C.file(saved.folders,f?.n,[s.id]);persist();compute();toast(f?['Moved to {0}',f.n]:['Now in no folder'])};return b}));
+  $('fpick').showModal()}
+$('fpnew').onclick=()=>{$('fpick').close();edit(null,picked.id)};
+
+const backup=()=>JSON.stringify({app:APP_TAG,version:VERSION,favourites:saved.favs.map(strip),folders:saved.folders,problems:saved.issues},null,1);
+$('exp').onclick=()=>{if(!saved.favs.length&&!saved.folders.length&&!Object.keys(saved.issues).length){toast(['There is nothing to save yet']);return}
   if(NATIVE){NATIVE.save('world-radio-backup.json',backup());return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='world-radio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 $('imp').onclick=()=>$('file').click();
@@ -538,9 +585,10 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   try{const d=JSON.parse(await f.text());if(d?.app!==APP_TAG||!Array.isArray(d.favourites))throw 0;let n=0;
     const list=C.stations(d.favourites,C.MOST);
     for(const s of list)if(!isFav(s.id)&&saved.favs.length<C.MOST){saved.favs.push(s);n++}
+    C.joinFolders(saved.folders,d.folders,saved.favs);
     for(const[id,e]of Object.entries(C.issues(d.problems)))if(!saved.issues[id])saved.issues[id]=e;else for(const k in e.k)saved.issues[id].k[k]??=e.k[k];
     persist();compute();toast(n===1?['Backup loaded: 1 new favourite']:['Backup loaded: {0} new favourites',n])}catch{toast(['That file is not a backup from this app'])}};
-let toT=0;function toast(m,undo){const t=$('toast');put(t.firstChild,m);const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
+let toT=0;function toast(m,undo,label){const t=$('toast');put(t.firstChild,m);const b=t.lastChild;b.hidden=!undo;put(b,[label||'Undo']);b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(toT);toT=setTimeout(()=>t.hidden=true,undo?7000:3000)}
 
 /* ---------- reporting, the problem list and re-testing ---------- */
 function closeReport(){$('report').hidden=true;$('flag').setAttribute('aria-expanded','false')}
@@ -639,7 +687,7 @@ $('sharebtn').onclick=()=>$('share').showModal();
 $('sother').hidden=!(NATIVE||navigator.share);
 $('sother').onclick=async()=>{if(NATIVE)NATIVE.share($('smsg').value);else try{await navigator.share({title:'World Radio Map',text:$('smsg').value})}catch{}};
 $('scopy').onclick=async()=>{const m=$('smsg');try{await navigator.clipboard.writeText(m.value);put('snote',['Copied. Paste it where you like.'])}catch{m.focus();m.select();put('snote',[document.execCommand('copy')?'Copied. Paste it where you like.':'Select the text above and copy it.'])}};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d&&d.id!=='fdlg'||e.target.closest('[data-close]'))d.close()});
 
 /* ---------- phone apps: is there a newer version? ---------- */
 $('update').hidden=!NATIVE;

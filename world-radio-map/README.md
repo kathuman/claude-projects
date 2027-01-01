@@ -1,6 +1,6 @@
 # World Radio Map
 
-Online radio stations on a world map: play them, search by station, city, country or category, keep favourites, and see which
+Online radio stations on a world map: play them, search by station, city, country or category, keep favourites in folders, and see which
 stations are silent or misplaced. A spectrum analyser and an oscilloscope show the sound. [Open it](https://kathuman.github.io/claude-projects/world-radio-map/) ·
 [How it was made, and where the stations come from](https://kathuman.github.io/claude-projects/world-radio-map/about.html) ·
 [Android app](https://github.com/kathuman/claude-projects/releases) ·
@@ -20,7 +20,7 @@ ios/                            a Swift shell around the same files: Player.swif
                                 stands in for the <audio> element and the Android link. Xcode copies the page in at build time
 app.webmanifest, icons/         for "Add to Home Screen"
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, language_test.py (nothing left in English, nothing cut off), security_test.py (hostile stations,
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, folders_test.py, language_test.py (nothing left in English, nothing cut off), security_test.py (hostile stations,
                                 backups and saved data), cast_live.py (Google's script under the content policy), iphone_test.py (the page with the iPhone bridge, WebKit),
                                 android-smoke.sh and ios-smoke.sh (emulator and simulator, live stations), cors_survey.py (how many stations can be drawn)
 ```

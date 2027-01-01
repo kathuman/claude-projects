@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.10.0">
+<link rel="stylesheet" href="style.css?v=0.11.0">
 </head>
 <body class="doc-page">
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">how it was made and where the stations come from</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.11.0</span><span class="sub">how it was made and where the stations come from</span></div>
   <nav class="topnav"><a class="back-link" href="./">Open the map</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#sound">Seeing the sound</a><a href="#speakers">Other speakers</a><a href="#categories">Categories</a><a href="#phones">Android app</a><a href="#iphone">iPhone</a><a href="#made">How it was made</a><a href="#security">Security</a><a href="#privacy">Your data</a></nav>
@@ -64,7 +64,9 @@
 <p>A Google speaker refuses some stations that play well on a phone. That is not recorded as a problem of the station. Casting has been tested against simulated speakers only.</p></section>
 <section id="categories"><h2>Categories</h2>
 <p>Radio Browser has no fixed categories. It has free tags such as "80s", "noticias" or "usa". The app sorts stations into 17 categories by looking for words in those tags, in several languages. If the tags say nothing useful, it looks at the station's name. A station can be in more than one category: "classic rock" is both Rock and metal and Oldies.</p>
-<p>The rules are simple word matches, so some stations end up in the wrong place. On the December 2026 copy of the directory, a little over half could be sorted. The rest usually carry only place names as tags, and are listed as "Not categorised".</p></section>
+<p>The rules are simple word matches, so some stations end up in the wrong place. On the December 2026 copy of the directory, a little over half could be sorted. The rest usually carry only place names as tags, and are listed as "Not categorised".</p>
+<h3>Folders</h3>
+<p>Favourites can be grouped into folders that you name. Press <b>New folder</b> under Favourites, type a name and tick the stations that belong in it. The folder button beside a favourite moves just that one. A favourite is in one folder or in none. Previous and next stay within the folder you are looking at. Deleting a folder keeps its stations, and <b>Save backup</b> includes the folders.</p></section>
 <span id="phones"></span><section id="android"><h2>Android app</h2><p>Have an iPhone? <a href="#iphone">See below.</a></p>
 <p>The app shows the same map and adds what a web page cannot do:</p>
 <ul><li>it keeps playing with the screen off, with controls in the notification and on the lock screen;</li><li>it plays stations that stream without encryption, which browsers block.</li></ul>
@@ -95,7 +97,8 @@
 <li><b>Version 0.7.</b> The globe, and the green marker, rings and country for the station you chose.</li>
 <li><b>Version 0.8.</b> The iPhone app, and an icon for the home screen.</li>
 <li><b>Version 0.9.</b> Security: <a href="#security">what the app now guards against</a>.</li>
-<li><b>Version 0.10.</b> The app and this page in Spanish and Danish.</li></ul>
+<li><b>Version 0.10.</b> The app and this page in Spanish and Danish.</li>
+<li><b>Version 0.11.</b> Folders for favourites.</li></ul>
 <h3>What it is built from</h3>
 <p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files, and the iPhone app a small Swift one.</p>
 <h3>Languages</h3>
@@ -120,7 +123,7 @@
 <p>These others can see your internet address, as with any website you visit:</p>
 <ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>Google, once you open the speaker choices in a browser, and whenever you cast;</li><li>GitHub, which hosts the page and answers the phone apps' update check.</li></ul></section>
 </article></div>
-<script src="src/core.js?v=0.10.0"></script>
-<script src="about.js?v=0.10.0"></script>
+<script src="src/core.js?v=0.11.0"></script>
+<script src="about.js?v=0.11.0"></script>
 </body>
 </html>

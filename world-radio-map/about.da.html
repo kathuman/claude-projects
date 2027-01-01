@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.10.0">
+<link rel="stylesheet" href="style.css?v=0.11.0">
 </head>
 <body class="doc-page">
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">hvordan den er lavet, og hvor stationerne kommer fra</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.11.0</span><span class="sub">hvordan den er lavet, og hvor stationerne kommer fra</span></div>
   <nav class="topnav"><a class="back-link" href="./?lang=da">Åbn kortet</a><a class="back-link" href="../" aria-label="Alle projekter">←<span> Alle projekter</span></a></nav>
 </header>
 <div class="doc"><nav class="toc" aria-label="Afsnit"><a href="#stations">Hvor stationerne kommer fra</a><a href="#the-map">Kortet</a><a href="#problems">Stationer med problemer</a><a href="#sound">Se lyden</a><a href="#speakers">Andre højttalere</a><a href="#categories">Kategorier</a><a href="#phones">Android-app</a><a href="#iphone">iPhone</a><a href="#made">Hvordan den er lavet</a><a href="#security">Sikkerhed</a><a href="#privacy">Dine data</a></nav>
@@ -64,7 +64,9 @@
 <p>En Google-højttaler afviser nogle stationer, der spiller fint på en telefon. Det registreres ikke som et problem med stationen. Casting er kun testet mod simulerede højttalere.</p></section>
 <section id="categories"><h2>Kategorier</h2>
 <p>Radio Browser har ingen faste kategorier. Det har frie mærker som "80s", "noticias" eller "usa". Appen sorterer stationer i 17 kategorier ved at lede efter ord i mærkerne på flere sprog. Siger mærkerne ikke noget brugbart, ser den på stationens navn. En station kan være i flere kategorier: "classic rock" er både Rock og metal og Gamle hits.</p>
-<p>Reglerne er enkle ordsøgninger, så nogle stationer havner det forkerte sted. I kopien af registret fra december 2026 kunne lidt over halvdelen sorteres. Resten har som regel kun stednavne som mærker og står som "Uden kategori".</p></section>
+<p>Reglerne er enkle ordsøgninger, så nogle stationer havner det forkerte sted. I kopien af registret fra december 2026 kunne lidt over halvdelen sorteres. Resten har som regel kun stednavne som mærker og står som "Uden kategori".</p>
+<h3>Mapper</h3>
+<p>Favoritter kan samles i mapper, som du selv navngiver. Tryk på <b>Ny mappe</b> under Favoritter, skriv et navn, og sæt hak ved de stationer, der hører til. Mappeknappen ud for en favorit flytter kun den ene. En favorit ligger i én mappe eller i ingen. Forrige og næste bliver inden for den mappe, du ser på. Når du sletter en mappe, beholder du stationerne, og <b>Gem kopi</b> tager mapperne med.</p></section>
 <span id="phones"></span><section id="android"><h2>Android-app</h2><p>Har du en iPhone? <a href="#iphone">Se nedenfor.</a></p>
 <p>Appen viser det samme kort og kan det, en webside ikke kan:</p>
 <ul><li>den spiller videre med slukket skærm, med knapper i notifikationen og på låseskærmen;</li><li>den spiller stationer, der sender uden kryptering, som browsere blokerer.</li></ul>
@@ -95,7 +97,8 @@
 <li><b>Version 0.7.</b> Globussen og det grønne mærke, ringene og landet for den valgte station.</li>
 <li><b>Version 0.8.</b> iPhone-appen og et ikon til hjemmeskærmen.</li>
 <li><b>Version 0.9.</b> Sikkerhed: <a href="#security">hvad appen nu beskytter imod</a>.</li>
-<li><b>Version 0.10.</b> Appen og denne side på spansk og dansk.</li></ul>
+<li><b>Version 0.10.</b> Appen og denne side på spansk og dansk.</li>
+<li><b>Version 0.11.</b> Mapper til favoritter.</li></ul>
 <h3>Hvad den er bygget af</h3>
 <p>Almindelig JavaScript uden framework og uden byggetrin. Kortet tegnes på et canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) spiller stationer, der bruger HLS, og <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) pakker landenes omrids ud. Android-appen er en lille skal i Java om de samme filer, og iPhone-appen en lille i Swift.</p>
 <h3>Sprog</h3>
@@ -120,7 +123,7 @@
 <p>Disse andre kan se din internetadresse, som ved enhver side, du besøger:</p>
 <ul><li>de stationer, du spiller eller tester;</li><li>Radio Browser, som også får at vide, hvilken station du spiller, fordi den tæller afspilninger;</li><li>Google Fonts, til skriften;</li><li>Google, når du åbner højttalervalget i en browser, og hver gang du caster;</li><li>GitHub, som er vært for siden og svarer på mobilapps' tjek for opdateringer.</li></ul></section>
 </article></div>
-<script src="src/core.js?v=0.10.0"></script>
-<script src="about.js?v=0.10.0"></script>
+<script src="src/core.js?v=0.11.0"></script>
+<script src="about.js?v=0.11.0"></script>
 </body>
 </html>

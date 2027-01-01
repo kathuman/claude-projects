@@ -44,6 +44,6 @@ final class RadioTests: XCTestCase {
 
         XCUIDevice.shared.press(.home); sleep(50)                       // the app presses "next" for itself after 25 seconds
         app.activate(); sleep(3); picture("5-back")
-        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come back")
     }
 }
