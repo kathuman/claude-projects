@@ -2,7 +2,7 @@
 Adds photos, drags them, edits dates, reloads, saves and reopens, and makes PDFs that are measured and compared with the screen.
 Needs playwright and pillow, and poppler's pdftoppm for the comparison."""
 import functools, http.server, io, os, subprocess, sys, tempfile, threading
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); OUT = os.environ.get("SHOTS"); fails = []; n = 0
@@ -25,7 +25,10 @@ tmp = tempfile.mkdtemp()
 def compare(pdf, page_no, shot, name):
     subprocess.run(["pdftoppm", "-r", "100", "-f", str(page_no), "-l", str(page_no), "-png", pdf, tmp + "/r"], check=True)
     f = [x for x in os.listdir(tmp) if x.startswith("r-")][0]; a = Image.open(tmp + "/" + f).convert("RGB"); os.remove(tmp + "/" + f); b = 3 / 25.4 * 100; a = a.crop((b, b, a.width - b, a.height - b)).resize((500, 707)); c = Image.open(io.BytesIO(shot)).convert("RGB").resize((500, 707))
-    lower = (0, 400, 500, 707); d = ImageStat.Stat(ImageChops.difference(a.crop(lower), c.crop(lower))).mean; check(name, max(d) < 4, d)
+    lower = (0, 400, 500, 707)
+    # Renderers smooth thin text differently, so both are blurred a little. A copy moved by 1.3 mm must score clearly worse.
+    soft = lambda im: im.crop(lower).convert("L").filter(ImageFilter.GaussianBlur(1.5)); gap = lambda x, y: ImageStat.Stat(ImageChops.difference(soft(x), soft(y))).mean[0]
+    d, moved = gap(a, c), gap(a, ImageChops.offset(c, 3, 0)); check(name, d < 2.5 and d < moved / 2, (d, moved)); print(f"  PDF against screen: {d:.2f}; moved 1.3 mm: {moved:.2f}")
 
 with sync_playwright() as p:
     kind = sys.argv[1] if len(sys.argv) > 1 else "chromium"; br = getattr(p, kind).launch(); cx = br.new_context(viewport={"width": 1400, "height": 950}, accept_downloads=True); g = cx.new_page(); errs = []; outside = []
