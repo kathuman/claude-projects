@@ -3,24 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Collage Calendar — Design a Photo Calendar and Print It</title>
-  <meta name="description" content="Design a photo calendar in the browser: collages for every month, holidays for 19 countries, week numbers and birthdays, in wall and poster formats, exported as a PDF at print size. Photos never leave your device." />
+  <title>Collage Calendar — Photo Calendars and Collages to Print or Share</title>
+  <meta name="description" content="Design a photo calendar in the browser: collages for every month, holidays for 19 countries, week numbers and birthdays, in wall and poster formats, exported as a PDF at print size. Or make collages on their own and save them as JPEG, PNG or PDF. Photos never leave your device." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%2214%22 y=%2218%22 width=%2272%22 height=%2270%22 rx=%226%22 fill=%22%230d3a63%22 stroke=%22%237dd3fc%22 stroke-width=%227%22/><path d=%22M32 8v18M68 8v18%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linecap=%22round%22/><rect x=%2225%22 y=%2234%22 width=%2230%22 height=%2222%22 fill=%22%23ffcf4a%22/><rect x=%2259%22 y=%2234%22 width=%2216%22 height=%2222%22 fill=%22%237dd3fc%22/><path d=%22M27 68h46M27 78h46%22 stroke=%22%237dd3fc%22 stroke-width=%225%22/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.2.0">
+  <link rel="stylesheet" href="style.css?v=0.3.0">
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><h1>Collage <span>Calendar</span></h1><span class="ver" id="ver"></span><span class="sub">your photos, every month, ready to print</span></div>
+  <nav class="mods" aria-label="Sections"><a href="#calendar" id="m-calendar">Calendar</a><a href="#collages" id="m-collages">Collages</a></nav>
   <nav class="topnav"><label class="back-link lang"><span class="vh">Language</span><select id="ui-lang"></select></label><a class="back-link" id="about" href="about.html">About</a><a class="back-link" href="../">← All projects</a></nav>
 </header>
 <p class="notice"><b>Early development.</b> No printed sample has been checked yet. Order one copy before you order many.</p>
 <div class="layout">
   <aside class="rail">
     <div class="tabs" role="tablist" aria-label="Settings">
-      <button role="tab" id="t-photos" aria-controls="v-photos">Photos</button><button role="tab" id="t-cal" aria-controls="v-cal">Calendar</button><button role="tab" id="t-dates" aria-controls="v-dates">Dates</button>
+      <button role="tab" id="t-photos" aria-controls="v-photos">Photos</button><button role="tab" id="t-col" aria-controls="v-col">Layout</button><button role="tab" id="t-cal" aria-controls="v-cal">Calendar</button><button role="tab" id="t-dates" aria-controls="v-dates">Dates</button>
     </div>
 
     <div id="v-photos" class="view" role="tabpanel" aria-labelledby="t-photos">
@@ -28,7 +29,20 @@
       <div class="btns"><button class="btn" id="fill-date">Fill by month taken</button><button class="btn" id="fill-order">Fill in order</button></div>
       <p class="hint" id="photo-hint"></p>
       <div class="tray" id="tray"></div>
+      <button class="link" id="bring" hidden></button>
       <button class="link" id="sample">Try it with sample pictures</button>
+    </div>
+
+    <div id="v-col" class="view" role="tabpanel" aria-labelledby="t-col" hidden>
+      <section><h2>Format</h2>
+        <label class="f"><span>Size</span><select id="col-format"></select></label>
+        <div class="seg" data-set="orient" role="group" aria-label="Orientation" id="col-orient"><button data-v="p">Upright</button><button data-v="l">Landscape</button></div>
+        <div class="pair" id="col-own"><label class="f"><span>Width, cm</span><input id="own-w" type="number" min="3" max="100" step="0.1"></label><label class="f"><span>Height, cm</span><input id="own-h" type="number" min="3" max="100" step="0.1"></label></div></section>
+      <section><h2>Look</h2>
+        <div class="ctl"><label class="row" for="col-gap"><span>Space between photos</span><output id="col-gap-v"></output></label><input id="col-gap" type="range" min="0" max="20" step="0.5"></div>
+        <div class="ctl"><label class="row" for="col-margin"><span>Border around</span><output id="col-margin-v"></output></label><input id="col-margin" type="range" min="0" max="40" step="1"></div>
+        <label class="f"><span>Colour between and around</span><input id="col-bg" type="color"></label>
+        <div class="dots" id="col-dots" role="group" aria-label="Colours"></div></section>
     </div>
 
     <div id="v-cal" class="view" role="tabpanel" aria-labelledby="t-cal" hidden>
@@ -86,6 +100,7 @@
     <div class="tools" id="tools">
       <div class="choose"><h2>Collage</h2><div class="tpls" id="tpls" role="group" aria-label="Collage"></div></div>
       <div class="frame" id="frame"></div>
+      <div class="btns" id="col-row"><button class="btn" id="col-add">Add a collage</button><button class="btn" id="col-copy">Copy this one</button><button class="btn" id="col-drop">Delete this one</button></div>
       <label class="f cap" id="cap-row"><span>Caption</span><input id="caption" type="text" maxlength="120" placeholder="None"></label>
     </div>
     <div class="strip" id="strip" role="group" aria-label="Pages"></div>
@@ -93,6 +108,6 @@
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="app.js?v=0.2.0"></script>
+<script type="module" src="app.js?v=0.3.0"></script>
 </body>
 </html>

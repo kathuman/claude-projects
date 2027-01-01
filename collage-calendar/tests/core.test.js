@@ -1,13 +1,15 @@
 // Collage Calendar — core checks. Run with: node collage-calendar/tests/core.test.js
 import { easter, isoWeek, monthGrid, eventsOn, names, addMonths } from "../src/dates.js";
 import { TEMPLATES, split, moveDivider, crop } from "../src/collage.js";
-import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.2.0";
+import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.3.0";
 import { layoutPage } from "../src/layout.js";
-import { COUNTRIES, NAMES, daysOf, holidayMap, proposal, guessCountry, solstice } from "../src/holidays.js?v=0.2.0";
+import { COUNTRIES, NAMES, daysOf, holidayMap, proposal, guessCountry, solstice } from "../src/holidays.js?v=0.3.0";
 import { preflight, PROFILES } from "../src/check.js";
-import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.2.0";
-import { TEXTS, LANGS, t, tn, setLang, chooseLang, known } from "../src/i18n.js?v=0.2.0";
+import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.3.0";
+import { TEXTS, LANGS, t, tn, setLang, chooseLang, known } from "../src/i18n.js?v=0.3.0";
 import { takenOn } from "../src/exif.js";
+import { SIZES, OUTPUTS, MAX, blankStudio, studioSize, addCollage, dropCollage, resolutions, usual } from "../src/studio.js?v=0.3.0";
+import { jpegDpi, pngDpi, zip, crc32 } from "../src/picture.js";
 import { pack, unpack } from "../src/store.js";
 import { buildPdf } from "../src/pdf.js";
 import { createRequire } from "module"; import fs from "fs";
@@ -121,7 +123,7 @@ check("Prodigi is refused in the wrong shape, accepted in the right one", prefli
   const texts = [...body.matchAll(/>([^<]+)</g)].map((m) => plain(m[1]).trim()).concat([...body.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map((m) => plain(m[1]))).filter((x) => /[A-Za-z]/.test(x) && !same.has(x));
   const missing = texts.filter((x) => !known(x)); check(`all ${texts.length} texts of the page can be translated`, !missing.length, missing);
   const js = ["app.js", "src/check.js"].map(read).join("\n"), keys = [...js.matchAll(/\b(?:t|tn)\(([^;]*)/g)].flatMap((m) => [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((q) => q[1])).filter((k) => /^[A-Z{].*[ .:…]/.test(k)); const lost = [...new Set(keys)].filter((k) => !known(k)); check(`all ${new Set(keys).size} sentences in the code can be translated`, keys.length > 60 && !lost.length, lost);
-  const named = [...Object.values(FORMATS).filter((f) => f.cm).map((f) => f.name), ...Object.values(THEMES).map((x) => x.name), ...Object.values(PROFILES).flatMap((x) => [x.name, x.note]), ...Object.values(COUNTRIES).map((x) => x.note).filter(Boolean), ...[...js.matchAll(/EXAMPLES = (.*);/g)].flatMap((m) => [...m[1].matchAll(/\["([^"]+)"/g)].map((q) => q[1]))]; check("names of formats, colours, outputs and examples too", named.length > 25 && named.every(known), named.filter((x) => !known(x)));
+  const named = [...Object.values(FORMATS).filter((f) => f.cm).map((f) => f.name), ...Object.values(THEMES).map((x) => x.name), ...Object.values(SIZES).flatMap((x) => (x.cm || x.px || x.name === "Own size" ? [x.name, x.group] : [x.group])), ...Object.values(OUTPUTS).flatMap((x) => [x.name, x.note]), ...Object.values(PROFILES).flatMap((x) => [x.name, x.note]), ...Object.values(COUNTRIES).map((x) => x.note).filter(Boolean), ...[...js.matchAll(/EXAMPLES = (.*);/g)].flatMap((m) => [...m[1].matchAll(/\["([^"]+)"/g)].map((q) => q[1]))]; check("names of formats, colours, outputs and examples too", named.length > 25 && named.every(known), named.filter((x) => !known(x)));
   setLang("da"); const da = preflight(P, new Map(), "danish", m0).findings[0].text; setLang("es"); const es = tn(1, "{0} photo", "{0} photos") + tn(2, "{0} photo", "{0} photos"); setLang("en");
   check("texts come out in the chosen language", /rammer har intet foto/.test(da) && es === "1 foto2 fotos", [da, es]); check("the language follows the browser, or the choice made", chooseLang(["da-DK", "en"]) === "da" && chooseLang(["es-CL"]) === "es" && chooseLang(["fr", "sv"]) === "en" && chooseLang(["da"], "es") === "es" && Object.keys(LANGS).length === 3); }
 
@@ -129,6 +131,23 @@ check("Prodigi is refused in the wrong shape, accepted in the right one", prefli
 { const b = new ArrayBuffer(200), d = new DataView(b), t = 12; d.setUint16(0, 0xffd8); d.setUint16(2, 0xffe1); d.setUint16(4, 150); d.setUint32(6, 0x45786966); d.setUint16(t, 0x4949); d.setUint16(t + 2, 42, true); d.setUint32(t + 4, 8, true); d.setUint16(t + 8, 1, true);
   const e = t + 10; d.setUint16(e, 0x8769, true); d.setUint32(e + 8, 30, true); d.setUint16(t + 30, 1, true); const s = t + 32; d.setUint16(s, 0x9003, true); d.setUint32(s + 8, 60, true); [..."2026:07:14 10:00:00"].forEach((ch, i) => d.setUint8(t + 60 + i, ch.charCodeAt(0)));
   check("the date taken is read from a JPEG", takenOn(b) === "2026-07-14", takenOn(b)); check("other files give no date", takenOn(new ArrayBuffer(4)) === null && takenOn(b.slice(0, 40)) === null); }
+
+// ---- collages on their own ----
+{ const S = blankStudio(); check("new collages survive cleaning unchanged, and stay collages", same(clean(S), S));
+  for (const junk of [{ type: "collage" }, { type: "collage", order: ["__proto__", "c1", "c1", 4], collages: [], format: "toString", own: [NaN, 9e9], bg: "red", gap: -4, margin: 1e9 }]) { const q = clean(junk); check("junk becomes valid collages", q.order.length === 1 && q.order[0] === "c1" && SIZES[q.format] && /^#[0-9a-f]{6}$/.test(q.bg) && q.own.every((v) => v >= 30 && v <= 1000) && q.gap >= 0 && q.margin <= 40); }
+  const q = clean(S); q.collages.c1.slots = [{ photo: "a", zoom: 1, cx: 0.5, cy: 0.5, rot: 0 }]; addCollage(q, 0, true); addCollage(q, 0, false); check("adding puts the new one after, copying copies the photos", q.order.join() === "c1,c3,c2" && q.collages.c2.slots[0].photo === "a" && !q.collages.c3.slots.length && pages(q).map((x) => x.n).join() === "1,2,3");
+  q.collages.c2.slots[0].zoom = 3; check("a copy is independent", q.collages.c1.slots[0].zoom === 1); dropCollage(q, 1); check("deleting removes only that one", q.order.join() === "c1,c2" && !q.collages.c3 && same(clean(q), { ...q, next: 3 }));
+  let wrong = []; for (const f of Object.keys(SIZES)) for (const orient of ["p", "l"]) for (const margin of [0, 40]) for (const gap of [0, 20]) for (const T of TEMPLATES) for (const B of [0, 3]) {
+    const p = clean({ ...S, format: f, orient, margin, gap }); p.collages.c1.tpl = T.id; const { w, h } = studioSize(p), L = layoutPage(p, pages(p)[0], null, B), x1 = Math.max(...L.frames.map((z) => z.x + z.w)), x0 = Math.min(...L.frames.map((z) => z.x)), edge = margin ? 1 : 0;
+    if (L.frames.length !== T.n || L.frames.some((z) => z.w < 2 || z.h < 2) || (edge ? x0 < 1 || x1 > w - 1 : !near(x0, -B) || !near(x1, w + B)) || L.ops.some((o) => o.t === "text")) wrong.push([f, orient, margin, gap, T.id].join(" ")); }
+  check("every size, border and collage: frames fill the area, and no text", !wrong.length, wrong.slice(0, 4));
+  check("screen pictures have exactly the promised pixels", ["s11", "s45", "s916"].every((f) => { const r = resolutions({ ...S, format: f, orient: "p" })[0]; return r.w === SIZES[f].px[0] && r.h === SIZES[f].px[1]; }) && resolutions({ ...S, format: "s916", orient: "l" })[0].w === 1920);
+  const a4 = resolutions(S); check("A4 at 300 dots per inch is 3508 × 2480, and very large sheets start lower", a4[0].w === 3508 && a4[0].h === 2480 && usual(a4) === 0 && resolutions({ ...S, format: "p70" })[usual(resolutions({ ...S, format: "p70" }))].mp <= 36);
+  const o = { only: "c1", bleed: 0 }, few = new Map([["a", { w: 500, h: 400 }]]), s1 = clean({ ...S, format: "s11" }); s1.collages.c1.tpl = "1"; s1.collages.c1.slots = [{ photo: "a" }]; check("an enlarged photo is reported for screens", /enlarged/.test(preflight(clean(s1), few, null, null, o).findings[0].text));
+  const J = new Uint8Array(fs.readFileSync(new URL("./pixel.jpg", import.meta.url))), j = jpegDpi(J, 300), bare = Uint8Array.from([0xff, 0xd8, 0xff, 0xdb, 0, 2]), k = jpegDpi(bare, 150); check("a JPEG carries its dots per inch", j[13] === 1 && j[14] * 256 + j[15] === 300 && j.length === J.length && k[14] * 256 + k[15] === 150 && k.length === bare.length + 18);
+  check("checksums are right", crc32(new TextEncoder().encode("123456789")) === 0xcbf43926); check("at most " + MAX + " collages", clean({ ...S, order: Array.from({ length: 99 }, (_, i) => "c" + i), collages: Object.fromEntries(Array.from({ length: 99 }, (_, i) => ["c" + i, {}])) }).order.length === MAX);
+  check("a zip has an entry and a listing for each file", zip([{ name: "æ.jpg", bytes: J }, { name: "b", bytes: J }]).length === 2 * 3 + 2 * 2 + 1); void pngDpi;
+  const d = await lib.PDFDocument.load(await buildPdf({ lib, fontkit, fonts: null, pages: pages(q).map((x) => layoutPage(q, x, null, 3)), jpeg: async () => J, title: "x" })); check("PDF: one page for each collage, with bleed", d.getPageCount() === 2 && near((d.getPage(0).getWidth() * 25.4) / 72, 303, 1e-3)); }
 
 // ---- saved file ----
 { const jpg = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }), png = new Blob([new Uint8Array([9, 8])], { type: "image/png" }), file = pack(P, [{ id: "a", name: "æ.jpg", w: 1, h: 1, date: "2026-01-02", blob: jpg }, { id: "b", name: "b", w: 1, h: 1, blob: png }]);

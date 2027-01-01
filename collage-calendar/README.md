@@ -17,6 +17,13 @@ numbers and your own dates, and writes a PDF at print size. Everything runs in t
   Prodigi's undated calendar (26 pages).
 - A check before export: empty frames, soft photos, dates that do not fit, text that is too small.
 
+## Collages on their own
+
+**[Collages](https://kathuman.github.io/claude-projects/collage-calendar/#collages)** is a second section with its own
+photos, pages and undo. It makes collages without a calendar and exports them as JPEG, PNG or PDF (exact size or 3 mm
+bleed), one or all at once (pictures in a zip). Sizes: prints and frames from 10 × 15 to 70 × 100 cm, A5 to A2, three
+screen formats, or any size. Picture files carry their dots per inch.
+
 ## What it is not
 
 - No sample has been printed and checked yet.
@@ -33,6 +40,7 @@ numbers and your own dates, and writes a PDF at print size. Everything runs in t
 - `src/project.js` — formats, themes, page list, and cleaning of loaded files.
 - `src/layout.js` — lays out a page as drawing operations in millimetres. `src/draw.js` (screen) and `src/pdf.js` (print)
   draw the same list.
+- `src/studio.js` — the Collages section: sizes, project, layout, outputs. `src/picture.js` — dots per inch in JPEG and PNG, and the zip.
 - `src/check.js` — the check before export, and the output profiles. `src/store.js` — browser storage and the saved file.
 - `src/glyphs.js` — the characters in the bundled fonts. `src/exif.js` — date taken. `src/sample.js` — sample pictures.
 - `app.js` — the page. `vendor/` — pdf-lib 1.17.1 and @pdf-lib/fontkit 1.1.1 (MIT). `fonts/` — subsets under the SIL OFL.
