@@ -14,9 +14,10 @@ export const store = {
   // Safari refuses files (Blobs) in some windows, private ones among them, but takes plain bytes.
   addPhoto: async (p) => { try { return await run("photos", "readwrite", (s) => s.put(p)); } catch { const { blob, ...rest } = p, bytes = await blob.arrayBuffer(); return run("photos", "readwrite", (s) => s.put({ ...rest, bytes, type: blob.type })); } },
   dropPhoto: (id) => run("photos", "readwrite", (s) => s.delete(id)),
-  clearPhotos: () => run("photos", "readwrite", (s) => s.clear()),
-  load: () => run("state", "readonly", (s) => s.get("project")),
-  save: (p) => run("state", "readwrite", (s) => s.put(p, "project")),
+  dropPhotos: (ids) => (ids.length ? run("photos", "readwrite", (s) => { for (const id of ids) s.delete(id); }) : Promise.resolve()),
+  // one project for the calendar ("project") and one for the collages ("collages"); photos say which they belong to
+  load: (k) => run("state", "readonly", (s) => s.get(k)),
+  save: (k, p) => run("state", "readwrite", (s) => s.put(p, k)),
 };
 
 // File: "COLCAL1\n", the length of the header as 4 bytes, the header (JSON), then the photos one after another.

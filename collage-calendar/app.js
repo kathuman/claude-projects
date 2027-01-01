@@ -1,16 +1,18 @@
 // Collage Calendar — the page.
-import { FORMATS, THEMES, size, pages, blank, clean, cleanEvent, parseDates, fill } from "./src/project.js?v=0.2.0";
-import { TEMPLATES, template, split, moveDivider, crop } from "./src/collage.js?v=0.2.0";
-import { names } from "./src/dates.js?v=0.2.0";
-import { layoutPage } from "./src/layout.js?v=0.2.0";
-import { loadFonts, measurer, drawPage, drawCrop } from "./src/draw.js?v=0.2.0";
-import { PROFILES, preflight, minDpi } from "./src/check.js?v=0.2.0";
-import { COUNTRIES, proposal, shown, holidayName, guessCountry } from "./src/holidays.js?v=0.2.0";
-import { LANGS, t, tn, setLang, getLang, chooseLang, known } from "./src/i18n.js?v=0.2.0";
-import { takenOn } from "./src/exif.js?v=0.2.0";
-import { store, pack, unpack } from "./src/store.js?v=0.2.0";
-import { buildPdf } from "./src/pdf.js?v=0.2.0";
-var VERSION = "0.2.0";
+import { FORMATS, THEMES, size, pages, blank, clean, cleanEvent, parseDates, fill } from "./src/project.js?v=0.3.0";
+import { TEMPLATES, template, split, moveDivider, crop } from "./src/collage.js?v=0.3.0";
+import { names } from "./src/dates.js?v=0.3.0";
+import { layoutPage } from "./src/layout.js?v=0.3.0";
+import { loadFonts, measurer, drawPage, drawCrop } from "./src/draw.js?v=0.3.0";
+import { SIZES, OUTPUTS, MAX, blankStudio, addCollage, dropCollage, resolutions, usual } from "./src/studio.js?v=0.3.0";
+import { jpegDpi, pngDpi, zip } from "./src/picture.js?v=0.3.0";
+import { PROFILES, preflight, minDpi, onScreen } from "./src/check.js?v=0.3.0";
+import { COUNTRIES, proposal, shown, holidayName, guessCountry } from "./src/holidays.js?v=0.3.0";
+import { LANGS, t, tn, setLang, getLang, chooseLang, known } from "./src/i18n.js?v=0.3.0";
+import { takenOn } from "./src/exif.js?v=0.3.0";
+import { store, pack, unpack } from "./src/store.js?v=0.3.0";
+import { buildPdf } from "./src/pdf.js?v=0.3.0";
+var VERSION = "0.3.0";
 
 const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const today = new Date(), nextYear = today.getMonth() > 2 ? today.getFullYear() + 1 : today.getFullYear();
@@ -18,8 +20,21 @@ const LANG_KEY = "collage-calendar-language"; let savedLang; try { savedLang = l
 setLang(chooseLang(navigator.languages, savedLang));
 const fresh = () => blank(nextYear, 0, getLang(), guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone));
 let P = fresh(), cur = 0, sel = 0, tab = "photos", lay = null, scale = 1, hover = null, kind = "birthday";
-const photos = new Map(), past = []; let lastTag = "", lastAt = 0, stored = true;
+let photos = new Map(), past = []; let lastTag = "", lastAt = 0, stored = true;
 $("ver").textContent = "v" + VERSION;
+// Two sections, each with its own project, photos and undo: the calendar, and collages on their own.
+const KEYS = { calendar: "project", collages: "collages" }, tabsOf = { calendar: ["photos", "cal", "dates"], collages: ["photos", "col"] };
+let mod = "calendar", busy = 0; const rest = { collages: { P: blankStudio(), photos: new Map(), past: [], cur: 0, sel: 0, tab: "photos" } };
+const studio = () => mod === "collages";
+function enter(next) {
+  if (next === mod || busy) return; clearTimeout(saveTimer); store.save(KEYS[mod], P).catch(lost); rest[mod] = { P, photos, past, cur, sel, tab };
+  ({ P, photos, past, cur, sel, tab } = rest[next]); mod = next; lastTag = ""; hover = drag = null; $("toast").hidden = true; $("strip").replaceChildren(); show(tab); tray(); refresh();
+}
+const other = () => (studio() ? "calendar" : "collages");
+function sections() { for (const m of Object.keys(KEYS)) { if (m === mod) $("m-" + m).setAttribute("aria-current", "page"); else $("m-" + m).removeAttribute("aria-current"); } for (const v of ["photos", "col", "cal", "dates"]) $("t-" + v).hidden = !tabsOf[mod].includes(v); }
+const follow = () => { const m = location.hash === "#collages" ? "collages" : "calendar"; if (busy) { wanted = m; history.replaceState(null, "", "#" + mod); } else enter(m); };
+let wanted = null; // a section asked for while photos were being read: shown when that is done
+function free() { busy--; if (!busy && wanted) { const m = wanted; wanted = null; enter(m); history.replaceState(null, "", "#" + mod); } }
 
 // ---- changes, undo, saving ----
 function change(tag, f) {
@@ -29,7 +44,7 @@ function change(tag, f) {
   lastTag = tag; lastAt = now; refresh();
 }
 function undo() { if (!past.length) return; P = JSON.parse(past.pop()); lastTag = ""; refresh(); }
-let saveTimer; const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.save(P).catch(lost), 400); };
+let saveTimer; const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.save(KEYS[mod], P).catch(lost), 400); };
 function lost() { if (stored) toast(t("This browser is not keeping your work. Use Save to keep a file before you close the page.")); stored = false; }
 let toastTimer; function toast(text, action, f) { const b = $("toast"); b.replaceChildren(text); if (action) b.append(el("button", { className: "link", textContent: action, onclick: () => { b.hidden = true; f(); } })); b.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (b.hidden = true), action ? 7000 : 4000); }
 
@@ -37,6 +52,7 @@ let toastTimer; function toast(text, action, f) { const b = $("toast"); b.replac
 const list = () => pages(P), page = () => list()[cur], coll = () => P.collages[page().photo];
 const picture = (slot) => photos.get(slot.photo), cropOf = (slot, w, h) => { const f = photos.get(slot.photo); return f && crop(f, slot, w, h); };
 function pageName(pg, short) {
+  if (pg.kind === "collage") return short ? String(pg.n) : t("Collage {0}", pg.n);
   if (pg.m === undefined) return t({ cover: "Cover", back: "Back", overview: "Year", poster: "Poster" }[pg.kind]);
   const n = names(getLang()).months[pg.m], s = short ? n.slice(0, 3) : n + " " + pg.y; return pg.kind !== "photo" ? s : short ? s + " ▣" : t("{0}, photos", s);
 }
@@ -70,7 +86,9 @@ function refresh() {
   sel = pg.photo ? Math.min(sel, template(coll().tpl).n - 1) : 0;
   drawStage(); stripSoon(); saveSoon();
   $("where").textContent = pageName(pg); $("undo").disabled = !past.length; $("prev").disabled = $("next").disabled = list().length < 2;
+  sections(); const act = t(studio() ? "Export" : "Make PDF"); if ($("export").textContent !== act) $("export").textContent = act; $("col-row").hidden = !studio(); $("fill-date").hidden = studio();
   for (const g of document.querySelectorAll("[data-set]")) for (const b of g.children) b.setAttribute("aria-pressed", P[g.dataset.set] === b.dataset.v);
+  if (studio()) { studioControls(); tools(); $("tools").hidden = false; $("cap-row").hidden = true; usage(); return; }
   $("format").replaceChildren(...Object.entries(FORMATS).filter(([, f]) => f.for === P.type).map(([id, f]) => el("option", { value: id, textContent: t(f.name, f.cm), selected: id === P.format })));
   const square = FORMATS[P.format].w === FORMATS[P.format].h; $("orient").hidden = square;
   set("startM", P.startM); if (document.activeElement !== $("startY")) $("startY").value = P.startY; set("title", P.title); $("title").placeholder = P.startM ? `${P.startY}–${String(P.startY + 1).slice(2)}` : String(P.startY); set("subtitle", P.subtitle); set("lang", P.lang); holidays();
@@ -98,7 +116,7 @@ function tools() {
   const old = document.activeElement?.id === "zoom";
   F.append(el("div", { className: "ctl" }, el("label", { className: "row", htmlFor: "zoom" }, el("span", { textContent: t("Zoom") }), el("output", { textContent: slot.zoom.toFixed(2) + "×" })), z),
     el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Turn"), onclick: () => change("turn", () => { const s = slotNow(); s.rot = (s.rot + 1) % 4; s.cx = s.cy = 0.5; }) }), el("button", { className: "btn", textContent: t("Centre"), onclick: () => change("centre", () => Object.assign(slotNow(), { cx: 0.5, cy: 0.5, zoom: 1 })) }), el("button", { className: "btn", textContent: t("Take out"), onclick: takeOut })),
-    el("p", { className: "hint" + (soft ? " soft" : ""), textContent: t(soft ? "{0} dots per inch: this will look soft in print. Zoom out, make the frame smaller or use a larger photo." : "{0} dots per inch: sharp enough to print.", Math.min(dpi, 999)) }));
+    el("p", { className: "hint" + (soft ? " soft" : ""), textContent: onScreen(P) ? t(soft ? "This photo is enlarged and will look soft. Zoom out, make the frame smaller or use a larger photo." : "Sharp enough for the screen.") : t(soft ? "{0} dots per inch: this will look soft in print. Zoom out, make the frame smaller or use a larger photo." : "{0} dots per inch: sharp enough to print.", Math.min(dpi, 999)) }));
   if (old) z.focus({ preventScroll: true });
 }
 const slotNow = () => coll().slots[sel];
@@ -119,8 +137,9 @@ async function prepare(rec) { // upright size, and a smaller copy for the screen
   if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(rec.blob.type)) { const f = el("canvas", { width: big.width, height: big.height }); f.getContext("2d").drawImage(big, 0, 0); rec.blob = await new Promise((ok) => f.toBlob(ok, "image/jpeg", 0.95)); }
   big.close(); return rec;
 }
-const bare = ({ id, name, size, blob, w, h, date, at }) => ({ id, name, size, blob, w, h, date, at });
-async function addFiles(files, into) {
+const bare = ({ id, name, size, blob, w, h, date, at }) => ({ id, name, size, blob, w, h, date, at, in: mod });
+async function addFiles(files, into) { busy++; try { return await readFiles(files, into); } finally { free(); } }
+async function readFiles(files, into) {
   const bad = [], added = []; let n = 0;
   for (const f of files) {
     $("photo-hint").textContent = t("Reading photo {0} of {1}…", ++n, files.length);
@@ -146,7 +165,7 @@ function usage() {
   for (const d of $("tray").children) { const u = d.querySelector(".used"), k = n[d.dataset.id] || 0; u.hidden = !k; u.textContent = k > 1 ? k + "×" : "✓"; }
   let holes = 0; for (const pg of list()) if (pg.photo && pg.kind !== "back") { const c = P.collages[pg.photo]; for (let i = 0; i < template(c.tpl).n; i++) if (!c.slots[i] || !photos.has(c.slots[i].photo)) holes++; }
   $("photo-hint").textContent = photos.size ? tn(photos.size, "{0} photo, {1} in use.", "{0} photos, {1} in use.", Object.keys(n).length) + " " + (holes ? tn(holes, "{0} empty frame.", "{0} empty frames.") : t("Every frame is filled.")) : "";
-  $("fill-date").disabled = $("fill-order").disabled = !photos.size || !holes; $("sample").hidden = photos.size > 0;
+  $("fill-date").disabled = $("fill-order").disabled = !photos.size || !holes; $("sample").hidden = photos.size > 0; const n2 = rest[other()].photos.size; $("bring").hidden = photos.size > 0 || !n2; $("bring").textContent = studio() ? tn(n2, "Use the calendar's photo", "Use the calendar's {0} photos") : tn(n2, "Use the photo from Collages", "Use the {0} photos from Collages");
 }
 function drop(f) { const used = Object.values(P.collages).some((c) => c.slots.some((s) => s && s.photo === f.id)); change("drop", () => { for (const c of Object.values(P.collages)) c.slots = c.slots.map((s) => (s && s.photo === f.id ? null : s)); });
   photos.delete(f.id); store.dropPhoto(f.id).catch(lost); tray(); toast(t(used ? "Photo removed here and from its pages." : "Photo removed."), t("Put it back"), () => { photos.set(f.id, f); store.addPhoto(bare(f)).catch(lost); if (used) undo(); tray(); refresh(); }); }
@@ -230,13 +249,17 @@ document.addEventListener("dragover", (e) => e.preventDefault()); document.addEv
 
 // ---- files: save, open, new, PDF ----
 function download(blob, name) { const a = el("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-const fileName = () => ((P.title || t("Calendar")) + (P.title.includes(P.startY) ? "" : " " + P.startY)).replace(/[^\p{L}\p{N} _-]+/gu, "").trim();
+const fileName = () => studio() ? t("Collages") : ((P.title || t("Calendar")) + (P.title.includes(P.startY) ? "" : " " + P.startY)).replace(/[^\p{L}\p{N} _-]+/gu, "").trim();
 function saveFile() { download(pack(P, [...photos.values()]), fileName() + ".collage"); toast(t("Saved as a file, photos included.")); }
-async function openFile(f) {
+async function openFile(f, sure) {
+  busy++;
   try {
-    const r = await unpack(f), next = clean(r.project, nextYear), recs = []; for (const ph of r.photos) recs.push(await prepare({ ...ph, at: Date.now() + recs.length }));
-    P = next; photos.clear(); await store.clearPhotos().catch(lost); for (const x of recs) { photos.set(x.id, x); store.addPhoto(bare(x)).catch(lost); } past.length = 0; cur = sel = 0; tray(); refresh(); toast(t("Calendar opened."));
-  } catch (e) { toast(t(known(e.message) ? e.message : "This file could not be opened.")); }
+    const r = await unpack(f), next = clean(r.project, nextYear), home = next.type === "collage" ? "collages" : "calendar";
+    if (home !== mod && !sure && rest[home].photos.size) { ask(t(home === "collages" ? "This file holds collages" : "This file holds a calendar"), t(home === "collages" ? "It replaces what you have under Collages." : "It replaces what you have under Calendar."), t("Open it"), () => openFile(f, true)); return; }
+    const recs = []; for (const ph of r.photos) recs.push(await prepare({ ...ph, at: Date.now() + recs.length })); // read everything before replacing anything
+    if (home !== mod) { busy--; enter(home); busy++; history.replaceState(null, "", "#" + home); }
+    const old = [...photos.keys()]; P = next; photos.clear(); await store.dropPhotos(old).catch(lost); for (const x of recs) { photos.set(x.id, x); store.addPhoto(bare(x)).catch(lost); } past.length = 0; cur = sel = 0; tray(); refresh(); toast(t(studio() ? "Collages opened." : "Calendar opened."));
+  } catch (e) { toast(t(known(e.message) ? e.message : "This file could not be opened.")); } finally { free(); }
 }
 const dlg = $("dlg"), close = () => dlg.close();
 function ask(title, text, yes, f, extra) { dlg.replaceChildren(el("h2", { textContent: title }), el("p", { textContent: text }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: close }), ...(extra ? [extra] : []), el("button", { className: "btn primary", textContent: yes, onclick: () => { close(); f(); } }))); dlg.showModal(); }
@@ -244,6 +267,7 @@ const dirty = () => photos.size || past.length;
 const script = (src) => new Promise((ok, no) => document.head.append(el("script", { src, onload: ok, onerror: () => no(new Error(t("A part of the PDF maker did not load. Check the connection and try again."))) })));
 let profile = "danish", stop = false;
 function exportDialog() {
+  if (studio()) { pictureDialog(); return; }
   const r = preflight(P, photos, profile, measurer(P.letters)), opts = el("div", { className: "opts" });
   for (const [id, o] of Object.entries(PROFILES)) { if (id === "prodigi" && P.type === "poster") continue; const i = el("input", { type: "radio", name: "profile", value: id, checked: id === profile, onchange: () => { profile = id; exportDialog(); } }); opts.append(el("label", { className: "opt" }, i, el("span", {}, el("b", { textContent: t(o.name) }), t(o.note)))); }
   const go1 = el("button", { className: "btn primary", textContent: t("Make PDF"), disabled: r.findings.some((f) => f.level === "stop"), onclick: () => makePdf() });
@@ -254,28 +278,70 @@ function exportDialog() {
 async function slotJpeg(slot, w, h) { // full-size photo, cropped to its frame, at no more than 300 dots per inch and never enlarged
   const f = photos.get(slot.photo); if (!f) return null;
   const big = await createImageBitmap(f.blob, { imageOrientation: "from-image" }), c = crop(f, slot, w, h); let px = Math.min(c.w, (w / 25.4) * 300); px = Math.max(1, Math.round(Math.min(px, Math.sqrt((16e6 * w) / h))));
-  const k = el("canvas", { width: px, height: Math.max(1, Math.round((px * h) / w)) }), x = k.getContext("2d"); x.fillStyle = THEMES[P.theme].bg; x.fillRect(0, 0, k.width, k.height); drawCrop(x, { img: big }, slot, c, { x: 0, y: 0, w: k.width, h: k.height }); big.close();
+  const k = el("canvas", { width: px, height: Math.max(1, Math.round((px * h) / w)) }), x = k.getContext("2d"); x.fillStyle = studio() ? P.bg : THEMES[P.theme].bg; x.fillRect(0, 0, k.width, k.height); drawCrop(x, { img: big }, slot, c, { x: 0, y: 0, w: k.width, h: k.height }); big.close();
   const b = await new Promise((ok) => k.toBlob(ok, "image/jpeg", 0.93)); k.width = k.height = 0; if (!b) throw new Error(t("This browser ran out of memory for a photo.")); return new Uint8Array(await b.arrayBuffer());
 }
-async function makePdf() {
+async function makePdf(all = list(), bleed = PROFILES[profile].bleed, turnLast = PROFILES[profile].turnLast, name = fileName()) {
   const bar = el("progress", { max: 1, value: 0 }), say = el("p", { textContent: t("Preparing…") }); stop = false;
   dlg.replaceChildren(el("h2", { textContent: t("Making the PDF") }), say, bar, el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: () => { stop = true; close(); } })));
   try {
     if (!window.PDFLib) await Promise.all([script("vendor/pdf-lib.min.js?v=" + VERSION), script("vendor/fontkit.umd.min.js?v=" + VERSION)]);
-    const face = async (s) => { const r = await fetch(`fonts/${P.letters}-${s}.ttf`); if (!r.ok) throw new Error(t("The lettering did not load. Check the connection and try again.")); return r.arrayBuffer(); }, [r, b] = await Promise.all([face("r"), face("b")]), all = list(), m = measurer(P.letters);
-    const bytes = await buildPdf({ lib: window.PDFLib, fontkit: window.fontkit, fonts: { r, b }, pages: all.map((pg) => layoutPage(P, pg, m, PROFILES[profile].bleed)), jpeg: (...a) => { if (stop) throw new Error("stopped"); return slotJpeg(...a); }, title: fileName(), turnLast: PROFILES[profile].turnLast, progress: (i, n) => { bar.value = i / n; say.textContent = i < n ? t("Page {0} of {1}", i + 1, n) : t("Writing the file…"); } });
-    if (stop) return; const blob = new Blob([bytes], { type: "application/pdf" }); download(blob, fileName() + ".pdf");
-    dlg.replaceChildren(el("h2", { textContent: t("Your PDF is ready") }), el("p", { textContent: t("{0}, {1} MB, is in your downloads. Look through every page before you order, and order one copy first.", fileName() + ".pdf", (blob.size / 1e6).toLocaleString(getLang(), { maximumFractionDigits: 1 })) }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Download again"), onclick: () => download(blob, fileName() + ".pdf") }), el("button", { className: "btn primary", textContent: t("Done"), onclick: close })));
+    const face = async (s) => { const r = await fetch(`fonts/${P.letters}-${s}.ttf`); if (!r.ok) throw new Error(t("The lettering did not load. Check the connection and try again.")); return r.arrayBuffer(); }, [r, b] = studio() ? [] : await Promise.all([face("r"), face("b")]), m = measurer(P.letters);
+    const bytes = await buildPdf({ lib: window.PDFLib, fontkit: window.fontkit, fonts: r && { r, b }, pages: all.map((pg) => layoutPage(P, pg, m, bleed)), jpeg: (...a) => { if (stop) throw new Error("stopped"); return slotJpeg(...a); }, title: name, turnLast, progress: (i, n) => { bar.value = i / n; say.textContent = i < n ? t("Page {0} of {1}", i + 1, n) : t("Writing the file…"); } });
+    if (stop) return; const blob = new Blob([bytes], { type: "application/pdf" }); download(blob, name + ".pdf");
+    dlg.replaceChildren(el("h2", { textContent: t("Your PDF is ready") }), el("p", { textContent: t(studio() ? "{0}, {1} MB, is in your downloads." : "{0}, {1} MB, is in your downloads. Look through every page before you order, and order one copy first.", name + ".pdf", (blob.size / 1e6).toLocaleString(getLang(), { maximumFractionDigits: 1 })) }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Download again"), onclick: () => download(blob, name + ".pdf") }), el("button", { className: "btn primary", textContent: t("Done"), onclick: close })));
   } catch (e) { if (!stop) dlg.replaceChildren(el("h2", { textContent: t("The PDF could not be made") }), el("p", { textContent: e.message }), el("div", { className: "btns" }, el("button", { className: "btn primary", textContent: t("Close"), onclick: close }))); }
+}
+// ---- collages: controls and export ----
+const DOTS = ["#ffffff", "#f7f1e5", "#d9d9d6", "#15222e", "#000000", "#7a1f2b", "#1f4e5f", "#4d6b4a"];
+function studioControls() {
+  const f = SIZES[P.format], groups = {}; for (const [id, x] of Object.entries(SIZES)) (groups[x.group] ||= []).push(el("option", { value: id, textContent: t(x.name, x.cm), selected: id === P.format }));
+  $("col-format").replaceChildren(...Object.entries(groups).map(([g, o]) => { if (g === "Own size") return o[0]; const e = el("optgroup", { label: t(g) }); e.append(...o); return e; }));
+  $("col-orient").hidden = P.format === "own" || f.w === f.h; $("col-own").hidden = P.format !== "own"; ["own-w", "own-h"].forEach((id, i) => { if (document.activeElement !== $(id)) $(id).value = P.own[i] / 10; });
+  const unit = (mm) => (f.px ? Math.round(mm * 10) + " px" : mm + " mm"); $("col-gap").value = P.gap; $("col-gap-v").textContent = unit(P.gap); $("col-margin").value = P.margin; $("col-margin-v").textContent = unit(P.margin); $("col-bg").value = P.bg;
+  for (const b of $("col-dots").children) b.setAttribute("aria-pressed", b.dataset.v === P.bg);
+  $("col-add").disabled = $("col-copy").disabled = P.order.length >= MAX; $("col-drop").disabled = P.order.length < 2;
+}
+let output = "jpg", every = false, quality = null, qualityFor = "";
+function pictureDialog() {
+  const many = P.order.length > 1, px = !!SIZES[P.format].px, list2 = resolutions(P), sizeKey = P.format + P.own, pic = output === "jpg" || output === "png"; if (!many) every = false; if (px && output === "bleed") output = "pdf";
+  if (qualityFor !== sizeKey) { quality = usual(list2); qualityFor = sizeKey; }
+  const r = preflight(P, photos, null, null, { only: every ? null : page().id, bleed: OUTPUTS[output].bleed || 0 }), opts = el("div", { className: "opts" });
+  for (const [id, o] of Object.entries(OUTPUTS)) { if (px && id === "bleed") continue; opts.append(el("label", { className: "opt" }, el("input", { type: "radio", name: "output", value: id, checked: id === output, onchange: () => { output = id; pictureDialog(); } }), el("span", {}, el("b", { textContent: t(o.name) }), t(o.note)))); }
+  const which = el("div", { className: "seg" }); which.setAttribute("role", "group"); which.setAttribute("aria-label", t("What to export")); for (const v of [false, true]) { const b = el("button", { textContent: v ? t("All {0} collages", P.order.length) : pageName(page()), onclick: () => { every = v; pictureDialog(); } }); b.setAttribute("aria-pressed", v === every); b.dataset.all = v; which.append(b); }
+  const sel2 = el("select", { id: "quality", onchange: (e) => { quality = +e.target.value; } }, ...list2.map((q, i) => el("option", { value: i, selected: i === quality, textContent: px ? t("{0} × {1} pixels", q.w, q.h) : t("{0} dots per inch, {1} × {2} pixels", q.dpi, q.w, q.h) })));
+  dlg.replaceChildren(el("h2", { textContent: t("Export") }), ...(many ? [which] : []), opts, ...(pic ? [el("label", { className: "f" }, el("span", { textContent: t("Picture size") }), sel2)] : [el("p", { className: "facts", textContent: r.sheet })]),
+    el("ul", { className: "finds" }, ...r.findings.filter((f) => f.level !== "ok").map((f) => { const li = el("li", { className: f.level, textContent: f.text }); if (f.page) li.append(el("button", { className: "link", textContent: t("Show"), onclick: () => { close(); go(list().findIndex((x) => x.id === f.page)); } })); return li; })),
+    el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: close }), el("button", { className: "btn primary", textContent: t("Export"), onclick: () => { const all = every ? list() : [page()], name = every ? fileName() : pageName(page()); if (pic) makePictures(all, output, list2[quality], name); else makePdf(all, OUTPUTS[output].bleed, false, name); } })));
+  if (!dlg.open) dlg.showModal(); dlg.querySelector("input:checked")?.focus();
+}
+// One collage as a picture, from the full-size photos.
+async function picturePage(pg, kind2, q) {
+  const L = layoutPage(P, pg, null, 0), c = el("canvas", { width: q.w, height: q.h }), x = c.getContext("2d"), big = () => new Error(t("The picture is too large for this browser. Choose a smaller picture size.")); if (!x) throw big();
+  x.fillStyle = P.bg; x.fillRect(0, 0, q.w, q.h); let ok = 0; try { ok = x.getImageData(q.w - 1, q.h - 1, 1, 1).data[3]; } catch { /* no canvas of this size */ } if (ok !== 255) throw big();
+  for (const o of L.ops) { if (o.t !== "photo" || !o.slot) continue; if (stop) throw new Error("stopped"); const f = photos.get(o.slot.photo); if (!f) continue;
+    const img = await createImageBitmap(f.blob, { imageOrientation: "from-image" }), a = Math.round(o.x * q.scale), b = Math.round(o.y * q.scale); // whole pixels, so that edges are sharp
+    drawCrop(x, { img }, o.slot, crop(f, o.slot, o.w, o.h), { x: a, y: b, w: Math.round((o.x + o.w) * q.scale) - a, h: Math.round((o.y + o.h) * q.scale) - b }); img.close(); }
+  const blob = await new Promise((done) => c.toBlob(done, kind2 === "png" ? "image/png" : "image/jpeg", 0.93)); c.width = c.height = 0; if (!blob) throw big();
+  const bytes = new Uint8Array(await blob.arrayBuffer()); return kind2 === "png" ? pngDpi(bytes, q.dpi) : jpegDpi(bytes, q.dpi);
+}
+async function makePictures(all, kind2, q, name) {
+  const bar = el("progress", { max: 1, value: 0 }), say = el("p", { textContent: t("Preparing…") }); stop = false;
+  dlg.replaceChildren(el("h2", { textContent: t("Making the picture") }), say, bar, el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: () => { stop = true; close(); } })));
+  try {
+    const files = []; for (const [i, pg] of all.entries()) { say.textContent = t("Collage {0} of {1}", i + 1, all.length); bar.value = i / all.length; await new Promise((r) => setTimeout(r)); files.push({ name: `${pageName(pg)}.${kind2}`, bytes: await picturePage(pg, kind2, q) }); if (stop) return; }
+    const one = files.length === 1, blob = one ? new Blob([files[0].bytes], { type: kind2 === "png" ? "image/png" : "image/jpeg" }) : new Blob(zip(files), { type: "application/zip" }), full = one ? files[0].name : name + ".zip", again = () => download(blob, full); again();
+    dlg.replaceChildren(el("h2", { textContent: t(one ? "Your picture is ready" : "Your pictures are ready") }), el("p", { textContent: t("{0}, {1} MB, is in your downloads.", full, (blob.size / 1e6).toLocaleString(getLang(), { maximumFractionDigits: 1 })) }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Download again"), onclick: again }), el("button", { className: "btn primary", textContent: t("Done"), onclick: close })));
+  } catch (e) { if (!stop) dlg.replaceChildren(el("h2", { textContent: t("The picture could not be made") }), el("p", { textContent: e.message }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Close"), onclick: close }), el("button", { className: "btn primary", textContent: t("Try again"), onclick: pictureDialog }))); }
 }
 dlg.addEventListener("cancel", () => (stop = true));
 
 // ---- wiring ----
-function show(v) { tab = v; for (const x of ["photos", "cal", "dates"]) { $("v-" + x).hidden = x !== v; $("t-" + x).setAttribute("aria-selected", x === v); $("t-" + x).tabIndex = x === v ? 0 : -1; } }
-for (const v of ["photos", "cal", "dates"]) { $("t-" + v).onclick = () => show(v); $("t-" + v).onkeydown = (e) => { const o = ["photos", "cal", "dates"], d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = o[(o.indexOf(v) + d + 3) % 3]; show(n); $("t-" + n).focus(); } }; }
+function show(v) { tab = v; for (const x of ["photos", "col", "cal", "dates"]) { $("v-" + x).hidden = x !== v; $("t-" + x).setAttribute("aria-selected", x === v); $("t-" + x).tabIndex = x === v ? 0 : -1; } }
+for (const v of ["photos", "col", "cal", "dates"]) { $("t-" + v).onclick = () => show(v); $("t-" + v).onkeydown = (e) => { const o = tabsOf[mod], d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = o[(o.indexOf(v) + d + o.length) % o.length]; show(n); $("t-" + n).focus(); } }; }
 for (const g of document.querySelectorAll("[data-set]")) for (const b of g.children) b.onclick = () => change(g.dataset.set, () => { const k = g.dataset.set; if (P[k] === b.dataset.v) return; P[k] = b.dataset.v; if (k === "type") { P.format = b.dataset.v === "poster" ? "pa2" : "a4"; P.share = b.dataset.v === "poster" ? 0.4 : 0.55; cur = 0; } if (k === "arrange" && b.dataset.v === "side") P.share = Math.min(P.share, 0.5); });
 $("format").onchange = (e) => change("format", () => (P.format = e.target.value)); for (const k of ["lang", "country"]) $(k).onchange = (e) => change(k, () => (P[k] = e.target.value)); $("to-dates").onclick = () => { show("dates"); $("country").focus(); };
-$("startM").onchange = (e) => change("m", () => (P.startM = +e.target.value)); $("startY").oninput = (e) => { const y = +e.target.value; if (Number.isInteger(y) && y >= 1900 && y <= 2200) change("y", () => (P.startY = y)); }; $("startY").onblur = refresh;
+$("startM").onchange = (e) => change("m", () => (P.startM = +e.target.value)); $("startY").oninput = (e) => { const y = +e.target.value; if (Number.isInteger(y) && y >= 1900 && y <= 2200) change("y", () => (P.startY = y)); }; $("startY").onblur = () => ($("startY").value = P.startY);
 for (const k of ["title", "subtitle"]) $(k).oninput = (e) => change(k, () => (P[k] = e.target.value)); $("caption").oninput = (e) => change("cap" + cur, () => (coll().caption = e.target.value));
 for (const k of ["weekNos", "overview", "edge"]) $(k).onchange = (e) => change(k, () => (P[k] = e.target.checked));
 $("share").oninput = (e) => change("share", () => (P.share = e.target.value / 100)); $("gap").oninput = (e) => change("gap", () => (P.gap = +e.target.value));
@@ -284,13 +350,24 @@ for (const b of $("ev-kind").children) b.onclick = () => setKind(b.dataset.v); t
 $("ev-form").onsubmit = (e) => { e.preventDefault(); const v = cleanEvent({ name: $("ev-name").value, day: +$("ev-day").value, month: +$("ev-month").value, year: $("ev-year").value ? +$("ev-year").value : null, kind }); if (!v) { toast(t("That date does not exist. Check the day, month and year.")); return; } change("ev", () => P.events.push(v)); lastTag = ""; $("ev-name").value = $("ev-day").value = $("ev-year").value = ""; $("ev-name").focus(); };
 $("ev-paste").onclick = () => { const r = parseDates($("ev-list").value); change("ev", () => P.events.push(...r.good)); lastTag = ""; $("ev-list").value = r.bad.join("\n"); toast(tn(r.good.length, "{0} date added.", "{0} dates added.") + (r.bad.length ? " " + tn(r.bad.length, "Could not read {0} line, left in the box.", "Could not read {0} lines, left in the box.") : "")); };
 $("files").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f); }; $("fill-date").onclick = () => fillAll(true); $("fill-order").onclick = () => fillAll(false);
-$("sample").onclick = async (e) => { e.target.disabled = true; const { samplePicture } = await import("./src/sample.js?v=0.2.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(true); e.target.disabled = false; };
+$("sample").onclick = async (e) => { e.target.disabled = true; busy++; const { samplePicture } = await import("./src/sample.js?v=0.3.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(!studio()); e.target.disabled = false; free(); };
 $("prev").onclick = () => go(cur - 1); $("next").onclick = () => go(cur + 1); $("undo").onclick = undo; $("save").onclick = saveFile; $("export").onclick = exportDialog;
-$("open").onclick = () => (dirty() ? ask(t("Open another calendar?"), t("It replaces the one you are working on."), t("Choose file"), () => $("open-file").click(), el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : $("open-file").click()); $("open-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openFile(f); };
-$("new").onclick = () => ask(t("Start a new calendar?"), t("Your pages and photos are removed from this browser. Your dates are kept."), t("Start new"), () => { const { events, country, marks } = P; P = Object.assign(fresh(), { events, country, marks }); photos.clear(); store.clearPhotos().catch(lost); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } }));
+$("open").onclick = () => (dirty() ? ask(t(studio() ? "Open other collages?" : "Open another calendar?"), t(studio() ? "They replace the ones you are working on." : "It replaces the one you are working on."), t("Choose file"), () => $("open-file").click(), el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : $("open-file").click()); $("open-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openFile(f); };
+$("new").onclick = () => studio() ? ask(t("Start over?"), t("Your collages and their photos are removed from this browser. The calendar is not touched."), t("Start new"), () => { P = blankStudio(); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : ask(t("Start a new calendar?"), t("Your pages and photos are removed from this browser. Your dates are kept."), t("Start new"), () => { const { events, country, marks } = P; P = Object.assign(fresh(), { events, country, marks }); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } }));
+$("col-format").onchange = (e) => change("format", () => (P.format = e.target.value)); $("col-gap").oninput = (e) => change("gap", () => (P.gap = +e.target.value)); $("col-margin").oninput = (e) => change("margin", () => (P.margin = +e.target.value)); $("col-bg").oninput = (e) => change("bg", () => (P.bg = e.target.value));
+["own-w", "own-h"].forEach((id, i) => { $(id).oninput = (e) => { const v = Math.round(+e.target.value * 10); if (v >= 30 && v <= 1000) change(id, () => (P.own[i] = v)); }; $(id).onblur = () => ($(id).value = P.own[i] / 10); }); // only the field: redrawing here would swallow a click in Safari
+for (const c of DOTS) { const b = el("button", { type: "button", title: c, onclick: () => change("bg", () => (P.bg = c)) }); b.style.background = c; b.dataset.v = c; b.setAttribute("aria-label", c); $("col-dots").append(b); }
+$("col-add").onclick = () => { let n; change("add", () => (n = addCollage(P, cur, false))); go(n); }; $("col-copy").onclick = () => { let n; change("add", () => (n = addCollage(P, cur, true))); go(n); }; $("col-drop").onclick = () => { change("drop", () => dropCollage(P, cur)); go(Math.min(cur, P.order.length - 1)); toast(t("Collage deleted."), t("Undo"), undo); };
+$("bring").onclick = () => { const from = [...rest[other()].photos.values()]; for (const f of from) { const c = { ...f, id: crypto.randomUUID(), at: Date.now() + photos.size }; photos.set(c.id, c); store.addPhoto(bare(c)).catch(lost); } tray(); refresh(); };
+addEventListener("hashchange", follow);
 new ResizeObserver(() => lay && drawStage()).observe($("desk")); addEventListener("resize", () => lay && drawStage());
 
 show("photos");
 await loadFonts();
-try { const [s, all] = await Promise.all([store.load(), store.photos()]); if (s) P = clean(s, nextYear); all.sort((a, b) => (a.at || 0) - (b.at || 0)); refresh(); let n = 0; for (const r of all) { $("photo-hint").textContent = t("Opening photo {0} of {1}…", ++n, all.length); try { photos.set(r.id, await prepare(r)); } catch { /* unreadable: leave its frame empty */ } } } catch { lost(); }
-tray(); refresh(); document.documentElement.dataset.ready = "1";
+busy++;
+try {
+  const [a, b, all] = await Promise.all([store.load(KEYS.calendar), store.load(KEYS.collages), store.photos()]); if (a) P = clean(a, nextYear); if (b) rest.collages.P = clean({ ...b, type: "collage" });
+  all.sort((x, y) => (x.at || 0) - (y.at || 0)); refresh(); let n = 0;
+  for (const r of all) { $("photo-hint").textContent = t("Opening photo {0} of {1}…", ++n, all.length); try { (r.in === "collages" ? rest.collages.photos : photos).set(r.id, await prepare(r)); } catch { /* unreadable: leave its frame empty */ } }
+} catch { lost(); }
+free(); tray(); refresh(); follow(); document.documentElement.dataset.ready = "1";

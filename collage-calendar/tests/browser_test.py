@@ -1,7 +1,7 @@
 """Collage Calendar: the whole page in a real browser. Run with: python3 collage-calendar/tests/browser_test.py [chromium|firefox|webkit]
 Adds photos, drags them, edits dates, reloads, saves and reopens, and makes PDFs that are measured and compared with the screen.
 Needs playwright and pillow, and poppler's pdftoppm for the comparison."""
-import functools, http.server, io, os, subprocess, sys, tempfile, threading
+import functools, http.server, io, os, zipfile, subprocess, sys, tempfile, threading
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 from playwright.sync_api import sync_playwright
 
@@ -12,7 +12,7 @@ def check(name, ok, got=""):
     if not ok or os.environ.get("VERBOSE"): print("ok  " if ok else "FAIL", name, got)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-if hasattr(__import__("signal"), "alarm"): __import__("signal").alarm(240)  # a hang is a failure
+if hasattr(__import__("signal"), "alarm"): __import__("signal").alarm(400)  # a hang is a failure
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_port}/collage-calendar/"
 def jpg(i, w=3000, h=2000, month=None, turn=None):
@@ -89,12 +89,39 @@ with sync_playwright() as p:
     g.set_input_files("#open-file", tmp + "/c.collage"); g.wait_for_function("document.querySelectorAll('#tray .ph').length === 39"); check("the saved file brings everything back", project() == saved)
     g.set_input_files("#open-file", {"name": "x.collage", "mimeType": "", "buffer": b"something else entirely"}); g.wait_for_selector("text=not a calendar file"); check("a wrong file changes nothing", project() == saved)
     step("formats")
-    g.click("#t-cal"); g.click("[data-set=arrange] [data-v=split]"); g.click("#export"); g.check("input[value=prodigi]"); check("Prodigi needs landscape", g.locator("#dlg .btn.primary").is_disabled()); g.keyboard.press("Escape"); g.click("[data-set=orient] [data-v=l]"); g.click("#strip button:nth-child(3)"); g.wait_for_timeout(300); shot("split")
+    g.click("#t-cal"); g.click("[data-set=arrange] [data-v=split]"); g.click("#export"); g.check("input[value=prodigi]"); check("Prodigi needs landscape", g.locator("#dlg .btn.primary").is_disabled()); g.keyboard.press("Escape"); g.click("#orient [data-v=l]"); g.click("#strip button:nth-child(3)"); g.wait_for_timeout(300); shot("split")
     i = boxes(pdf("prodigi", "pro")); check("PDF: Prodigi, 26 pages at exact size", "Pages:           26" in i and "841.89 x 595.276" in i, i)
     g.click("[data-set=arrange] [data-v=side]"); g.click("[data-set=grid] [data-v=list]"); g.click("[data-v=night]"); g.wait_for_timeout(300); shot("side-list")
-    g.select_option("#format", "slim"); g.click("[data-set=orient] [data-v=p]"); g.click("[data-set=arrange] [data-v=top]"); g.click("[data-set=letters] [data-v=hand]"); g.wait_for_timeout(300); shot("slim")
-    g.click("[data-set=type] [data-v=poster]"); g.click("[data-v=linen]"); g.click("[data-set=letters] [data-v=classic]"); g.click("[data-set=orient] [data-v=l]"); g.click("#t-photos"); g.click("#fill-order"); g.click("#t-cal"); g.wait_for_timeout(4500); shot("poster"); i = boxes(pdf("danish", "poster")); check("PDF: one A2 poster page", "Pages:           1\n" in i and "1700.79 x 1207.56" in i, i)
-    g.click("[data-set=poster] [data-v=mini]"); g.click("[data-set=orient] [data-v=p]"); g.wait_for_timeout(300); shot("poster-mini")
+    g.select_option("#format", "slim"); g.click("#orient [data-v=p]"); g.click("[data-set=arrange] [data-v=top]"); g.click("[data-set=letters] [data-v=hand]"); g.wait_for_timeout(300); shot("slim")
+    g.click("[data-set=type] [data-v=poster]"); g.click("[data-v=linen]"); g.click("[data-set=letters] [data-v=classic]"); g.click("#orient [data-v=l]"); g.click("#t-photos"); g.click("#fill-order"); g.click("#t-cal"); g.wait_for_timeout(4500); shot("poster"); i = boxes(pdf("danish", "poster")); check("PDF: one A2 poster page", "Pages:           1\n" in i and "1700.79 x 1207.56" in i, i)
+    g.click("[data-set=poster] [data-v=mini]"); g.click("#orient [data-v=p]"); g.wait_for_timeout(300); shot("poster-mini")
     g.set_viewport_size({"width": 390, "height": 844}); g.wait_for_timeout(400); g.select_option("#ui-lang", "da"); g.click("#t-dates"); g.wait_for_timeout(300); shot("phone"); check("nothing sticks out on a phone", g.evaluate("document.documentElement.scrollWidth") <= 390, g.evaluate("document.documentElement.scrollWidth"))
+    step("collages")
+    g.set_viewport_size({"width": 1400, "height": 950}); g.select_option("#ui-lang", "en"); cal = project(); g.click("#m-collages"); g.wait_for_selector("#m-collages[aria-current]"); g.wait_for_selector("#strip button"); cstate = lambda: (g.wait_for_timeout(600), g.evaluate("new Promise(ok=>{const r=indexedDB.open('collage-calendar',1);r.onsuccess=()=>{const q=r.result.transaction('state').objectStore('state').get('collages');q.onsuccess=()=>{r.result.close();ok(q.result)}}})"))[1]
+    check("Collages opens with one collage, no photos and no calendar settings", g.locator("#strip button").count() == 1 and g.locator("#tray .ph").count() == 0 and not g.is_visible("#t-cal") and not g.is_visible("#t-dates") and g.is_visible("#t-col"))
+    n0 = len(g.evaluate("Object.values(document.querySelectorAll('#tray .ph'))")); g.click("#bring"); check("the calendar's photos can be brought over", g.locator("#tray .ph").count() == 39 and n0 == 0); g.click("#fill-order"); q = cstate(); check("and placed", len([x for x in q["collages"]["c1"]["slots"] if x]) == 5)
+    g.click("#t-col"); g.fill("#col-margin", "10"); g.click("#col-dots button:nth-child(4)"); g.wait_for_timeout(300); shot("studio")
+    def out(kind, name, every=False, quality=None):
+        g.click("#export")
+        if g.locator("#dlg [data-all]").count(): g.click(f"#dlg [data-all={str(every).lower()}]")
+        g.check(f"input[value={kind}]")
+        if quality: g.select_option("#quality", quality)
+        with g.expect_download(timeout=120000) as d: g.click("#dlg .btn.primary")
+        d.value.save_as(tmp + "/" + name); g.wait_for_selector("#dlg >> text=Download again"); g.click("#dlg .btn.primary"); return d.value.suggested_filename
+    f = out("jpg", "c.jpg"); im = Image.open(tmp + "/c.jpg"); check("JPEG: A4 landscape at 300 dots per inch", im.format == "JPEG" and im.size == (3508, 2480) and tuple(round(x) for x in im.info["dpi"]) == (300, 300) and f.replace("_", " ") == "Collage 1.jpg", (im.size, im.info.get("dpi"), f))
+    px = im.convert("RGB"); check("the border has the chosen colour, and the frames have photos", all(abs(a - b) < 6 for a, b in zip(px.getpixel((20, 20)), (21, 34, 46))) and px.getpixel((1754, 1240)) != px.getpixel((20, 20)), (px.getpixel((20, 20)), px.getpixel((1754, 1240))))
+    import base64 as b64; g.evaluate("document.activeElement.blur()"); seen = Image.open(io.BytesIO(b64.b64decode(g.evaluate("document.querySelector('#page').toDataURL('image/png')").split(",")[1]))).convert("RGB").resize((702, 496)); a = px.resize((702, 496)).filter(ImageFilter.GaussianBlur(2)); part = (370, 60, 650, 440); d = max(ImageStat.Stat(ImageChops.difference(a.crop(part), seen.filter(ImageFilter.GaussianBlur(2)).crop(part))).mean); check("the picture shows what the screen shows", d < 6, d)
+    g.click("#col-add"); g.click("#t-photos"); g.click("#fill-order"); g.click("#col-copy"); q = cstate(); check("add and copy give three collages", len(q["order"]) == 3 and g.locator("#strip button").count() == 3 and g.inner_text("#where") == "Collage 3", g.inner_text("#where"))
+    f = out("png", "c.zip", True, "2"); z = zipfile.ZipFile(tmp + "/c.zip"); pics = [Image.open(io.BytesIO(z.read(x))) for x in z.namelist()]; check("all as PNG: a sound zip of three pictures", z.testzip() is None and z.namelist() == ["Collage 1.png", "Collage 2.png", "Collage 3.png"] and all(x.format == "PNG" and x.size == (1754, 1240) and round(x.info["dpi"][0]) == 150 for x in pics), (z.namelist(), [x.size for x in pics], f)); [x.load() for x in pics]
+    out("bleed", "c.pdf", True); i = boxes(tmp + "/c.pdf"); check("PDF: three pages of 303 × 216 mm with bleed", "Pages:           3" in i and "858.898 x 612.283" in i, i)
+    g.click("#t-col"); g.select_option("#col-format", "s916"); check("a screen format offers no bleed", (g.click("#export"), g.locator("input[value=bleed]").count())[1] == 0); g.keyboard.press("Escape"); g.click("#col-orient [data-v=p]"); out("jpg", "s.jpg"); im = Image.open(tmp + "/s.jpg"); check("a phone picture has 1080 × 1920 pixels", im.size == (1080, 1920), im.size); shot("studio-phone-format")
+    g.select_option("#col-format", "own"); g.fill("#own-w", "25"); g.fill("#own-h", "12.5"); out("pdf", "o.pdf"); i = boxes(tmp + "/o.pdf"); check("own size: 25 × 12.5 cm", "708.661 x 354.331" in i, i)
+    g.click("#col-drop"); check("deleting leaves two, and can be undone", len(cstate()["order"]) == 2); g.click("#toast .link"); kept = cstate(); check("undone", len(kept["order"]) == 3)
+    with g.expect_download() as d: g.click("#save")
+    d.value.save_as(tmp + "/k.collage"); g.reload(); ready(); g.wait_for_selector("#strip button"); check("a reload comes back to Collages with everything", g.evaluate("location.hash") == "#collages" and cstate() == kept and g.locator("#tray .ph").count() == 39)
+    g.click("#new"); g.click("#dlg .btn.primary"); check("starting over empties the collages", g.locator("#tray .ph").count() == 0 and len(cstate()["order"]) == 1); g.click("#m-calendar"); check("and leaves the calendar alone", project() == cal and g.locator("#tray .ph").count() == 39 and g.inner_text("#export").lower() == "make pdf")
+    g.set_input_files("#open-file", tmp + "/k.collage"); g.wait_for_function("location.hash === '#collages' && document.querySelectorAll('#tray .ph').length === 39"); check("a collage file opened from the calendar goes to Collages", cstate() == kept)
+    g.set_input_files("#open-file", tmp + "/k.collage"); g.click("#m-calendar"); g.wait_for_selector("#m-calendar[aria-current]"); check("a section chosen while a file is being read opens afterwards", project() == cal and cstate() == kept); g.set_input_files("#open-file", tmp + "/k.collage"); g.wait_for_selector("text=This file holds collages"); g.keyboard.press("Escape"); check("and asks before replacing collages", g.evaluate("location.hash") == "#calendar" and project() == cal)
+    g.click("#m-collages"); g.select_option("#ui-lang", "da"); g.click("#t-col"); g.set_viewport_size({"width": 390, "height": 844}); g.wait_for_timeout(400); shot("studio-phone"); check("nothing sticks out on a phone in Collages", g.evaluate("document.documentElement.scrollWidth") <= 390)
     check("no script errors", not errs, errs); bad = [u for u in outside if "fonts.g" not in u]; check("nothing is sent or fetched outside the site, apart from the page's own lettering", not bad, bad); br.close()
 print(f"browser ({kind}): {n - len(fails)} passed, {len(fails)} failed"); sys.exit(bool(fails))

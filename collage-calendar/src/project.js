@@ -1,7 +1,8 @@
 // The calendar being designed: formats, defaults, its list of pages, and cleaning of anything loaded from a file. No DOM.
-import { template } from "./collage.js?v=0.2.0";
-import { addMonths } from "./dates.js?v=0.2.0";
-import { COUNTRIES, NAMES } from "./holidays.js?v=0.2.0";
+import { template } from "./collage.js?v=0.3.0";
+import { addMonths } from "./dates.js?v=0.3.0";
+import { studioSize, studioPages, cleanStudio } from "./studio.js?v=0.3.0";
+import { COUNTRIES, NAMES } from "./holidays.js?v=0.3.0";
 
 // Trim sizes in mm, upright.
 export const FORMATS = {
@@ -22,6 +23,7 @@ export const LETTERING = { clean: "Clean", classic: "Classic", hand: "Handwritte
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 export function size(p) {
+  if (p.type === "collage") return studioSize(p);
   const f = FORMATS[p.format];
   return p.orient === "l" ? { w: f.h, h: f.w } : { w: f.w, h: f.h };
 }
@@ -30,6 +32,7 @@ export const BINDING = 12;
 
 // Every page, in printing order. `photo` names the collage it carries, if any.
 export function pages(p) {
+  if (p.type === "collage") return studioPages(p);
   if (p.type === "poster") return [{ id: "poster", kind: "poster", photo: "poster" }];
   const out = [{ id: "cover", kind: "cover", photo: "cover" }];
   for (let i = 0; i < 12; i++) {
@@ -63,7 +66,9 @@ const one = (x, list, d) => (list.includes(x) ? x : d);
 
 // Turn anything (an old save, a damaged or hand-edited file) into a valid project.
 export function clean(raw, year = new Date().getFullYear()) {
-  const r = raw && typeof raw === "object" ? raw : {}, d = blank(year), p = { ...d, marks: {} };
+  const r = raw && typeof raw === "object" ? raw : {};
+  if (r.type === "collage") return cleanStudio(r, cleanCollage);
+  const d = blank(year), p = { ...d, marks: {} };
   p.type = one(r.type, ["wall", "poster"], d.type);
   p.format = typeof r.format === "string" && has(FORMATS, r.format) && FORMATS[r.format].for === p.type ? r.format : p.type === "poster" ? "pa2" : "a4";
   p.orient = one(r.orient, ["p", "l"], "p");
@@ -82,16 +87,20 @@ export function clean(raw, year = new Date().getFullYear()) {
   const src = r.collages && typeof r.collages === "object" ? r.collages : {};
   p.collages = {};
   for (const id of COLLAGES) {
-    const c = src[id] && typeof src[id] === "object" ? src[id] : d.collages[id], tpl = template(c.tpl), weights = {};
-    for (const [k, w] of Object.entries(c.weights && typeof c.weights === "object" ? c.weights : {}))
-      if (/^(\d+(\.\d+)*)?$/.test(k) && Array.isArray(w) && w.length < 9 && w.every((x) => typeof x === "number" && isFinite(x) && x > 0)) weights[k] = w.slice();
-    p.collages[id] = {
-      tpl: tpl.id, weights, caption: text(c.caption, 120),
-      slots: (Array.isArray(c.slots) ? c.slots : []).slice(0, 12).map((s) => (s && typeof s === "object" && typeof s.photo === "string"
-        ? { photo: s.photo.slice(0, 60), zoom: num(s.zoom, 1, 6, 1), cx: num(s.cx, 0, 1, 0.5), cy: num(s.cy, 0, 1, 0.5), rot: int(s.rot, 0, 3, 0) } : null)),
-    };
+    p.collages[id] = cleanCollage(src[id], d.collages[id]);
   }
   return p;
+}
+
+function cleanCollage(raw, fallback) {
+  const c = raw && typeof raw === "object" ? raw : fallback, tpl = template(c.tpl), weights = {};
+  for (const [k, w] of Object.entries(c.weights && typeof c.weights === "object" ? c.weights : {}))
+    if (/^(\d+(\.\d+)*)?$/.test(k) && Array.isArray(w) && w.length < 9 && w.every((x) => typeof x === "number" && isFinite(x) && x > 0)) weights[k] = w.slice();
+  return {
+    tpl: tpl.id, weights, caption: text(c.caption, 120),
+    slots: (Array.isArray(c.slots) ? c.slots : []).slice(0, 12).map((s) => (s && typeof s === "object" && typeof s.photo === "string"
+      ? { photo: s.photo.slice(0, 60), zoom: num(s.zoom, 1, 6, 1), cx: num(s.cx, 0, 1, 0.5), cy: num(s.cy, 0, 1, 0.5), rot: int(s.rot, 0, 3, 0) } : null)),
+  };
 }
 
 // A date of the user's, or null if it cannot exist.

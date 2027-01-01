@@ -1,10 +1,11 @@
 // Lays out one page as a list of drawing operations in millimetres from the top-left trim corner. The screen and the PDF
 // draw the same list, so what is shown is what prints. `measure(text, weight, size)` gives a width in mm. No DOM.
-import { THEMES, BINDING, size } from "./project.js?v=0.2.0";
-import { template, split } from "./collage.js?v=0.2.0";
-import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.2.0";
-import { holidayMap } from "./holidays.js?v=0.2.0";
-import { printable } from "./glyphs.js?v=0.2.0";
+import { THEMES, BINDING, size } from "./project.js?v=0.3.0";
+import { layoutStudio } from "./studio.js?v=0.3.0";
+import { template, split } from "./collage.js?v=0.3.0";
+import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.3.0";
+import { holidayMap } from "./holidays.js?v=0.3.0";
+import { printable } from "./glyphs.js?v=0.3.0";
 
 export function fit(s, w, weight, sz, measure) {
   if (measure(s, weight, sz) <= w) return s;
@@ -26,6 +27,7 @@ export function wrap(s, w, weight, sz, measure, max) {
 }
 
 export function layoutPage(p, page, measure, bleed = 3) {
+  if (p.type === "collage") return layoutStudio(p, page, bleed);
   const { w, h } = size(p), T = THEMES[p.theme], B = bleed, ops = [], out = { w, h, bleed: B, ops, frames: [], dividers: [], textSizes: [] };
   const clean = (s) => printable(p.letters, s);
   const short = Math.min(w, h), M = Math.min(20, Math.max(7, short * 0.045)), top = p.type === "wall" ? Math.max(M, BINDING + 2) : M;

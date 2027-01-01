@@ -4,7 +4,7 @@ const PT = 72 / 25.4;
 export async function buildPdf({ lib, fontkit, fonts, pages, jpeg, title, turnLast = false, progress = () => {} }) {
   const { PDFDocument, rgb, cmyk } = lib, doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  const face = { false: await doc.embedFont(fonts.r, { subset: false }), true: await doc.embedFont(fonts.b, { subset: false }) };
+  const face = fonts && { false: await doc.embedFont(fonts.r, { subset: false }), true: await doc.embedFont(fonts.b, { subset: false }) };
   doc.setTitle(title); doc.setCreator("Collage Calendar"); doc.setProducer("Collage Calendar (pdf-lib)");
   // near-black and plain greys go out as black ink only: in four colours, small text prints with coloured edges
   const colour = (s) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); return r === g && g === b && r < 255 ? cmyk(0, 0, 0, r < 40 ? 1 : 1 - r / 255) : rgb(r / 255, g / 255, b / 255); };
