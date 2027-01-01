@@ -12,13 +12,14 @@ src/core.js                     the logic without the page: projection, categori
 data/countries-*.json           country outlines, fine and coarse: Natural Earth through world-atlas 2.0.2
 data/cities.json                [name, lat, lon, country, population in thousands, capital]: GeoNames, 15,000 people or more, and capitals
 data/iso.json                   country codes: letters to numbers
-vendor/                         hls.js 1.5.17 (Apache-2.0), topojson-client 3.1.0 (ISC)
+vendor/                         hls.js 1.7.5 (Apache-2.0), topojson-client 3.1.0 (ISC)
 android/                        a Java shell around the same files: background play, lock screen controls, http stations, Google Cast, output picker
 ios/                            a Swift shell around the same files: Player.swift plays (background, lock screen, http stations, AirPlay), bridge.js
                                 stands in for the <audio> element and the Android link. Xcode copies the page in at build time
 app.webmanifest, icons/         for "Add to Home Screen"
 tests/                          core.test.js, browser_test.py (Playwright), wave_test.py (sound display, sharing, updates;
-                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, iphone_test.py (the page with the iPhone bridge, WebKit),
+                                Chromium and Firefox), cast_test.py (simulated speakers), phone_test.py (room for the lists on phones), globe_test.py, security_test.py (hostile stations,
+                                backups and saved data), cast_live.py (Google's script under the content policy), iphone_test.py (the page with the iPhone bridge, WebKit),
                                 android-smoke.sh and ios-smoke.sh (emulator and simulator, live stations), cors_survey.py (how many stations can be drawn)
 ```
 
@@ -35,7 +36,14 @@ Set the new version in `app.js`, `android/app/build.gradle` (raise `versionCode`
 App Store need a paid Apple Developer account. None is set up here.
 
 **One key for ever.** Android installs an update only if it is signed with the same key as the app on the phone. The key is stored in
-the repository secrets `WORLD_RADIO_KEYSTORE` (the file `radio.jks` in base64) and `WORLD_RADIO_KEYSTORE_PASSWORD`. Its fingerprint is in
+the secrets `WORLD_RADIO_KEYSTORE` (the file `radio.jks` in base64) and `WORLD_RADIO_KEYSTORE_PASSWORD`. Its fingerprint is in
 `android/key.sha256`. Without the secrets nothing is released, and a release signed with any other key is stopped. Never commit the key
 itself, and keep a copy: if it is lost, everyone has to uninstall and reinstall. Once the secrets are set, start the workflow
 "World Radio Map tests" by hand on `main` to publish a version that was waiting for them.
+
+**Who can use the key.** Only the job `release` asks for it. That job builds nothing: it signs the file made by `package` with Google's
+`apksigner`. Its environment is called `release`. Under Settings > Environments > release, allow only the branch `main` and keep the two
+secrets there instead of at repository level, so that no other branch or workflow can read them.
+
+**Locked tools.** The workflow names every action by commit, with the version beside it. To update one, look up the commit of the new
+version and change both.

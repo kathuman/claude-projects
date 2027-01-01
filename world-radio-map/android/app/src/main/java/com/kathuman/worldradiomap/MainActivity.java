@@ -12,7 +12,6 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.ConsoleMessage;
-import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -23,9 +22,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Shows the website's own files, packed into the app, and connects them to Android: background play, files, links. */
@@ -51,9 +58,16 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);      // stations that only stream over http
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        web.addJavascriptInterface(new Bridge(), "RadioAndroid");
+        // Only our own page, in the main frame, may give orders. WebView checks the address itself.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))
+            WebViewCompat.addWebMessageListener(web, "RadioAndroid", Collections.singleton("https://kathuman.github.io"), (v, m, origin, main, reply) -> { if (main && m.getData() != null) order(m.getData()); });
+        else say("Please update \"Android System WebView\" in the Play Store. Until then the radio stops when you leave the app.");
         web.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return packed(r.getUrl()); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                WebResourceResponse p = packed(r.getUrl());
+                if (p == null && inside(r.getUrl().getHost())) { Log.w(TAG, "refused: an address inside the home network"); p = nothing(403, "Refused"); }
+                return p;
+            }
             /** Android may end the web page's own process, for memory or an update. Unhandled, that would close the app: start afresh instead. */
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 Log.w(TAG, "page process gone, crashed: " + d.didCrash());
@@ -91,7 +105,21 @@ public class MainActivity extends Activity {
         String p = u.getPath().substring(Uri.parse(SITE).getPath().length());
         if (p.isEmpty()) p = "index.html";
         String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : "application/json";
-        try { return new WebResourceResponse(type, "utf-8", getAssets().open("web/" + p)); } catch (IOException e) { return null; }
+        try { return new WebResourceResponse(type, "utf-8", getAssets().open("web/" + p)); } catch (IOException e) { return nothing(404, "Not found"); }   // never fetched from the site instead
+    }
+    private static WebResourceResponse nothing(int code, String why) { return new WebResourceResponse("text/plain", "utf-8", code, why, Collections.emptyMap(), new ByteArrayInputStream(new byte[0])); }
+
+    /** Does this name lead to the phone itself or into the home network? The page checks addresses; this also catches names that point there. */
+    private static boolean inside(String host) {
+        if (host == null || host.isEmpty()) return false;
+        try {
+            for (InetAddress a : InetAddress.getAllByName(host)) {
+                byte[] b = a.getAddress();
+                if (a.isLoopbackAddress() || a.isAnyLocalAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress() || a.isMulticastAddress()
+                    || (b.length == 4 && (b[0] & 255) == 100 && (b[1] & 192) == 64) || (b.length == 16 && (b[0] & 254) == 252)) return true;
+            }
+        } catch (UnknownHostException | RuntimeException e) { return false; }   // it will not load anyway
+        return false;
     }
 
     private void open(String action, Uri u) {
@@ -123,35 +151,42 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
-    private class Bridge {
-        @JavascriptInterface public void castReady() { runOnUiThread(() -> cast.tell()); }
-        @JavascriptInterface public void castChoose() { runOnUiThread(() -> cast.choose()); }
-        @JavascriptInterface public void castEnd() { runOnUiThread(() -> cast.end()); }
-        @JavascriptInterface public void castStop() { runOnUiThread(() -> cast.stop()); }
-        @JavascriptInterface public void castVolume(double v) { runOnUiThread(() -> cast.volume(v, false)); }
-        @JavascriptInterface public void castLoad(String url, String type, String title, String place) { runOnUiThread(() -> cast.load(url, type, title, place)); }
-        /** Android's own picker: this phone, Bluetooth speakers, headphones. */
-        @JavascriptInterface public void output() {
-            runOnUiThread(() -> {
-                boolean shown = SystemOutputSwitcherDialogController.showDialog(MainActivity.this);
-                Log.i(TAG, "output picker: " + shown);
-                if (!shown) settings();
-            });
-        }
-        @JavascriptInterface public void bluetooth() { runOnUiThread(MainActivity.this::settings); }
-        @JavascriptInterface public void state(String state, String name, String place) {
-            Log.i(TAG, "state: " + state);
-            runOnUiThread(() -> PlayerService.show(MainActivity.this, state, name, place));
-        }
-        @JavascriptInterface public void share(String text) {
-            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "World Radio Map").putExtra(Intent.EXTRA_TEXT, text), null)));
-        }
-        @JavascriptInterface public void save(String name, String text) {
-            runOnUiThread(() -> {
-                toSave = text;
-                start(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
-            });
-        }
+    /** An order from the page: ["name", values...]. Anything unknown or malformed is ignored. */
+    private void order(String text) {
+        try {
+            JSONArray a = new JSONArray(text);
+            switch (a.getString(0)) {
+                case "state": PlayerService.show(this, a.getString(1), a.getString(2), a.getString(3)); Log.i(TAG, "state: " + a.getString(1)); break;
+                case "share":
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "World Radio Map").putExtra(Intent.EXTRA_TEXT, a.getString(1)), null));
+                    break;
+                case "save":
+                    toSave = a.getString(2);
+                    start(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "world-radio-backup.json"), SAVE);
+                    break;
+                case "output": {                                            // Android's own picker: this phone, Bluetooth speakers, headphones
+                    boolean shown = SystemOutputSwitcherDialogController.showDialog(this);
+                    Log.i(TAG, "output picker: " + shown);
+                    if (!shown) settings();
+                    break;
+                }
+                case "bluetooth": settings(); break;
+                case "castReady": cast.tell(); break;
+                case "castChoose": cast.choose(); break;
+                case "castEnd": cast.end(); break;
+                case "castStop": cast.stop(); break;
+                case "castVolume": cast.volume(a.getDouble(1), false); break;
+                case "castLoad": if (a.getString(1).matches("(?i)https?://.+")) cast.load(a.getString(1), a.getString(2), a.getString(3), a.getString(4)); break;
+                default: Log.w(TAG, "unknown order");
+            }
+        } catch (JSONException | ActivityNotFoundException e) { Log.w(TAG, "order ignored: " + e.getClass().getSimpleName()); }
+    }
+
+    /** Test builds only: plays an address past the page's own check, to see that the app refuses it too. */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String u = BuildConfig.DEBUG ? i.getStringExtra("play") : null;
+        if (u != null) web.evaluateJavascript("window.testAudio=new Audio(" + JSONObject.quote(u) + ");testAudio.play().catch(()=>{});fetch(" + JSONObject.quote(u) + ").catch(()=>{})", null);
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {

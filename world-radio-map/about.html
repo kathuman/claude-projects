@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <title>About World Radio Map</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -10,14 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.8.0">
+<link rel="stylesheet" href="style.css?v=0.9.0">
 </head>
 <body class="doc-page">
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.8.0</span><span class="sub">how it was made and where the stations come from</span></div>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.9.0</span><span class="sub">how it was made and where the stations come from</span></div>
   <nav class="topnav"><a class="back-link" href="./">Open the map</a><a class="back-link" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
-<div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#sound">Seeing the sound</a><a href="#speakers">Other speakers</a><a href="#categories">Categories</a><a href="#phones">Android app</a><a href="#iphone">iPhone</a><a href="#made">How it was made</a><a href="#privacy">Your data</a></nav>
+<div class="doc"><nav class="toc" aria-label="Sections"><a href="#stations">Where the stations come from</a><a href="#the-map">The map</a><a href="#problems">Stations with a problem</a><a href="#sound">Seeing the sound</a><a href="#speakers">Other speakers</a><a href="#categories">Categories</a><a href="#phones">Android app</a><a href="#iphone">iPhone</a><a href="#made">How it was made</a><a href="#security">Security</a><a href="#privacy">Your data</a></nav>
 <article>
 <section id="stations"><h2>Where the stations come from</h2>
 <p>The list comes from <a href="https://www.radio-browser.info/">Radio Browser</a>, a free directory that volunteers have filled in by hand. Anyone can add or correct a station there. It is public domain, and it is not run by this site.</p>
@@ -91,24 +92,31 @@
 <li><b>Version 0.5.</b> Google speakers and groups, Bluetooth output, and one signing key for all Android releases.</li>
 <li><b>Version 0.6.</b> A new phone layout. Map, search, filters and player used to share one screen, which left room for a single favourite. Now the map or one list fills the screen, a bar at the bottom switches between them, and the player is one row that opens when you press the arrow.</li>
 <li><b>Version 0.7.</b> The globe, and the green marker, rings and country for the station you chose.</li>
-<li><b>Version 0.8.</b> The iPhone app, and an icon for the home screen.</li></ul>
+<li><b>Version 0.8.</b> The iPhone app, and an icon for the home screen.</li>
+<li><b>Version 0.9.</b> Security: <a href="#security">what the app now guards against</a>.</li></ul>
 <h3>What it is built from</h3>
-<p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.5.17 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files, and the iPhone app a small Swift one.</p>
+<p>Plain JavaScript, with no framework and no build step. The map is drawn on a canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) plays stations that use HLS, and <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) unpacks the country outlines. The Android app is a small Java shell around the same files, and the iPhone app a small Swift one.</p>
 <h3>How it is tested</h3>
 <ul><li>Checks of the logic: the location test on real places from Bornholm to Fiji, the categories, the problem record, and city names that never overlap.</li><li>A run of the whole page in a browser, against a made-up directory with working, dead and misplaced stations.</li><li>The Android app is installed on an emulator, where it has to load the live directory, play a real station, show its sound, get an answer about updates, open a text message, and still be playing after leaving the app.</li>
 <li>The iPhone app runs on a simulated iPhone, where it has to load the live directory, play a real station, and change station while the app is in the background. It has not been tried on a real iPhone.</li>
 <li>The sound display, in Chrome and Firefox: a pure 220 Hz tone has to appear at the bar for 220 Hz.</li></ul>
 <p>They run on GitHub after every change. <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map">See the code and the tests.</a></p></section>
+<section id="security"><h2>Security</h2>
+<p>Anyone can add a station to the directory, so the app treats everything in it as untrusted.</p>
+<ul><li><b>No addresses inside your home.</b> A station may only point to an ordinary public address. Addresses of your router, printer or the device itself are left out. The Android app also looks up each name, in case a public name leads inside. One gap remains: a public server can still send the player on to another address, and the app cannot always see that.</li>
+<li><b>Only the app's own code runs.</b> The page carries a policy that refuses scripts from anywhere except this site and, for casting, Google.</li>
+<li><b>Names are only text.</b> A station name with code in it is shown, not run. The website button shows the address before you open it.</li>
+<li><b>Saved data and backups are checked</b> in the same way, and cut at 2,000 favourites.</li>
+<li><b>The Android app listens only to its own page,</b> and every release carries the same signing key. Only the last step of the build sees that key.</li></ul>
+<p>Many stations stream without encryption. Someone on the same Wi-Fi could hear or change such a stream. The phone apps say "not encrypted" when one plays.</p>
+<p>These points were found in a review by the AI that wrote the app, not in an independent audit. Found something? <a href="https://github.com/kathuman/claude-projects/issues">Say so on GitHub</a>, without details that would help an attacker.</p></section>
 <section id="privacy"><h2>Your data</h2>
 <p>There is no account, no advertising and no tracking by this app. Favourites, recent stations and the problem record stay in your browser. Clearing your browser data deletes them.</p>
 <p><b>Sharing.</b> The Share button opens your own email or messages app with a text you can change. You choose who gets it and you send it. The app never sees the address or number.</p>
 <p>These others can see your internet address, as with any website you visit:</p>
 <ul><li>the stations you play or test;</li><li>Radio Browser, which is also told which station you play, because it counts plays;</li><li>Google Fonts, for the lettering;</li><li>Google, once you open the speaker choices in a browser, and whenever you cast;</li><li>GitHub, which hosts the page and answers the phone apps' update check.</li></ul></section>
 </article></div>
-<script src="src/core.js?v=0.8.0"></script>
-<script>
-fetch('https://api.github.com/repos/kathuman/claude-projects/releases?per_page=100').then(r=>r.json()).then(j=>{
-  const l=RadioCore.latest(j);if(l){const a=document.getElementById('apk');a.href=l.url;a.textContent='Download the Android app, version '+l.version}}).catch(()=>{});   // otherwise the link leads to the list of releases
-</script>
+<script src="src/core.js?v=0.9.0"></script>
+<script src="about.js?v=0.9.0"></script>
 </body>
 </html>

@@ -18,8 +18,8 @@ def ok(m,c):
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox'])
   def page(w,h,native):
-    c=b.new_context(viewport=dict(width=w,height=h),has_touch=True,is_mobile=True);c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
-    c.add_init_script(("window.RadioAndroid=new Proxy({},{get:()=>()=>{}});" if native else "")+"if(!localStorage.getItem('world-radio-map.v1'))localStorage.setItem('world-radio-map.v1',"+json.dumps(json.dumps(dict(favs=FAV,recent=[],vol=80,issues={})))+")")
+    c=b.new_context(bypass_csp=True,viewport=dict(width=w,height=h),has_touch=True,is_mobile=True);c.route(re.compile('^http'),route);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
+    c.add_init_script(("window.RadioAndroid={postMessage(){}};" if native else "")+"if(!localStorage.getItem('world-radio-map.v1'))localStorage.setItem('world-radio-map.v1',"+json.dumps(json.dumps(dict(favs=FAV,recent=[],vol=80,issues={})))+")")
     g.goto(f'http://localhost:{srv.server_port}/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");return g
   ROOM="document.getElementById('list').clientHeight/innerHeight"
   WIDE="document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('footer>*,.topbar *,#dock *')].every(e=>e.getBoundingClientRect().right<=innerWidth+.5)"
@@ -41,5 +41,5 @@ with sync_playwright() as p:
   g.click('#clear');ok('Close closes it',not g.is_visible('#list'))
   g.click('#dock [data-pane=map]');g.fill('#q','munich');g.wait_for_timeout(700);g.locator('#list .city .st').click();g.wait_for_timeout(300);ok('"Go to" a city shows the map',g.is_visible('#map') and not g.is_visible('#list'))
   g.click('#now');ok('a press on the name opens the player',g.is_visible('#outbtn'));g.click('#now');ok('and closes it',not g.is_visible('#outbtn'))
-  g=b.new_context(viewport=dict(width=1200,height=800)).new_page();g.route(re.compile('^http'),route);g.goto(f'http://localhost:{srv.server_port}/');g.wait_for_timeout(500);ok('a computer still shows the map and the list together',g.is_visible('#map') and g.is_visible('#list') and not g.is_visible('#dock') and not g.is_visible('#more'))
+  g=b.new_context(bypass_csp=True,viewport=dict(width=1200,height=800)).new_page();g.route(re.compile('^http'),route);g.goto(f'http://localhost:{srv.server_port}/');g.wait_for_timeout(500);ok('a computer still shows the map and the list together',g.is_visible('#map') and g.is_visible('#list') and not g.is_visible('#dock') and not g.is_visible('#more'))
   print('FAILED' if bad else 'all passed');sys.stdout.flush();os._exit(1 if bad else 0)

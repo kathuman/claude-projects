@@ -20,7 +20,7 @@ PHONE="window.sent=[];Object.defineProperty(window,'webkit',{configurable:true,v
 with sync_playwright() as p:
   kind=sys.argv[1] if len(sys.argv)>1 else 'webkit'
   b=getattr(p,kind).launch(executable_path=os.environ.get('CHROME') or None)
-  c=b.new_context(viewport=dict(width=390,height=750),has_touch=True,is_mobile=True);c.route(re.compile('^http'),route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
+  c=b.new_context(bypass_csp=True,viewport=dict(width=390,height=750),has_touch=True,is_mobile=True);c.route(re.compile('^http'),route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
   kept=json.dumps(dict(favs=[dict(id='s5',n='Radio number 5',u='http://s.test/5',u2='',h='',c='DE',s='',t='jazz',k='',b=128,p=1,hls=0,la=50,lo=10)],recent=[],vol=60,issues={}))
   c.add_init_script(PHONE+'window.RADIO_KEPT='+json.dumps(kept)+';\n'+open(HERE+'/ios/bridge.js').read())
   g.goto(f'http://localhost:{srv.server_port}/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')")

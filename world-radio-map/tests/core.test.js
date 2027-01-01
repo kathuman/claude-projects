@@ -12,6 +12,14 @@ ok(S({ geo_lat: 0, geo_long: 0 }).la === null, '0,0 is a missing location');
 ok(S({ geo_lat: 95, geo_long: 0 }).la === null && S({ geo_lat: '55.7', geo_long: 12 }).la === 55.7, 'coordinates are checked');
 ok(S({ url: 'http://a.test', url_resolved: 'https://b.test' }).u === 'https://b.test', 'the resolved stream comes first');
 
+// addresses: only ordinary public ones
+for (const u of ['https://stream.dr.dk/p3', 'http://1.2.3.4:8000/live', 'https://172.32.0.1/', 'http://100.128.0.1/', 'https://xn--rksmrgs-5wao1o.se/', 'http://local.radio.fm/']) ok(C.web(u) === u, 'allowed: ' + u);
+for (const u of ['http://192.168.0.1/', 'http://10.1.2.3', 'http://127.1/', 'http://017700000001/', 'http://172.16.0.1/', 'http://172.31.9.9/', 'http://100.64.0.1/', 'http://0/', 'http://224.0.0.1/', 'http://localhost/', 'http://LOCALHOST./', 'http://a.localhost/', 'http://router.lan/', 'http://[::ffff:10.0.0.1]/', 'http://a:b@x.fm/', 'ftp://x.fm/', 'https://' + 'a'.repeat(2100) + '.fm', 5, null]) ok(C.web(u) === '', 'refused: ' + String(u).slice(0, 40));
+{ const r = C.restore({ favs: [{ id: 'a', n: 'A', u: 'https://x.fm/' }, { id: 'a', n: 'twice', u: 'https://x.fm/' }, { id: 'toString', n: 'B', u: 'https://x.fm/' }], vol: 55, pane: 'fav', ball: 1, other: 'x', issues: { a: { s: { id: 'a', n: 'A', u: 'https://x.fm/' }, k: { silent: { at: 1767225600000, n: 2, by: 'you' }, evil: { at: 1 } } } } });
+  ok(r.favs.length === 1 && r.vol === 55 && r.pane === 'fav' && r.ball === 1 && !('other' in r), 'saved data keeps what is known');
+  ok(r.issues.a.k.silent.at === 1767225600000 && r.issues.a.k.silent.by === 'you' && !r.issues.a.k.evil, 'and the problem record');
+  const s = S({ name: 'Ü', tags: 'jazz', geo_lat: 1, geo_long: 2, homepage: 'https://h.fm/' }); ok(JSON.stringify(C.back(s)) === JSON.stringify(s), 'a station survives saving unchanged'); }
+
 // projection: symmetric, and the equator is as wide as published (0.8707 pi)
 ok(Math.abs(C.proj(180, 0)[0] - .8707 * Math.PI) < 1e-12 && C.proj(30, 40)[0] === -C.proj(-30, 40)[0] && C.proj(0, 40)[1] === -C.proj(0, -40)[1], 'projection');
 

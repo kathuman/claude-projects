@@ -115,14 +115,14 @@ final class Player {
 
     /// Anyone can add a station to the directory. One that points at the phone itself or into the home network is refused.
     static func allowed(_ u: URL) -> Bool {
-        guard let s = u.scheme?.lowercased(), s == "http" || s == "https", var h = u.host?.lowercased(), !h.isEmpty else { return false }
+        guard let s = u.scheme?.lowercased(), s == "http" || s == "https", u.user == nil, u.password == nil, var h = u.host?.lowercased(), !h.isEmpty else { return false }
         if h.hasSuffix(".") { h.removeLast() }
         if h.contains(":") { return false }                             // a bare IPv6 address
         var a = in_addr()
         if inet_aton(h, &a) != 0 {                                      // also catches 127.1 and 2130706433
             let n = UInt32(bigEndian: a.s_addr), b = n >> 24, c = n >> 16 & 255
-            return !(b == 0 || b == 10 || b == 127 || b >= 224 || (b == 172 && (16...31).contains(c)) || (b == 192 && c == 168) || (b == 169 && c == 254) || (b == 100 && (64...127).contains(c)))
+            return !(b == 0 || b == 10 || b == 127 || b >= 224 || (b == 172 && (16...31).contains(c)) || (b == 192 && c == 168) || (b == 169 && c == 254) || (b == 100 && (64...127).contains(c)) || (b == 198 && (18...19).contains(c)))
         }
-        return h.contains(".") && !["local", "localhost", "internal", "lan", "home", "arpa"].contains(h.split(separator: ".").last.map(String.init) ?? "")
+        return h.contains(".") && !["local", "localhost", "internal", "lan", "home", "arpa", "corp", "intranet"].contains(h.split(separator: ".").last.map(String.init) ?? "")
     }
 }

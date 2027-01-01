@@ -21,7 +21,7 @@ class S(http.server.ThreadingHTTPServer):daemon_threads=True
 srv=[S(('127.0.0.1',0),functools.partial(H,directory=HERE)) for _ in range(2)]                             # two ports: two origins
 for s in srv:threading.Thread(target=s.serve_forever,daemon=True).start()
 PAGE,LIVE=(f'http://localhost:{s.server_port}' for s in srv)
-ST=[dict(stationuuid=k,name=k,url=f'{LIVE}/live/open.wav',url_resolved=f'{LIVE}/live/open.wav',countrycode=c,tags='jazz',clickcount=9-i,geo_lat=la,geo_long=lo) for i,(k,c,la,lo) in enumerate([('Santiago FM','CL',-33.45,-70.67),('Tokyo FM','JP',35.7,139.7),('Nowhere FM','BR',None,None)])]
+ST=[dict(stationuuid=k.replace(' ','-'),name=k,url=f'{LIVE}/live/open.wav',url_resolved=f'{LIVE}/live/open.wav',countrycode=c,tags='jazz',clickcount=9-i,geo_lat=la,geo_long=lo) for i,(k,c,la,lo) in enumerate([('Santiago FM','CL',-33.45,-70.67),('Tokyo FM','JP',35.7,139.7),('Nowhere FM','BR',None,None)])]
 REL=[]
 def route(r):
   u=r.request.url
@@ -39,7 +39,7 @@ near=lambda p,x=.5,y=.5,d=.03:abs(p['x']-x)<d and abs(p['y']-y)<d
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--no-sandbox'])
   for w,h in((1200,800),(390,800)):
-    c=b.new_context(viewport=dict(width=w,height=h));c.route(re.compile('^http'),route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)));g.goto(PAGE+'/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");g.wait_for_timeout(600)
+    c=b.new_context(bypass_csp=True,viewport=dict(width=w,height=h));c.route(re.compile('^http'),route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)));g.goto(PAGE+'/');g.wait_for_function("document.getElementById('stat').textContent.includes('on the map')");g.wait_for_timeout(600)
     phone=g.is_visible('#dock');pane=lambda k:phone and g.click(f'#dock [data-pane={k}]')
     def tune(i):
       pane('map');g.fill('#q',ST[i]['name']);g.wait_for_timeout(700);g.locator('#list li:not(.city) .st').first.click();g.wait_for_selector('#nsub.live',timeout=20000);pane('globe');g.wait_for_timeout(1300)
