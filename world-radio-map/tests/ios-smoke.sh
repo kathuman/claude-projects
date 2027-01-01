@@ -9,7 +9,7 @@ xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b >/dev/null
 run() { xcodebuild -project WorldRadioMap.xcodeproj -scheme WorldRadioMap -destination "id=$id" -derivedDataPath build/sim "$@"; }
 run build-for-testing -quiet || exit 1
 xcrun simctl spawn "$id" log stream --level info --predicate 'subsystem == "com.kathuman.worldradiomap"' > "$out/app.log" & l=$!
-run test-without-building -resultBundlePath "$out/run.xcresult" 2>&1 | grep -E "error:|Test Case|TEST|XCTAssert"; ok=${PIPESTATUS[0]}
+run test-without-building -resultBundlePath "$out/run.xcresult" 2>&1 | grep -E "error:|Test Case|TEST|XCTAssert|^updates:|^buttons on"; ok=${PIPESTATUS[0]}
 sleep 2; kill $l
 xcrun xcresulttool export attachments --path "$out/run.xcresult" --output-path "$out/pictures" >/dev/null; rm -rf "$out/run.xcresult"
 sed -E 's/^[^]]*\] //' "$out/app.log" | tail -70
