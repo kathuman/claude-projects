@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Collage Calendar — Design a Photo Calendar and Print It</title>
-  <meta name="description" content="Design a photo calendar in the browser: collages for every month, Danish holidays, week numbers and birthdays, in wall and poster formats, exported as a PDF at print size. Photos never leave your device." />
+  <meta name="description" content="Design a photo calendar in the browser: collages for every month, holidays for 19 countries, week numbers and birthdays, in wall and poster formats, exported as a PDF at print size. Photos never leave your device." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%2214%22 y=%2218%22 width=%2272%22 height=%2270%22 rx=%226%22 fill=%22%230d3a63%22 stroke=%22%237dd3fc%22 stroke-width=%227%22/><path d=%22M32 8v18M68 8v18%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linecap=%22round%22/><rect x=%2225%22 y=%2234%22 width=%2230%22 height=%2222%22 fill=%22%23ffcf4a%22/><rect x=%2259%22 y=%2234%22 width=%2216%22 height=%2222%22 fill=%22%237dd3fc%22/><path d=%22M27 68h46M27 78h46%22 stroke=%22%237dd3fc%22 stroke-width=%225%22/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.1.0">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><h1>Collage <span>Calendar</span></h1><span class="ver" id="ver"></span><span class="sub">your photos, every month, ready to print</span></div>
-  <nav class="topnav"><a class="back-link" href="about.html">About</a><a class="back-link" href="../">← All projects</a></nav>
+  <nav class="topnav"><label class="back-link lang"><span class="vh">Language</span><select id="ui-lang"></select></label><a class="back-link" id="about" href="about.html">About</a><a class="back-link" href="../">← All projects</a></nav>
 </header>
 <p class="notice"><b>Early development.</b> No printed sample has been checked yet. Order one copy before you order many.</p>
 <div class="layout">
@@ -40,7 +40,8 @@
         <div class="pair"><label class="f"><span>First month</span><select id="startM"></select></label><label class="f"><span>Year</span><input id="startY" type="number" min="1900" max="2200" step="1"></label></div>
         <label class="f"><span>Title</span><input id="title" type="text" maxlength="80"></label>
         <label class="f"><span>Subtitle</span><input id="subtitle" type="text" maxlength="120" placeholder="None"></label>
-        <div class="pair"><label class="f"><span>Language</span><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="es">Español</option></select></label><label class="f"><span>Holidays</span><select id="holidays"><option value="dk">Denmark</option><option value="none">None</option></select></label></div>
+        <label class="f"><span>Language of the calendar</span><select id="lang"></select></label>
+        <button class="link" id="to-dates">Holidays and special dates</button>
         <label class="c" id="weeks-row"><input type="checkbox" id="weekNos"> Week numbers</label>
         <label class="c" id="overview-row"><input type="checkbox" id="overview"> Extra last page with the whole year</label></section>
       <section><h2>Page</h2>
@@ -56,6 +57,13 @@
     </div>
 
     <div id="v-dates" class="view" role="tabpanel" aria-labelledby="t-dates" hidden>
+      <section><h2>Holidays</h2>
+        <label class="f"><span>Country where it will hang</span><select id="country"></select></label>
+        <p class="hint" id="country-note"></p>
+        <div id="hol"></div></section>
+      <section><h2>Your own dates</h2>
+        <p class="hint">Press an example to start from it, or type your own.</p>
+        <div class="chips" id="examples" role="group" aria-label="Examples"></div></section>
       <form id="ev-form">
         <label class="f"><span>Name</span><input id="ev-name" type="text" maxlength="60" required autocomplete="off"></label>
         <div class="trio"><label class="f"><span>Day</span><input id="ev-day" type="number" min="1" max="31" required></label><label class="f"><span>Month</span><select id="ev-month"></select></label><label class="f"><span>Year</span><input id="ev-year" type="number" min="1800" max="2200" placeholder="–"></label></div>
@@ -63,7 +71,7 @@
         <p class="hint" id="ev-hint"></p>
         <button class="btn primary">Add date</button>
       </form>
-      <details><summary>Paste a list</summary><p class="hint">One per line, day first: <code>28/3/1987 Anna</code> or <code>5/6 Garden party</code></p><textarea id="ev-list" rows="5" aria-label="List of dates"></textarea><button class="btn" id="ev-paste">Add the list</button></details>
+      <details><summary>Paste a list</summary><p class="hint"><span>One per line, day first:</span> <code>28/3/1987 Anna</code> <span>or</span> <code>5/6 Garden party</code></p><textarea id="ev-list" rows="5" aria-label="List of dates"></textarea><button class="btn" id="ev-paste">Add the list</button></details>
       <ul class="events" id="events"></ul>
     </div>
   </aside>
@@ -71,7 +79,7 @@
   <main class="main">
     <div class="bar">
       <div class="pager"><button class="btn sq" id="prev" aria-label="Previous page">‹</button><strong id="where" aria-live="polite"></strong><button class="btn sq" id="next" aria-label="Next page">›</button></div>
-      <div class="btns"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New</button><button class="btn" id="open">Open</button><button class="btn" id="save">Save</button><button class="btn primary" id="export">Make PDF</button></div>
+      <div class="btns"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New</button><button class="btn" id="open">Open file</button><button class="btn" id="save">Save</button><button class="btn primary" id="export">Make PDF</button></div>
       <input type="file" id="open-file" hidden>
     </div>
     <div class="desk" id="desk"><canvas id="page" tabindex="0" role="img" aria-label="The page being designed"></canvas></div>
@@ -85,6 +93,6 @@
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="app.js?v=0.1.0"></script>
+<script type="module" src="app.js?v=0.2.0"></script>
 </body>
 </html>

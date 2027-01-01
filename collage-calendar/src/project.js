@@ -1,12 +1,13 @@
 // The calendar being designed: formats, defaults, its list of pages, and cleaning of anything loaded from a file. No DOM.
-import { template } from "./collage.js?v=0.1.0";
-import { addMonths } from "./dates.js?v=0.1.0";
+import { template } from "./collage.js?v=0.2.0";
+import { addMonths } from "./dates.js?v=0.2.0";
+import { COUNTRIES, NAMES } from "./holidays.js?v=0.2.0";
 
 // Trim sizes in mm, upright.
 export const FORMATS = {
   a4: { name: "A4", w: 210, h: 297, for: "wall" }, a3: { name: "A3", w: 297, h: 420, for: "wall" }, a5: { name: "A5", w: 148, h: 210, for: "wall" },
-  sq21: { name: "Square 21 × 21 cm", w: 210, h: 210, for: "wall" }, sq30: { name: "Square 30 × 30 cm", w: 300, h: 300, for: "wall" },
-  slim: { name: "Slim 14.8 × 40 cm", w: 148, h: 400, for: "wall" },
+  sq21: { name: "Square {0}", cm: "21 × 21 cm", w: 210, h: 210, for: "wall" }, sq30: { name: "Square {0}", cm: "30 × 30 cm", w: 300, h: 300, for: "wall" },
+  slim: { name: "Slim {0}", cm: "14.8 × 40 cm", w: 148, h: 400, for: "wall" },
   pa3: { name: "A3", w: 297, h: 420, for: "poster" }, pa2: { name: "A2", w: 420, h: 594, for: "poster" },
   pb2: { name: "B2 (50 × 70 cm)", w: 500, h: 700, for: "poster" }, pb1: { name: "B1 (70 × 100 cm)", w: 700, h: 1000, for: "poster" },
 };
@@ -44,13 +45,13 @@ export function pages(p) {
 export const COLLAGES = ["cover", ...Array.from({ length: 12 }, (_, i) => "m" + i), "back", "poster"];
 const collage = (tpl) => ({ tpl, slots: [], weights: {}, caption: "" });
 
-export function blank(year, month = 0) {
+export function blank(year, month = 0, lang = "en", country = "dk") {
   const c = {};
   for (const id of COLLAGES) c[id] = collage("1");
   ["3l", "2big", "4g", "3t", "3r", "2h", "4l", "3l", "4s", "3t", "2big", "4g"].forEach((t, i) => (c["m" + i].tpl = t));
   c.poster.tpl = "5m";
   return {
-    v: 1, type: "wall", format: "a4", orient: "p", startY: year, startM: month, title: "", subtitle: "", lang: "en", holidays: "dk", weekNos: true,
+    v: 1, type: "wall", format: "a4", orient: "p", startY: year, startM: month, title: "", subtitle: "", lang, country, marks: {}, weekNos: true,
     arrange: "top", share: 0.55, grid: "boxes", poster: "planner", edge: true, gap: 2, theme: "paper", letters: "clean", overview: false, events: [], collages: c,
   };
 }
@@ -62,13 +63,16 @@ const one = (x, list, d) => (list.includes(x) ? x : d);
 
 // Turn anything (an old save, a damaged or hand-edited file) into a valid project.
 export function clean(raw, year = new Date().getFullYear()) {
-  const r = raw && typeof raw === "object" ? raw : {}, d = blank(year), p = { ...d };
+  const r = raw && typeof raw === "object" ? raw : {}, d = blank(year), p = { ...d, marks: {} };
   p.type = one(r.type, ["wall", "poster"], d.type);
   p.format = typeof r.format === "string" && has(FORMATS, r.format) && FORMATS[r.format].for === p.type ? r.format : p.type === "poster" ? "pa2" : "a4";
   p.orient = one(r.orient, ["p", "l"], "p");
   p.startY = int(r.startY, 1900, 2200, d.startY); p.startM = int(r.startM, 0, 11, 0);
   p.title = text(r.title, 80); p.subtitle = text(r.subtitle, 120);
-  p.lang = one(r.lang, ["en", "da", "es"], "en"); p.holidays = one(r.holidays, ["dk", "none"], "dk"); p.weekNos = r.weekNos !== false;
+  p.lang = one(r.lang, ["en", "da", "es"], "en"); // before 0.2.0 the choice was "holidays": Denmark or none
+  p.country = one(r.country, [...Object.keys(COUNTRIES), "none"], r.holidays === "none" ? "none" : "dk");
+  for (const [k, on] of Object.entries(r.marks && typeof r.marks === "object" ? r.marks : {})) if (has(NAMES, k) && typeof on === "boolean") p.marks[k] = on;
+  p.weekNos = r.weekNos !== false;
   p.arrange = one(r.arrange, ["top", "side", "split"], "top"); p.share = num(r.share, 0.25, 0.75, 0.55);
   p.grid = one(r.grid, ["boxes", "open", "list"], "boxes"); p.poster = one(r.poster, ["planner", "mini"], "planner");
   p.edge = r.edge !== false; p.gap = num(r.gap, 0, 12, 2);

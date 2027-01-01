@@ -32,7 +32,7 @@ def compare(pdf, page_no, shot, name):
     d, moved = gap(a, c), gap(a, ImageChops.offset(c, 3, 0)); check(name, d < 2.5 and d < moved / 2, (d, moved)); print(f"  PDF against screen: {d:.2f}; moved 1.3 mm: {moved:.2f}")
 
 with sync_playwright() as p:
-    kind = sys.argv[1] if len(sys.argv) > 1 else "chromium"; br = getattr(p, kind).launch(); cx = br.new_context(viewport={"width": 1400, "height": 950}, accept_downloads=True); g = cx.new_page(); errs = []; outside = []
+    kind = sys.argv[1] if len(sys.argv) > 1 else "chromium"; br = getattr(p, kind).launch(); cx = br.new_context(viewport={"width": 1400, "height": 950}, accept_downloads=True, locale="en-GB", timezone_id="Europe/Copenhagen"); g = cx.new_page(); errs = []; outside = []
     g.on("pageerror", lambda e: errs.append(str(e))); g.on("request", lambda r: outside.append(r.url) if not r.url.startswith((URL[:-len("collage-calendar/")], "blob:", "data:")) else None)
     cx.route("**/fonts.g*/**", lambda r: r.abort())
     step = lambda t: print("  ·", t, flush=True) if os.environ.get("STEPS") else None
@@ -69,10 +69,21 @@ with sync_playwright() as p:
     g.click("#strip button:nth-child(2)"); g.evaluate("document.activeElement.blur()"); g.wait_for_timeout(300); shot("month"); png = g.evaluate("document.querySelector('#page').toDataURL('image/png')"); import base64; screen = base64.b64decode(png.split(",")[1])
     step("export")
     g.click("#export"); check("the small photo is reported before export", "soft" in g.inner_text("#dlg")); shot("export"); g.keyboard.press("Escape")
+    step("languages and holidays")
+    was = project(); g.select_option("#ui-lang", "es"); check("the interface turns Spanish", g.inner_text("#t-photos").lower() == "fotos" and g.inner_text("#export").lower() == "crear pdf" and g.locator("#where").inner_text() == "enero 2027".capitalize(), g.inner_text("#where")); check("the app keeps its name", g.inner_text("h1").lower() == "collage calendar"); check("no tab is cut off", g.evaluate("[...document.querySelectorAll('.tabs button')].every(b=>b.scrollWidth<=b.clientWidth)")); check("a calendar set to Danish stays Danish", project()["lang"] == "da")
+    g.click("#t-dates"); shot("dates-es"); left = g.evaluate("""()=>{const w=document.createTreeWalker(document.body,4),o=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement.closest('script,#strip,option,dialog'))continue;const s=n.data.trim();if(/\\b(the|your|photos?|date|day|holidays|page|with)\\b/i.test(s))o.push(s)}return o}"""); check("no English is left on the page", not left, left)
+    check("Denmark is proposed from the time zone", g.input_value("#country") == "dk" and g.locator("#g-holidays .c").count() == 10 and g.locator("#g-holidays input:checked").count() == 10)
+    g.select_option("#country", "cl"); check("Chile has 17 public holidays in 2027", g.locator("#g-holidays .c").count() == 17, g.locator("#g-holidays .c").count()); g.click("#g-more summary"); g.locator("#g-more .c", has_text="Mors dag").click(); q = project(); check("ticking a proposed day keeps it", q["country"] == "cl" and q["marks"] == {"mother": True}, q["marks"]); shot("chile")
+    g.select_option("#country", "ar"); check("Argentina warns that dates are not final", "decreto" in g.inner_text("#country-note"))
+    g.click("#examples .chip:nth-child(2)"); check("an example fills in the form", g.input_value("#ev-name") == "Aniversario de boda" and g.evaluate("document.activeElement.id") == "ev-day")
+    g.fill("#ev-day", "14"); g.select_option("#ev-month", "7"); g.click("#ev-form .primary"); check("and is added", project()["events"][-1] == {"name": "Aniversario de boda", "kind": "yearly", "day": 14, "month": 7, "year": None}, project()["events"][-1])
+    g.select_option("#ui-lang", "da"); g.click("#export"); check("the export window is Danish", "Trykkeri, 3 mm" in g.inner_text("#dlg")); g.keyboard.press("Escape"); g.reload(); ready(); check("the language is remembered", g.inner_text("#t-dates").lower() == "datoer"); g.select_option("#ui-lang", "es"); check("calendar and interface change together when they were the same", project()["lang"] == "es")
+    g.select_option("#ui-lang", "en"); g.click("#t-dates"); g.select_option("#country", "dk"); g.click("#g-more summary") if not g.evaluate("document.querySelector('#g-more').open") else None; g.locator("#g-more .c", has_text="Mother").click(); g.click("#events li:last-child .x") if g.locator("#events li").count() > 1 else None; g.click("#t-cal"); g.select_option("#lang", "da"); g.click("#strip button:nth-child(2)"); g.wait_for_timeout(300)
     f = pdf("danish", "a4"); i = boxes(f); check("PDF: 13 pages, 216 × 303 mm", "Pages:           13" in i and "612.28 x 858.9" in i.replace("612.283", "612.28").replace("858.898", "858.9"), i)
     t = subprocess.run(["pdftotext", "-f", "2", "-l", "2", f, "-"], capture_output=True, text=True).stdout; check("PDF: real text, Danish letters included", "Januar" in t and "Søs & <b>Åse</b>" in t.replace("\n", " ") and "Nytårsdag" in t, t[:200])
     compare(f, 2, screen, "PDF and screen show the same month")
     step("save")
+    saved = project()
     with g.expect_download() as d: g.click("#save")
     d.value.save_as(tmp + "/c.collage"); g.click("#new"); g.click("#dlg .btn.primary"); check("a new calendar is empty", g.locator("#tray .ph").count() == 0)
     g.set_input_files("#open-file", tmp + "/c.collage"); g.wait_for_function("document.querySelectorAll('#tray .ph').length === 39"); check("the saved file brings everything back", project() == saved)
@@ -84,6 +95,6 @@ with sync_playwright() as p:
     g.select_option("#format", "slim"); g.click("[data-set=orient] [data-v=p]"); g.click("[data-set=arrange] [data-v=top]"); g.click("[data-set=letters] [data-v=hand]"); g.wait_for_timeout(300); shot("slim")
     g.click("[data-set=type] [data-v=poster]"); g.click("[data-v=linen]"); g.click("[data-set=letters] [data-v=classic]"); g.click("[data-set=orient] [data-v=l]"); g.click("#t-photos"); g.click("#fill-order"); g.click("#t-cal"); g.wait_for_timeout(4500); shot("poster"); i = boxes(pdf("danish", "poster")); check("PDF: one A2 poster page", "Pages:           1\n" in i and "1700.79 x 1207.56" in i, i)
     g.click("[data-set=poster] [data-v=mini]"); g.click("[data-set=orient] [data-v=p]"); g.wait_for_timeout(300); shot("poster-mini")
-    g.set_viewport_size({"width": 390, "height": 844}); g.wait_for_timeout(400); shot("phone"); check("nothing sticks out on a phone", g.evaluate("document.documentElement.scrollWidth") <= 390, g.evaluate("document.documentElement.scrollWidth"))
+    g.set_viewport_size({"width": 390, "height": 844}); g.wait_for_timeout(400); g.select_option("#ui-lang", "da"); g.click("#t-dates"); g.wait_for_timeout(300); shot("phone"); check("nothing sticks out on a phone", g.evaluate("document.documentElement.scrollWidth") <= 390, g.evaluate("document.documentElement.scrollWidth"))
     check("no script errors", not errs, errs); bad = [u for u in outside if "fonts.g" not in u]; check("nothing is sent or fetched outside the site, apart from the page's own lettering", not bad, bad); br.close()
 print(f"browser ({kind}): {n - len(fails)} passed, {len(fails)} failed"); sys.exit(bool(fails))

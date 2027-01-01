@@ -1,7 +1,7 @@
 # Collage Calendar — design a photo calendar and print it
 
-**Early development.** Lays out wall calendars and year posters with photo collages, Danish holidays, week numbers and
-your own dates, and writes a PDF at print size. Everything runs in the browser; photos are never uploaded.
+**Early development.** Lays out wall calendars and year posters with photo collages, the holidays of 19 countries, week
+numbers and your own dates, and writes a PDF at print size. Everything runs in the browser; photos are never uploaded.
 
 **Open it → [kathuman.github.io/claude-projects/collage-calendar](https://kathuman.github.io/claude-projects/collage-calendar/)**
 
@@ -9,7 +9,10 @@ your own dates, and writes a PDF at print size. Everything runs in the browser; 
 
 - Wall calendars in A3, A4, A5, square (21, 30 cm) and slim (14.8 × 40 cm); posters in A3, A2, B2 and B1.
 - 21 collages with movable, zoomable photos and resizable frames; photos can be placed by the month they were taken.
-- Any first month; English, Danish and Spanish; birthdays with ages; a pasted list of dates.
+- Interface and calendar in English, Danish and Spanish, set separately. Any first month.
+- Holidays proposed for the country where the calendar will hang, each with a tick, plus other days worth marking there
+  (Mother's Day, clock changes, Advent and so on).
+- Your own dates, with examples to start from, birthdays with ages, and a pasted list.
 - PDF with vector text, embedded fonts, trim and bleed boxes. Three outputs: print shop (3 mm bleed), exact size, and
   Prodigi's undated calendar (26 pages).
 - A check before export: empty frames, soft photos, dates that do not fit, text that is too small.
@@ -18,11 +21,14 @@ your own dates, and writes a PDF at print size. Everything runs in the browser; 
 
 - No sample has been printed and checked yet.
 - Colours are RGB, and the file is not PDF/X. Print shops convert to CMYK.
+- Only national holidays are complete. Argentina sets bridge days by decree, and Peru may move some holidays; the app says so.
 - It does not order prints. That is a possible later phase.
 
 ## Files
 
-- `src/dates.js` — month grids, ISO weeks, Easter and Danish holidays, the user's dates.
+- `src/dates.js` — month grids, ISO weeks, Easter, the user's dates.
+- `src/holidays.js` — holidays and other days by country, as rules, with names in three languages.
+- `src/i18n.js` — the interface in Danish and Spanish; the English text is the key. `about.*.html` — the About page.
 - `src/collage.js` — collage templates, dividers and cropping.
 - `src/project.js` — formats, themes, page list, and cleaning of loaded files.
 - `src/layout.js` — lays out a page as drawing operations in millimetres. `src/draw.js` (screen) and `src/pdf.js` (print)
@@ -40,4 +46,6 @@ python3 collage-calendar/tests/browser_test.py     # needs playwright, pillow an
 ```
 
 The core tests lay out every combination of format, arrangement and day style and check that all text stays at least 3 mm
-inside the trim edge. The browser test designs a calendar, reloads it, saves and reopens it, and compares the PDF with the screen.
+inside the trim edge. They compare the public holidays of every country for 2024–2036 with
+[date-holidays](https://github.com/commenthol/date-holidays) (dates stored in `tests/holidays.json`, data CC BY-SA 3.0), and
+check that no text lacks a translation. The browser test designs a calendar, reloads it, saves and reopens it, and compares the PDF with the screen.

@@ -28,8 +28,12 @@ for (const f of ["app.js", ...fs.readdirSync(path.join(dir, "src")).map((f) => "
 const about = read("about.html"), app = read("app.js");
 const lazy = [...app.matchAll(/(?:import|script)\("([^"]+)"/g)].map((m) => m[1]);
 check("files loaded later carry the version and exist", lazy.length === 3 && lazy.every((u) => (u.endsWith("?v=") || u.endsWith("?v=" + version)) && fs.existsSync(path.join(dir, u.split("?")[0]))), lazy.join(", "));
-check("about.html: every contents link has a target", [...about.matchAll(/href="#([^"]+)"/g)].every((m) => about.includes(`id="${m[1]}"`)));
-check("about.html uses the current stylesheet", about.includes("style.css?v=" + version));
+for (const [f, l] of [["about.html", "en"], ["about.da.html", "da"], ["about.es.html", "es"]]) {
+  const x = read(f);
+  check(f + ": every contents link has a target", [...x.matchAll(/href="#([^"]+)"/g)].every((m) => x.includes(`id="${m[1]}"`)));
+  check(f + " uses the current stylesheet and names its language", x.includes("style.css?v=" + version) && x.includes(`<html lang="${l}">`));
+  check(f + " has the same sections as the English page", [...x.matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]).join() === [...about.matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]).join());
+}
 
 console.log(`release: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
