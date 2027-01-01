@@ -20,9 +20,14 @@ final class RadioTests: XCTestCase {
         app.launch()
         XCTAssertTrue(text("stations on the map").waitForExistence(timeout: 120), "the directory did not load")
         picture("1-start")
-        press("More player controls")
         let random = app.webViews.buttons["Play a random station"]
-        XCTAssertTrue(random.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !random.exists {                           // a press can get lost while the list is being built
+            let more = app.webViews.buttons["More player controls"]
+            if more.waitForExistence(timeout: 10) { more.tap() }
+            _ = random.waitForExistence(timeout: 10)
+        }
+        picture("1b-player")
+        XCTAssertTrue(random.exists, "the player did not open")
         var live = false
         for _ in 0..<10 where !live { random.tap(); live = text("On air from").waitForExistence(timeout: 17) }
         picture("2-playing")

@@ -176,4 +176,4 @@ footer:not(.open) :is(#wmode,#prev,#rand,#outbtn,#flag),footer:not(.open)>label,
 #dock i{position:absolute;left:calc(50% + 8px);top:3px;font:500 11.5px/16px var(--mono);min-width:16px;padding:0 4px;border-radius:8px;background:#14496f;color:#fff}#dock i:empty{display:none}
 }
 @media (max-height:480px) and (pointer:coarse){#dock button{min-height:36px;padding:2px 0}#dock svg{display:none}#zoom{grid-template-columns:auto auto}#find{grid-template-columns:2fr 1fr 1fr}#q{grid-column:auto}body[data-pane=list] .topbar{display:none}body:not([data-tab=map]) #find{display:none}#dock i{left:auto;right:6px;top:10px}body[data-pane=map].near aside{height:75%}}
-@media (max-width:380px){.topnav .back-link{padding:6px 5px}h1{font-size:16px}}
+@media (max-width:380px){.topnav{gap:4px}.topnav .back-link{padding:6px 4px;letter-spacing:.03em}.ver{font-size:11px;padding-inline:4px}h1{font-size:16px}}
