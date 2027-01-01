@@ -99,9 +99,36 @@ ok(C.newer('0.10.0', '0.9.9') && C.newer('1.0', '0.9.9') && !C.newer('0.4.0', '0
 
 // release: one version everywhere
 const ver = fs.readFileSync(D('app.js'), 'utf8').match(/VERSION='([\d.]+)'/)[1];
-for (const f of ['index.html', 'about.html']) for (const m of fs.readFileSync(D(f), 'utf8').matchAll(/\?v=([\d.]+)/g)) ok(m[1] === ver, `${f} asks for version ${m[1]}, not ${ver}`);
+for (const f of ['index.html', 'about.html', 'about.es.html', 'about.da.html']) for (const m of fs.readFileSync(D(f), 'utf8').matchAll(/\?v=([\d.]+)/g)) ok(m[1] === ver, `${f} asks for version ${m[1]}, not ${ver}`);
 ok(fs.readFileSync(D('index.html'), 'utf8').includes('v' + ver), 'the version label');
 if (fs.existsSync(D('android/app/build.gradle'))) ok(fs.readFileSync(D('android/app/build.gradle'), 'utf8').includes(`versionName "${ver}"`), 'the Android version');
 if (fs.existsSync(D('ios/WorldRadioMap.xcodeproj/project.pbxproj'))) ok(fs.readFileSync(D('ios/WorldRadioMap.xcodeproj/project.pbxproj'), 'utf8').includes(`MARKETING_VERSION = ${ver};`), 'the iPhone version');
 { const r = [{ tag_name: 'world-radio-map-v9.0.0', assets: ['a.apk', 'b.ipa'].map(name => ({ name, browser_download_url: 'https://github.com/kathuman/x/' + name })) }]; ok(C.latest(r, '0.8.0', 'ipa').url.endsWith('b.ipa') && C.latest(r, '0.8.0').url.endsWith('a.apk'), 'each phone app finds its own file'); }
+/* ---------- languages ---------- */
+{
+  const X = require('../src/i18n.js'), gaps = t => (t.match(/\{\d\}/g) || []).sort().join(), app = fs.readFileSync(D('app.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ .*$/gm, '');
+  const html = fs.readFileSync(D('index.html'), 'utf8'), body = html.slice(html.indexOf('<body>')).replace(/<h1>.*?<\/h1>/, '');
+  const bad = X.TEXTS.filter(t => t.length !== 3 || t.some(x => !x || x !== x.trim()) || gaps(t[0]) !== gaps(t[1]) || gaps(t[0]) !== gaps(t[2]));
+  ok(!bad.length, 'every text is in Spanish and Danish with the same gaps ' + bad.map(t => t[0]));
+  ok(new Set(X.TEXTS.map(t => t[0])).size === X.TEXTS.length, 'no text is listed twice');
+  const lit = [...app.matchAll(/'((?:\\.|[^'\\\n])*)'/g)].map(m => m[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'));
+  const own = ['use strict', 'Polygon', 'HTTP ', 'Unexpected answer', 'World radio map', 'World Radio Map', 'stream failed, readable ', 'too slow', 'NotAllowedError', 'NotSupportedError', 'not a public address', 'Escape', 'PLAYING', 'BUFFERING', 'IDLE', 'ERROR', '.brand h1,script'];
+  const left = lit.filter(x => /[A-Za-z]{3,}/.test(x) && (/^[A-Z]/.test(x) || /[a-z] [a-z]/.test(x)) && !/[<{=]|^#/.test(x) && !X.has(x) && !own.includes(x));
+  ok(!left.length, 'no text in app.js is missing from the languages: ' + left);
+  const page = [...body.matchAll(/>([^<>]+)<|(?:aria-label|title|placeholder)="([^"]+)"/g)].map(m => (m[1] || m[2]).trim()).filter(x => /[A-Za-z]{3,}/.test(x));
+  ok(page.length > 90 && page.every(x => X.has(x) || x === 'Radio Browser'), 'nor in index.html: ' + page.filter(x => !X.has(x)));
+  ok([...C.CATEGORIES.map(c => c.name), C.OTHER, ...Object.values(C.PROBLEMS).flatMap(p => [p.name, p.help])].every(X.has), 'categories and problems are translated');
+  const java = fs.readFileSync(D('android/app/src/main/java/com/kathuman/worldradiomap/CastLink.java'), 'utf8'), says = [...java.matchAll(/"radioCastHelp", "([^"]+)"/g)].map(m => m[1]);
+  ok(says.length === 2 && says.every(X.has), "and so is what the Android app's Cast link says");
+  const ids = l => [...fs.readFileSync(D('android/app/src/main/res/values' + l + '/strings.xml'), 'utf8').matchAll(/name="(\w+)"/g)].map(m => m[1]).join();
+  ok(ids('') && ids('') === ids('-es') && ids('') === ids('-da'), 'the Android app has the same texts in each language');
+  ok(X.choose(['da-DK', 'en'], undefined) === 'da' && X.choose(['fr', 'es-CL', 'en']) === 'es' && X.choose(['nb-NO', 'de']) === 'en' && X.choose(['da'], 'es') === 'es' && X.choose(['da'], 'xx') === 'da' && X.choose(undefined) === 'en', "the reader's language, unless another was chosen");
+  ok(C.restore({ lang: 'da' }).lang === 'da' && C.restore({ lang: '<b>' }).lang === undefined, 'the choice is remembered, and only a real one');
+  const cities = JSON.parse(fs.readFileSync(D('data/cities.json'))), names = new Set(cities.map(c => c[0]));
+  ok(X.CITIES.every(t => t.length === 3 && names.has(t[0])), 'every renamed city exists ' + X.CITIES.filter(t => !names.has(t[0])).map(t => t[0]));
+  ok(X.city('da', 'Copenhagen', 'DK') === 'København' && X.city('es', 'London', 'CA') === 'London' && X.city('es', 'London', 'GB') === 'Londres' && X.city('es', 'Florence', 'US') === 'Florence' && X.city('en', 'Rome', 'IT') === 'Rome', 'cities get their Spanish and Danish names, their namesakes do not');
+  const bones = f => [...fs.readFileSync(D(f), 'utf8').split('<section')].slice(1).join('').match(/<(\/?\w+)[^>]*>/g).join('');
+  ok(bones('about.html') === bones('about.es.html') && bones('about.html') === bones('about.da.html'), 'the three About pages have the same sections, links and marks');
+}
+
 console.log(`${n - bad} of ${n} checks pass`); process.exit(bad ? 1 : 0);

@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
@@ -18,11 +19,14 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.util.Log;
 
+import java.util.Locale;
+
 /** Keeps the radio playing with the screen off, and puts its controls in the notification and on the lock screen. */
 public class PlayerService extends Service {
     private static final String CHANNEL = "playing";
     private static PlayerService self;
     private static String state = "idle", name = "", place = "";
+    private static String language = "";                                   // as chosen in the page; until it says so, the phone's own
     private MediaSession session;
     private PowerManager.WakeLock cpu;
     private WifiManager.WifiLock wifi;
@@ -34,12 +38,19 @@ public class PlayerService extends Service {
         else if (on) try { c.startForegroundService(new Intent(c, PlayerService.class)); }
         catch (RuntimeException e) { Log.w(MainActivity.TAG, "no background play: " + e); }   // started from the background
     }
+    static void speak(String l) { if (l.matches("en|es|da")) language = l; }
+    static String text(Context c, int id) {
+        if (language.isEmpty()) return c.getString(id);
+        Configuration f = new Configuration(c.getResources().getConfiguration());
+        f.setLocale(new Locale(language));
+        return c.createConfigurationContext(f).getString(id);
+    }
     static void hide(Context c) { c.stopService(new Intent(c, PlayerService.class)); }
 
     @Override public void onCreate() {
         super.onCreate();
         self = this;
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, "Now playing", NotificationManager.IMPORTANCE_LOW));
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, text(this, R.string.now_playing), NotificationManager.IMPORTANCE_LOW));
         session = new MediaSession(this, MainActivity.TAG);
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { act("toggle"); }
@@ -69,11 +80,11 @@ public class PlayerService extends Service {
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(state.equals("live") ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
         Notification n = new Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_note).setContentTitle(name).setContentText(state.equals("live") ? place : "Tuning in…").setOngoing(true)
+            .setSmallIcon(R.drawable.ic_note).setContentTitle(name).setContentText(place.isEmpty() ? text(this, R.string.tuning) : place).setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
-            .addAction(button(android.R.drawable.ic_media_previous, "Previous", "prev"))
-            .addAction(button(android.R.drawable.ic_media_pause, "Stop", "stop"))
-            .addAction(button(android.R.drawable.ic_media_next, "Next", "next"))
+            .addAction(button(android.R.drawable.ic_media_previous, text(this, R.string.previous), "prev"))
+            .addAction(button(android.R.drawable.ic_media_pause, text(this, R.string.stop), "stop"))
+            .addAction(button(android.R.drawable.ic_media_next, text(this, R.string.next), "next"))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(1, n);
     }

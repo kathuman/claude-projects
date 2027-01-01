@@ -112,6 +112,7 @@ footer .t{font:700 14px var(--head);letter-spacing:.06em;text-transform:uppercas
 #flag{color:var(--ink-faint)}#flag[aria-expanded=true]{color:var(--accent)}
 .topnav{display:flex;gap:8px;flex-wrap:wrap}.native .notice,.native #getapp,.native #all,.phone{display:none}
 button.back-link{min-height:0;min-width:0}
+.lang{position:relative;display:inline-flex;align-items:center}.lang b{font-weight:600}.lang b::after{content:' ▾'}.lang select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}.lang:focus-within{outline:2px solid var(--accent);outline-offset:2px}.lang select option{color:var(--ink);background:var(--panel)}
 #wbox{position:relative;width:240px;height:46px;flex:none}#wave{width:100%;height:100%;display:block}
 #wmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:12px/1.3 var(--mono);color:var(--ink-dim)}#wmsg:not(:empty){background:var(--panel)}
 #wmode{flex:none;width:92px;min-height:36px;border:1px solid var(--line);font:700 13px var(--head);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim)}#wmode:hover{border-color:var(--accent)}
@@ -124,6 +125,8 @@ dialog label{display:block;font-size:15px;margin-bottom:6px}dialog textarea{widt
 .acts button{border:1px solid var(--line)}.acts button:hover{color:var(--accent);border-color:var(--accent)}
 @media(max-width:1340px){footer .t{display:none}#wbox{width:180px}}
 @media(max-width:1000px){body{grid-template-columns:320px minmax(0,1fr)}footer .t,#site{display:none}#wbox{width:150px}}
+/* Spanish and Danish words are longer */
+:is(:lang(es),:lang(da)) #tabs button{padding-inline:5px;letter-spacing:.01em;font-size:13px}
 #dock,#more{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -135,6 +138,7 @@ article{font-size:16.5px;line-height:1.6}article p,article li{max-width:70ch}art
 article h2{font:700 25px/1.15 var(--head);color:#fff;margin:0 0 8px;letter-spacing:.02em}article h3{font:700 18px var(--head);margin:18px 0 4px;letter-spacing:.02em}
 article section{padding:22px 0;border-top:1px solid var(--line);scroll-margin-top:12px}article section:first-of-type{border-top:0;padding-top:0}
 .tw{overflow-x:auto}article table{border-collapse:collapse;width:100%;font-size:15px}article th,article td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid #1d4470}article th{font:700 14px var(--head);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-dim)}
+.langs{display:flex;gap:16px;margin:0 0 18px;font:600 15px var(--head);letter-spacing:.04em}.langs b{color:#fff}
 article code{font:14px var(--mono);overflow-wrap:anywhere}
 .get{display:inline-flex;align-items:center;min-height:46px;text-decoration:none;border-radius:7px;color:var(--accent-ink)!important}
 @media(max-width:800px){.doc{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:16px}.toc{position:static;display:flex;overflow-x:auto;gap:14px}.toc a{flex:none}}

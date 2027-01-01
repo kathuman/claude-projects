@@ -116,6 +116,7 @@ function restore(d) {
   const flag = k => d[k] === undefined ? {} : { [k]: d[k] ? 1 : 0 };
   return { favs: stations(d.favs, MOST), recent: stations(d.recent, 30), issues: issues(d.issues), vol: typeof d.vol === 'number' && d.vol >= 0 && d.vol <= 100 ? d.vol : 80,
     key: d.key === undefined ? true : !!d.key, ...flag('keyset'), ...flag('open'), ...flag('ball'), ...flag('cast'), view: d.view === 'scope' ? 'scope' : 'spectrum',
+    ...(['en', 'es', 'da'].includes(d.lang) ? { lang: d.lang } : {}),
     ...(['globe', 'map', 'fav', 'recent', 'prob'].includes(d.pane) ? { pane: d.pane } : {}) };
 }
 

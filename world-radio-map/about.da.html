@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Om World Radio Map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Hvordan World Radio Map er lavet, hvor listen over stationer kommer fra, hvordan problemer og kategorier virker, og apps til Android og iPhone.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%227%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22/><path d=%22M12 50h76M50 12c-24 24-24 52 0 76M50 12c24 24 24 52 0 76%22/></g><circle cx=%2268%22 cy=%2234%22 r=%2211%22 fill=%22%23ffcf4a%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=0.10.0">
+</head>
+<body class="doc-page">
+<header class="topbar">
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">hvordan den er lavet, og hvor stationerne kommer fra</span></div>
+  <nav class="topnav"><a class="back-link" href="./?lang=da">Åbn kortet</a><a class="back-link" href="../" aria-label="Alle projekter">←<span> Alle projekter</span></a></nav>
+</header>
+<div class="doc"><nav class="toc" aria-label="Afsnit"><a href="#stations">Hvor stationerne kommer fra</a><a href="#the-map">Kortet</a><a href="#problems">Stationer med problemer</a><a href="#sound">Se lyden</a><a href="#speakers">Andre højttalere</a><a href="#categories">Kategorier</a><a href="#phones">Android-app</a><a href="#iphone">iPhone</a><a href="#made">Hvordan den er lavet</a><a href="#security">Sikkerhed</a><a href="#privacy">Dine data</a></nav>
+<article>
+<p class="langs"><a href="about.html" lang="en" hreflang="en">English</a><a href="about.es.html" lang="es" hreflang="es">Español</a><b lang="da">Dansk</b></p>
+<section id="stations"><h2>Hvor stationerne kommer fra</h2>
+<p>Listen kommer fra <a href="https://www.radio-browser.info/">Radio Browser</a>, et frit register, som frivillige har udfyldt i hånden. Alle kan tilføje eller rette en station der. Registret er offentlig ejendom og drives ikke af denne side.</p>
+<p>Når du åbner kortet, spørger din browser direkte en af Radio Browsers servere efter stationer, der:</p>
+<ul><li>har koordinater;</li><li>svarede ved registrets eget seneste tjek.</li></ul>
+<p>De mest spillede kommer først, og kortet stopper ved 10.000. En kopi af registret fra december 2026 indeholdt cirka 69.500 stationer, hvoraf cirka 26.400 havde koordinater. Resten er ikke tabt: Når du vælger et land eller skriver mindst tre bogstaver i søgefeltet, spørges hele registret. En station uden koordinater vises så på listen med teksten "præcis placering ikke oplyst".</p>
+<p>Listen gemmes i din browser i et døgn, så siden åbner hurtigt, og de frivilliges servere ikke spørges igen. Hvis en server ikke svarer, prøves den næste: <code>de1</code>, <code>fi1</code> og <code>all.api.radio-browser.info</code>.</p>
+<p>Lyden går hverken gennem denne side eller gennem Radio Browser. Din browser forbinder direkte til hver station.</p>
+<h3>Sådan retter du en station</h3>
+<p>Markeringer, du laver her, bliver i din browser. Hvis en station skal rettes for alle, skal det ske på selve Radio Browser.</p></section>
+<section id="the-map"><h2>Kortet</h2>
+<p>Landenes omrids kommer fra <a href="https://www.naturalearthdata.com/">Natural Earth</a> i 1:50 millioner gennem pakken <a href="https://github.com/topojson/world-atlas">world-atlas</a>. De følger Natural Earths valg, hvor grænser er omstridte. Kortet bruger Natural Earth-projektionen, et kompromis, der holder både former og størrelser rimelige, men ikke er nøjagtigt for nogen af dem.</p>
+<h3>Globussen</h3>
+<p>Knappen <b>3D</b> gør kortet til en globus, og <b>Flad</b> gør det fladt igen. Træk for at dreje den, og zoom med hjulet, knapperne eller to fingre. Den viser de samme stationer, byer og mærker. Globussen er tegnet, som jorden ser ud langt væk fra, med hvert sted på sin rigtige plads, og den bruger finere omrids, når du kommer tættere på. På en langsom enhed bruger den grove omrids, mens den bevæger sig.</p>
+<h3>Hvor stationen ligger</h3>
+<p>Den station, du vælger, får et grønt mærke med ringe, der breder sig, mens den spiller, og dens land bliver grønt. Når du vælger en station på en liste, drejer globussen hen mod den. Hvis du drejer den væk, peger en pil ved kanten mod den, og knappen med trådkorset henter den tilbage. For en station uden koordinater vises kun landet.</p>
+<h3>Byer</h3>
+<p>De 31.888 byer er steder med mindst 15.000 indbyggere i <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) plus alle hovedstæder. Når du zoomer ind, dukker mindre byer op. De største får deres navn først, hovedstæder tæller femdobbelt, og et navn udelades, hvis det ville dække et andet. Hovedstæder står med fed. Skriv en bys navn i søgefeltet, og tryk på "Gå til" for at springe derhen.</p>
+<p>En firkant er en by, og en cirkel er en station. En stations prik er kun så præcis som den person, der satte den: Mange ligger midt i deres by eller land.</p></section>
+<section id="problems"><h2>Stationer med problemer</h2>
+<p>Appen holder styr på stationer, der ikke virker, viser dem anderledes på kortet og samler dem under <b>Problemer</b>.</p>
+<div class="tw"><table><tr><th>Mærke</th><th>Betydning</th><th>Hvordan det kommer dertil</th></tr>
+<tr><td class="k-silent">✕ Svarer ikke</td><td>Udsendelsen startede ikke.</td><td>Automatisk, når alle stationens adresser fejlede, eller der gik 15 sekunder for hver. Også hvis du melder "Ingen lyd".</td></tr>
+<tr><td class="k-blocked">○ Blokeret af denne browser</td><td>Stationen sender kun uden kryptering, og det afviser browsere på en krypteret side som denne.</td><td>Automatisk. Mobilapps kan som regel afspille dem.</td></tr>
+<tr><td class="k-place">▲ Forkert placering</td><td>Prikken ligger mere end 60 km uden for det land, stationen siger, den hører til.</td><td>Alle indlæste stationer tjekkes. Du kan også selv melde en.</td></tr>
+<tr><td class="k-site">○ Forkert hjemmeside</td><td>Linket fører et forkert sted hen eller ingen steder.</td><td>Kun hvis du melder det med flagknappen. En webside kan ikke tjekke en anden hjemmeside pålideligt.</td></tr>
+<tr><td class="k-content">○ Forkert station</td><td>Der spilles noget andet.</td><td>Kun hvis du melder det.</td></tr></table></div>
+<p>En station mister mærket "Svarer ikke" eller "Blokeret", så snart den spiller. <b>Test igen</b> prøver dem alle uden lyd, tre ad gangen. Knappen for en tilfældig station springer dem over. Intet registreres, mens du er offline.</p>
+<p><b>Hvad mærkerne ikke beviser.</b> En tavs station kan være ude af luften i en time eller lukket for dit land. Tjekket af placering fanger en prik i et forkert land, ikke i en forkert by. En internetstation kan også reelt drives fra et andet land end det, den står under. I en stikprøve på 21.248 rigtige stationer markerede tjekket 94, blandt dem en "Radio Köln" i Bosnien og en midt i Atlanterhavet. Ved omstridte grænser tæller begge sider som rigtige.</p>
+<p>Listen er kun din. Den gemmes i denne browser, deles ikke med andre besøgende og kommer med i den fil, du får med <b>Gem kopi</b> under Favoritter.</p></section>
+<section id="sound"><h2>Se lyden</h2>
+<p>Feltet ved siden af stationens navn viser den lyd, der spiller. Knappen ved siden af skifter mellem to visninger.</p>
+<ul><li><b>Spektrumanalysator.</b> Hver søjle er et bånd af toner, fra 50 Hz til venstre til 16.000 Hz til højre, jævnt fordelt efter oktaver. Jo højere søjle, jo kraftigere bånd. De gule streger viser det højeste niveau for nylig. Høje toner løftes 3 dB pr. oktav, fordi musik bliver svagere opad med cirka så meget.</li>
+<li><b>Oscilloskop.</b> Selve lydens form, cirka en tyvendedel sekund ad gangen.</li></ul>
+<p>Begge tilpasser sig, hvor kraftig stationen er, så de viser form og balance, ikke den nøjagtige lydstyrke.</p>
+<p><b>Hvorfor nogle stationer viser en flad streg.</b> En browser lader kun en side læse en stations lyd, hvis stationens server tillader det. Gør den ikke det, spiller stationen stadig, og appen siger det i stedet for at opfinde et billede. Den 31. december 2026 tillod 179 af 195 populære stationer, der svarede, det. Safari og iPhones, også iPhone-appen, spiller stationerne, men kan ikke vise lyden.</p></section>
+<section id="speakers"><h2>Lyt på andre højttalere</h2>
+<p>Højttalerknappen ved siden af hjertet åbner mulighederne.</p>
+<ul><li><b>Google-højttalere og højttalergrupper.</b> Virker i Chrome og Edge og i Android-appen. Højttalere og de grupper, du har lavet i appen Google Home, står på samme liste, hvis de er på samme wi-fi. Højttaleren henter derefter selv stationen fra internettet, så din telefon kun er fjernbetjening. Lydstyrketasterne styrer højttaleren. Lydbilledet er slukket, fordi lyden ikke er på din enhed.</li>
+<li><b>Bluetooth-højttalere.</b> Din enhed styrer dem for alle apps. I Android-appen åbner <b>Skift udgang</b> Androids egen vælger, og <b>Forbind ny højttaler</b> åbner Bluetooth-indstillingerne. På nettet forbinder du højttaleren i enhedens indstillinger.</li></ul>
+<p><b>AirPlay.</b> I iPhone-appen åbner højttalerknappen iPhonens egen liste over AirPlay- og Bluetooth-højttalere.</p>
+<p>En Google-højttaler afviser nogle stationer, der spiller fint på en telefon. Det registreres ikke som et problem med stationen. Casting er kun testet mod simulerede højttalere.</p></section>
+<section id="categories"><h2>Kategorier</h2>
+<p>Radio Browser har ingen faste kategorier. Det har frie mærker som "80s", "noticias" eller "usa". Appen sorterer stationer i 17 kategorier ved at lede efter ord i mærkerne på flere sprog. Siger mærkerne ikke noget brugbart, ser den på stationens navn. En station kan være i flere kategorier: "classic rock" er både Rock og metal og Gamle hits.</p>
+<p>Reglerne er enkle ordsøgninger, så nogle stationer havner det forkerte sted. I kopien af registret fra december 2026 kunne lidt over halvdelen sorteres. Resten har som regel kun stednavne som mærker og står som "Uden kategori".</p></section>
+<span id="phones"></span><section id="android"><h2>Android-app</h2><p>Har du en iPhone? <a href="#iphone">Se nedenfor.</a></p>
+<p>Appen viser det samme kort og kan det, en webside ikke kan:</p>
+<ul><li>den spiller videre med slukket skærm, med knapper i notifikationen og på låseskærmen;</li><li>den spiller stationer, der sender uden kryptering, som browsere blokerer.</li></ul>
+<p><a class="solid get" id="apk" href="https://github.com/kathuman/claude-projects/releases">Hent Android-appen</a></p>
+<ol><li>Åbn denne side på telefonen, og tryk på knappen. Den kræver Android 8 eller nyere.</li><li>Åbn den hentede fil. Android spørger, om din browser må installere apps: Tillad det.</li><li>Google Play Protect advarer måske om, at den ikke kender appen. Det er, fordi den ikke ligger i Play Butik.</li></ol>
+<p>Favoritterne er adskilt fra hjemmesidens. Du flytter dem med <b>Gem kopi</b> det ene sted og <b>Hent kopi</b> det andet.</p>
+<p><b>Opdateringer.</b> Tryk på Opdater øverst i appen. Den spørger GitHub, om der er en nyere version, og kun når du trykker. Fra version 0.5.0 har alle udgivelser den samme signeringsnøgle, så de installeres oven på den gamle, og dine favoritter bliver. Version 0.4.0 og ældre havde andre nøgler: Gem en kopi i dem, og afinstaller dem først.</p>
+<p>Appen beder om adgang til internettet, notifikationer og lov til at køre videre, mens den spiller. Den har ikke adgang til din placering, dine kontakter eller dine filer. GitHub <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/android">bygger den ud fra denne kildekode</a>.</p></section>
+<section id="iphone"><h2>iPhone</h2>
+<p>Apple lader kun folk installere apps fra sin egen butik eller med en udviklerkonto, der signerer dem. Denne app har endnu ingen af delene, så der er to veje.</p>
+<h3>På hjemmeskærmen: for alle</h3>
+<ol><li>Åbn <a href="https://kathuman.github.io/claude-projects/world-radio-map/">kortet</a> i Safari på iPhonen.</li><li>Tryk på Del og derefter <b>Føj til hjemmeskærm</b>.</li></ol>
+<p>Den åbner i fuld skærm som en app og har altid den nyeste version. Det er stadig en webside: Den kan ikke spille stationer, der sender uden kryptering, og iOS kan stoppe den, når skærmen har været låst et stykke tid. Den har sine egne favoritter, adskilt fra Safaris.</p>
+<h3>iPhone-appen: hvis du har en Mac med Xcode</h3>
+<p>Appen bruger telefonens egen afspiller. Den er lavet til at spille videre med låst skærm, med knapper på låseskærmen, og til at spille stationer uden kryptering. Den kræver iOS 16 eller nyere.</p>
+<ol><li>Hent <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/ios">kildekoden</a>, og åbn <code>WorldRadioMap.xcodeproj</code>.</li><li>Vælg dit Apple ID under Signing, og skift bundle identifier til en af dine egne.</li><li>Tilslut iPhonen, og tryk på Run.</li></ol>
+<p>Med et gratis Apple ID holder appen op med at åbne efter 7 dage og skal installeres igen; dine favoritter bliver. En betalt udviklerkonto gør det til et år og er også det, TestFlight og App Store kræver. Hver <a href="https://github.com/kathuman/claude-projects/releases">udgivelse</a> indeholder også en usigneret kopi, <code>world-radio-map.ipa</code>, til folk med deres eget signeringsværktøj. Den kan ikke installeres alene.</p>
+<p><b>Hvad den mangler.</b> Ingen Google Cast: Den har AirPlay og Bluetooth i stedet. Ingen spektrumanalysator og intet oscilloskop, fordi iOS ikke lader en app læse lyden i en direkte udsendelse på den måde. Enkelte stationer bruger formater, iPhonen ikke kan spille.</p></section>
+<section id="made"><h2>Hvordan den er lavet</h2>
+<p>Daniel Sepulveda Estay bad om appen og bestemte, hvad den skulle kunne. <a href="https://claude.com">Claude</a>, Anthropics AI-model, skrev koden og denne side. Den første version blev lavet den 30. december 2026.</p>
+<ul><li><b>Første forsøg.</b> En side inde i selve Claude kunne vise kortet, men ikke spille noget, fordi den slags sider ikke må hente lyd udefra. Så det blev en almindelig webside.</li>
+<li><b>Datolinjen.</b> Det første kort tværede Rusland og Alaska ud over Arktis, fordi deres omrids krydser fra 180° øst til 180° vest. Nu fortsætter omridsene ud over kanten og tegnes i begge sider.</li>
+<li><b>Første rigtige test.</b> Koden blev skrevet mod et simuleret register. Den mødte rigtige stationer for første gang i Daniels browser.</li>
+<li><b>Version 0.3.</b> Byer, problemlisten, kategorier, denne side og Android-appen.</li>
+<li><b>Version 0.4.</b> Spektrumanalysator og oscilloskop, deling og tjek for opdateringer i Android-appen.</li>
+<li><b>Version 0.5.</b> Google-højttalere og -grupper, Bluetooth-udgang og én signeringsnøgle til alle Android-udgivelser.</li>
+<li><b>Version 0.6.</b> Et nyt layout til telefoner. Kort, søgning, filtre og afspiller delte før én skærm, og der var plads til en enkelt favorit. Nu fylder kortet eller én liste skærmen, en bjælke nederst skifter mellem dem, og afspilleren er én række, der åbner, når du trykker på pilen.</li>
+<li><b>Version 0.7.</b> Globussen og det grønne mærke, ringene og landet for den valgte station.</li>
+<li><b>Version 0.8.</b> iPhone-appen og et ikon til hjemmeskærmen.</li>
+<li><b>Version 0.9.</b> Sikkerhed: <a href="#security">hvad appen nu beskytter imod</a>.</li>
+<li><b>Version 0.10.</b> Appen og denne side på spansk og dansk.</li></ul>
+<h3>Hvad den er bygget af</h3>
+<p>Almindelig JavaScript uden framework og uden byggetrin. Kortet tegnes på et canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) spiller stationer, der bruger HLS, og <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) pakker landenes omrids ud. Android-appen er en lille skal i Java om de samme filer, og iPhone-appen en lille i Swift.</p>
+<h3>Sprog</h3>
+<p>Appen taler engelsk, spansk og dansk. Den starter på din browsers eller telefons sprog, hvis det er et af dem, og knappen øverst skifter det. Claude har lavet oversættelserne, og ingen modersmålstalende har gennemgået dem endnu. Stationernes navne og mærker står, som registret har dem. Du kan søge både med de engelske ord og med dit eget sprogs.</p>
+<h3>Hvordan den testes</h3>
+<ul><li>Tjek af logikken: placeringstesten på rigtige steder fra Bornholm til Fiji, kategorierne, problemlisten og bynavne, der aldrig overlapper.</li><li>En gennemgang af hele siden i en browser mod et opdigtet register med stationer, der virker, er tavse eller ligger forkert.</li><li>Android-appen installeres på en emulator, hvor den skal hente det rigtige register, spille en rigtig station, vise dens lyd, få svar om opdateringer, åbne en sms og stadig spille, når man har forladt appen.</li>
+<li>iPhone-appen kører på en simuleret iPhone, hvor den skal hente det rigtige register, spille en rigtig station og skifte station, mens appen er i baggrunden. Den er ikke prøvet på en rigtig iPhone.</li>
+<li>Lydbilledet i Chrome og Firefox: En ren tone på 220 Hz skal vise sig ved søjlen for 220 Hz.</li></ul>
+<p>De kører på GitHub efter hver ændring. <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map">Se koden og testene.</a></p></section>
+<section id="security"><h2>Sikkerhed</h2>
+<p>Alle kan tilføje en station til registret, så appen stoler ikke på noget i det.</p>
+<ul><li><b>Ingen adresser inde i dit hjem.</b> En station må kun pege på en almindelig offentlig adresse. Adresser på din router, din printer eller selve enheden sorteres fra. Android-appen slår også hvert navn op, hvis et offentligt navn skulle føre indenfor. Ét hul er tilbage: En offentlig server kan stadig sende afspilleren videre til en anden adresse, og det kan appen ikke altid se.</li>
+<li><b>Kun appens egen kode kører.</b> Siden har en politik, der afviser scripts fra alle andre steder end denne side og, til casting, Google.</li>
+<li><b>Navne er kun tekst.</b> Et stationsnavn med kode i bliver vist, ikke kørt. Knappen til hjemmesiden viser adressen, før du åbner den.</li>
+<li><b>Gemte data og kopier tjekkes</b> på samme måde, med højst 2.000 favoritter.</li>
+<li><b>Android-appen lytter kun til sin egen side,</b> og alle udgivelser har den samme signeringsnøgle. Kun det sidste trin i bygningen ser nøglen.</li></ul>
+<p>Mange stationer sender uden kryptering. En person på samme wi-fi kan høre eller ændre sådan en udsendelse. Mobilapps skriver "ikke krypteret", når en af dem spiller.</p>
+<p>Punkterne blev fundet i en gennemgang af den AI, der skrev appen, ikke i en uafhængig revision. Har du fundet noget? <a href="https://github.com/kathuman/claude-projects/issues">Skriv det på GitHub</a> uden detaljer, der kan hjælpe en angriber.</p></section>
+<section id="privacy"><h2>Dine data</h2>
+<p>Appen har ingen konto, ingen reklamer og ingen sporing. Favoritter, seneste stationer og problemlisten bliver i din browser. De slettes, hvis du rydder browserens data.</p>
+<p><b>Deling.</b> Knappen Del åbner din egen mail- eller beskedapp med en tekst, du kan ændre. Du vælger modtageren, og du sender. Appen ser aldrig adressen eller nummeret.</p>
+<p>Disse andre kan se din internetadresse, som ved enhver side, du besøger:</p>
+<ul><li>de stationer, du spiller eller tester;</li><li>Radio Browser, som også får at vide, hvilken station du spiller, fordi den tæller afspilninger;</li><li>Google Fonts, til skriften;</li><li>Google, når du åbner højttalervalget i en browser, og hver gang du caster;</li><li>GitHub, som er vært for siden og svarer på mobilapps' tjek for opdateringer.</li></ul></section>
+</article></div>
+<script src="src/core.js?v=0.10.0"></script>
+<script src="about.js?v=0.10.0"></script>
+</body>
+</html>

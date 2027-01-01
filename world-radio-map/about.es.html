@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Acerca de World Radio Map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Cómo se hizo World Radio Map, de dónde viene su lista de emisoras, cómo funcionan los problemas y las categorías, y las apps para Android y iPhone.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%227%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22/><path d=%22M12 50h76M50 12c-24 24-24 52 0 76M50 12c24 24 24 52 0 76%22/></g><circle cx=%2268%22 cy=%2234%22 r=%2211%22 fill=%22%23ffcf4a%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=0.10.0">
+</head>
+<body class="doc-page">
+<header class="topbar">
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.10.0</span><span class="sub">cómo se hizo y de dónde vienen las emisoras</span></div>
+  <nav class="topnav"><a class="back-link" href="./?lang=es">Abrir el mapa</a><a class="back-link" href="../" aria-label="Todos los proyectos">←<span> Todos los proyectos</span></a></nav>
+</header>
+<div class="doc"><nav class="toc" aria-label="Secciones"><a href="#stations">De dónde vienen las emisoras</a><a href="#the-map">El mapa</a><a href="#problems">Emisoras con problemas</a><a href="#sound">Ver el sonido</a><a href="#speakers">Otros parlantes</a><a href="#categories">Categorías</a><a href="#phones">App para Android</a><a href="#iphone">iPhone</a><a href="#made">Cómo se hizo</a><a href="#security">Seguridad</a><a href="#privacy">Tus datos</a></nav>
+<article>
+<p class="langs"><a href="about.html" lang="en" hreflang="en">English</a><b lang="es">Español</b><a href="about.da.html" lang="da" hreflang="da">Dansk</a></p>
+<section id="stations"><h2>De dónde vienen las emisoras</h2>
+<p>La lista viene de <a href="https://www.radio-browser.info/">Radio Browser</a>, un directorio libre que voluntarios han llenado a mano. Cualquiera puede añadir o corregir una emisora allí. Es de dominio público y no depende de este sitio.</p>
+<p>Cuando abres el mapa, tu navegador pide directamente a un servidor de Radio Browser las emisoras que:</p>
+<ul><li>tienen coordenadas;</li><li>respondieron a la última comprobación del propio directorio.</li></ul>
+<p>Llegan primero las más escuchadas, y el mapa se detiene en 10.000. Una copia del directorio de diciembre de 2026 contenía unas 69.500 emisoras, de las cuales unas 26.400 tenían coordenadas. Las demás no se pierden: al elegir un país, o al escribir tres letras o más en el buscador, se consulta todo el directorio. Una emisora sin coordenadas aparece entonces en la lista con la nota "ubicación exacta no publicada".</p>
+<p>La lista se guarda un día en tu navegador, para que la página se abra rápido y no haya que volver a consultar los servidores de los voluntarios. Si un servidor no responde, se prueba el siguiente: <code>de1</code>, <code>fi1</code> y <code>all.api.radio-browser.info</code>.</p>
+<p>El sonido no pasa por este sitio ni por Radio Browser. Tu navegador se conecta directamente con cada emisora.</p>
+<h3>Para corregir una emisora</h3>
+<p>Las marcas que haces aquí se quedan en tu navegador. Para corregir una emisora para todos, cámbiala en el propio Radio Browser.</p></section>
+<section id="the-map"><h2>El mapa</h2>
+<p>Los contornos de los países vienen de <a href="https://www.naturalearthdata.com/">Natural Earth</a> a escala 1:50 millones, a través del paquete <a href="https://github.com/topojson/world-atlas">world-atlas</a>. Siguen los criterios de Natural Earth donde hay fronteras en disputa. El mapa usa la proyección Natural Earth, un compromiso que mantiene razonables las formas y los tamaños, pero no es exacto en ninguno de los dos.</p>
+<h3>El globo</h3>
+<p>El botón <b>3D</b> convierte el mapa en un globo, y <b>Plano</b> lo devuelve a su forma. Arrastra para girarlo y acércate con la rueda, los botones o dos dedos. Muestra las mismas emisoras, ciudades y marcas. El globo se dibuja como se ve la Tierra desde muy lejos, con cada lugar en su posición real, y usa contornos más finos cuando te acercas. En un dispositivo lento usa contornos gruesos mientras se mueve.</p>
+<h3>Dónde está la emisora</h3>
+<p>La emisora que eliges recibe una marca verde, con anillos que se extienden mientras suena, y su país se pone verde. Cuando eliges una emisora de una lista, el globo gira hacia ella. Si la pierdes de vista al girar, una flecha en el borde apunta hacia ella, y el botón con la mira la trae de vuelta. De una emisora sin coordenadas solo se muestra el país.</p>
+<h3>Ciudades</h3>
+<p>Las 31.888 ciudades son los lugares con 15.000 habitantes o más en <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), más todas las capitales nacionales. Al acercarte aparecen las más pequeñas. Las más grandes reciben su nombre primero, las capitales cuentan cinco veces, y un nombre se omite si taparía otro. Las capitales van en negrita. Escribe el nombre de una ciudad en el buscador y pulsa "Ir a" para saltar allí.</p>
+<p>Un cuadrado es una ciudad y un círculo es una emisora. El punto de una emisora es tan preciso como la persona que lo introdujo: muchos están en el centro de su ciudad o de su país.</p></section>
+<section id="problems"><h2>Emisoras con problemas</h2>
+<p>La app lleva un registro de las emisoras que no funcionan, las muestra de otra forma en el mapa y las reúne en <b>Problemas</b>.</p>
+<div class="tw"><table><tr><th>Marca</th><th>Significado</th><th>Cómo llega ahí</th></tr>
+<tr><td class="k-silent">✕ No responde</td><td>La emisión no empezó.</td><td>Sola, cuando fallaron todas las direcciones de la emisora o pasaron 15 segundos con cada una. También si indicas "No hay sonido".</td></tr>
+<tr><td class="k-blocked">○ Bloqueada por este navegador</td><td>La emisora solo transmite sin cifrado, y los navegadores no lo permiten en una página cifrada como esta.</td><td>Sola. Las apps móviles suelen poder reproducirlas.</td></tr>
+<tr><td class="k-place">▲ Ubicación equivocada</td><td>El punto está a más de 60 km fuera del país al que la emisora dice pertenecer.</td><td>Se revisan todas las emisoras cargadas. También puedes indicarlo tú.</td></tr>
+<tr><td class="k-site">○ Sitio web equivocado</td><td>El enlace lleva a un lugar equivocado o a ninguno.</td><td>Solo si lo indicas con el botón de la bandera. Una página web no puede comprobar otro sitio de forma fiable.</td></tr>
+<tr><td class="k-content">○ Emisora equivocada</td><td>Suena otra cosa.</td><td>Solo si lo indicas.</td></tr></table></div>
+<p>Una emisora pierde la marca "No responde" o "Bloqueada" en cuanto suena. <b>Probar de nuevo</b> las prueba todas en silencio, de tres en tres. El botón de emisora al azar las salta. No se anota nada mientras no tienes conexión.</p>
+<p><b>Lo que las marcas no demuestran.</b> Una emisora muda puede estar fuera del aire una hora, o cerrada para tu país. La comprobación de ubicación detecta un punto en el país equivocado, no en la ciudad equivocada. Una emisora de internet también puede gestionarse de verdad desde otro país que el indicado. En una muestra de 21.248 emisoras reales, la comprobación marcó 94, entre ellas una "Radio Köln" en Bosnia y una en pleno Atlántico. En las fronteras en disputa, ambos lados cuentan como correctos.</p>
+<p>El registro es solo tuyo. Se guarda en este navegador, no se comparte con otros visitantes y va en el archivo que obtienes con <b>Guardar copia</b> en Favoritas.</p></section>
+<section id="sound"><h2>Ver el sonido</h2>
+<p>La pantalla junto al nombre de la emisora muestra el sonido que se oye. El botón de al lado cambia entre dos vistas.</p>
+<ul><li><b>Analizador de espectro.</b> Cada barra es una banda de tonos, de 50 Hz a la izquierda a 16.000 Hz a la derecha, repartidas de forma pareja por octavas. Cuanto más alta la barra, más fuerte la banda. Las marcas amarillas muestran el nivel reciente más alto. Los tonos agudos se elevan 3 dB por octava, porque la música se debilita hacia arriba más o menos en esa medida.</li>
+<li><b>Osciloscopio.</b> La forma del propio sonido, cerca de una vigésima de segundo cada vez.</li></ul>
+<p>Ambos se ajustan al volumen de la emisora, así que muestran forma y equilibrio, no el volumen exacto.</p>
+<p><b>Por qué algunas emisoras muestran una línea plana.</b> Un navegador deja que una página lea el sonido de una emisora solo si el servidor de la emisora lo permite. Si no lo permite, la emisora suena igual, y la app lo dice en lugar de inventar una imagen. El 31 de diciembre de 2026, lo permitían 179 de 195 emisoras populares que respondieron. Safari y los iPhone, incluida la app para iPhone, reproducen las emisoras pero no pueden mostrar el sonido.</p></section>
+<section id="speakers"><h2>Escuchar en otros parlantes</h2>
+<p>El botón del parlante junto al corazón abre las opciones.</p>
+<ul><li><b>Parlantes y grupos de Google.</b> Funciona en Chrome y Edge, y en la app de Android. Los parlantes y los grupos que creaste en la app Google Home aparecen en la misma lista, si están en la misma red wifi. El parlante busca después la emisora en internet por sí mismo, y tu teléfono solo hace de control remoto. Las teclas de volumen controlan el parlante. La imagen del sonido se apaga, porque el sonido no está en tu dispositivo.</li>
+<li><b>Parlantes Bluetooth.</b> Tu dispositivo los maneja para todas las apps. En la app de Android, <b>Cambiar salida</b> abre el selector de Android y <b>Conectar otro parlante</b> abre los ajustes de Bluetooth. En la web, conecta el parlante en los ajustes de tu dispositivo.</li></ul>
+<p><b>AirPlay.</b> En la app para iPhone, el botón del parlante abre la lista de parlantes AirPlay y Bluetooth del propio iPhone.</p>
+<p>Un parlante de Google rechaza algunas emisoras que suenan bien en un teléfono. Eso no se anota como problema de la emisora. El envío a parlantes solo se ha probado con parlantes simulados.</p></section>
+<section id="categories"><h2>Categorías</h2>
+<p>Radio Browser no tiene categorías fijas. Tiene etiquetas libres, como "80s", "noticias" o "usa". La app ordena las emisoras en 17 categorías buscando palabras en esas etiquetas, en varios idiomas. Si las etiquetas no dicen nada útil, mira el nombre de la emisora. Una emisora puede estar en más de una categoría: "classic rock" es a la vez Rock y metal y Clásicos de ayer.</p>
+<p>Las reglas son simples coincidencias de palabras, así que algunas emisoras acaban en el lugar equivocado. En la copia del directorio de diciembre de 2026 se pudo ordenar algo más de la mitad. El resto suele llevar solo nombres de lugares como etiquetas, y aparece como "Sin categoría".</p></section>
+<span id="phones"></span><section id="android"><h2>App para Android</h2><p>¿Tienes un iPhone? <a href="#iphone">Mira más abajo.</a></p>
+<p>La app muestra el mismo mapa y añade lo que una página web no puede hacer:</p>
+<ul><li>sigue sonando con la pantalla apagada, con controles en la notificación y en la pantalla de bloqueo;</li><li>reproduce emisoras que transmiten sin cifrado, que los navegadores bloquean.</li></ul>
+<p><a class="solid get" id="apk" href="https://github.com/kathuman/claude-projects/releases">Descargar la app para Android</a></p>
+<ol><li>Abre esta página en el teléfono y pulsa el botón. Necesita Android 8 o posterior.</li><li>Abre el archivo descargado. Android pregunta si tu navegador puede instalar apps: permítelo.</li><li>Google Play Protect puede avisar de que no conoce la app. Es porque no está en Play Store.</li></ol>
+<p>Las favoritas están separadas de las del sitio web. Para pasarlas, usa <b>Guardar copia</b> en un lado y <b>Cargar copia</b> en el otro.</p>
+<p><b>Actualizaciones.</b> Pulsa Actualizar en la parte superior de la app. Pregunta a GitHub si hay una versión más reciente, y solo cuando lo pulsas. Desde la versión 0.5.0, todas las versiones llevan la misma clave de firma, así que se instalan sobre la anterior y tus favoritas se quedan. Las versiones 0.4.0 y anteriores llevaban otras claves: guarda una copia en ellas y desinstálalas primero.</p>
+<p>La app pide acceso a internet, notificaciones y permiso para seguir funcionando mientras suena. No tiene acceso a tu ubicación, contactos ni archivos. GitHub la <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/android">construye a partir de este código</a>.</p></section>
+<section id="iphone"><h2>iPhone</h2>
+<p>Apple solo permite instalar apps desde su propia tienda o con una cuenta de desarrollador que las firme. Esta app todavía no tiene ninguna de las dos cosas, así que hay dos caminos.</p>
+<h3>En la pantalla de inicio: para todos</h3>
+<ol><li>Abre <a href="https://kathuman.github.io/claude-projects/world-radio-map/">el mapa</a> en Safari en el iPhone.</li><li>Pulsa Compartir y luego <b>Agregar a inicio</b>.</li></ol>
+<p>Se abre a pantalla completa como una app y siempre tiene la versión más reciente. Sigue siendo una página web: no puede reproducir emisoras que transmiten sin cifrado, e iOS puede detenerla cuando la pantalla lleva un rato bloqueada. Guarda sus propias favoritas, separadas de las de Safari.</p>
+<h3>La app para iPhone: si tienes un Mac con Xcode</h3>
+<p>La app usa el reproductor del propio teléfono. Está hecha para seguir sonando con la pantalla bloqueada, con controles en la pantalla de bloqueo, y para reproducir emisoras sin cifrado. Necesita iOS 16 o posterior.</p>
+<ol><li>Obtén <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map/ios">el código</a> y abre <code>WorldRadioMap.xcodeproj</code>.</li><li>En Signing, elige tu Apple ID y cambia el identificador del paquete por uno tuyo.</li><li>Conecta el iPhone y pulsa Run.</li></ol>
+<p>Con un Apple ID gratuito, la app deja de abrirse a los 7 días y hay que instalarla de nuevo; tus favoritas se quedan. Una cuenta de desarrollador de pago lo alarga a un año, y es también lo que piden TestFlight y la App Store. Cada <a href="https://github.com/kathuman/claude-projects/releases">versión publicada</a> incluye además una copia sin firmar, <code>world-radio-map.ipa</code>, para quienes tienen su propia herramienta de firma. No se instala por sí sola.</p>
+<p><b>Lo que le falta.</b> No tiene Google Cast: ofrece AirPlay y Bluetooth. No tiene analizador de espectro ni osciloscopio, porque iOS no deja que una app lea así el sonido de una emisión en directo. Algunas emisoras usan formatos que el iPhone no puede reproducir.</p></section>
+<section id="made"><h2>Cómo se hizo</h2>
+<p>Daniel Sepulveda Estay pidió la app y decidió qué debía hacer. <a href="https://claude.com">Claude</a>, el modelo de IA de Anthropic, escribió el código y esta página. La primera versión se hizo el 30 de diciembre de 2026.</p>
+<ul><li><b>Primer intento.</b> Una página dentro del propio Claude podía mostrar el mapa pero no reproducir nada, porque esas páginas no pueden cargar sonido de fuera. Así que pasó a ser una página web normal.</li>
+<li><b>La línea de cambio de fecha.</b> El primer mapa estiraba Rusia y Alaska por todo el Ártico, porque sus contornos cruzan de 180° este a 180° oeste. Ahora los contornos continúan más allá del borde y se dibujan en ambos lados.</li>
+<li><b>Primera prueba real.</b> El código se escribió con un directorio simulado. Encontró emisoras reales por primera vez en el navegador de Daniel.</li>
+<li><b>Versión 0.3.</b> Ciudades, el registro de problemas, categorías, esta página y la app para Android.</li>
+<li><b>Versión 0.4.</b> Analizador de espectro y osciloscopio, compartir, y la comprobación de actualizaciones en la app para Android.</li>
+<li><b>Versión 0.5.</b> Parlantes y grupos de Google, salida Bluetooth y una única clave de firma para todas las versiones de Android.</li>
+<li><b>Versión 0.6.</b> Un nuevo diseño para teléfonos. El mapa, la búsqueda, los filtros y el reproductor compartían una pantalla, y quedaba sitio para una sola favorita. Ahora el mapa o una lista llena la pantalla, una barra inferior cambia entre ellos, y el reproductor es una fila que se abre al pulsar la flecha.</li>
+<li><b>Versión 0.7.</b> El globo, y la marca, los anillos y el país en verde de la emisora elegida.</li>
+<li><b>Versión 0.8.</b> La app para iPhone y un icono para la pantalla de inicio.</li>
+<li><b>Versión 0.9.</b> Seguridad: <a href="#security">de qué se protege ahora la app</a>.</li>
+<li><b>Versión 0.10.</b> La app y esta página en español y danés.</li></ul>
+<h3>Con qué está construida</h3>
+<p>JavaScript simple, sin framework ni paso de compilación. El mapa se dibuja en un canvas. <a href="https://github.com/video-dev/hls.js">hls.js</a> 1.7.5 (Apache 2.0) reproduce las emisoras que usan HLS, y <a href="https://github.com/topojson/topojson-client">topojson-client</a> 3.1.0 (ISC) descomprime los contornos de los países. La app para Android es una pequeña envoltura en Java alrededor de los mismos archivos, y la de iPhone una pequeña en Swift.</p>
+<h3>Idiomas</h3>
+<p>La app habla inglés, español y danés. Empieza en el idioma de tu navegador o teléfono si es uno de ellos, y el botón de arriba lo cambia. Claude hizo las traducciones, y ningún hablante nativo las ha revisado todavía. Los nombres y las etiquetas de las emisoras quedan como están en el directorio. Las búsquedas funcionan con las palabras en inglés y con las de tu idioma.</p>
+<h3>Cómo se prueba</h3>
+<ul><li>Comprobaciones de la lógica: la prueba de ubicación con lugares reales desde Bornholm hasta Fiyi, las categorías, el registro de problemas y los nombres de ciudades, que nunca se superponen.</li><li>Un recorrido por toda la página en un navegador, con un directorio inventado que tiene emisoras que funcionan, mudas y mal ubicadas.</li><li>La app para Android se instala en un emulador, donde tiene que cargar el directorio real, reproducir una emisora real, mostrar su sonido, recibir una respuesta sobre actualizaciones, abrir un mensaje de texto y seguir sonando después de salir de la app.</li>
+<li>La app para iPhone corre en un iPhone simulado, donde tiene que cargar el directorio real, reproducir una emisora real y cambiar de emisora con la app en segundo plano. No se ha probado en un iPhone real.</li>
+<li>La imagen del sonido, en Chrome y Firefox: un tono puro de 220 Hz tiene que aparecer en la barra de 220 Hz.</li></ul>
+<p>Se ejecutan en GitHub después de cada cambio. <a href="https://github.com/kathuman/claude-projects/tree/main/world-radio-map">Mira el código y las pruebas.</a></p></section>
+<section id="security"><h2>Seguridad</h2>
+<p>Cualquiera puede añadir una emisora al directorio, así que la app trata todo lo que contiene como no fiable.</p>
+<ul><li><b>Ninguna dirección dentro de tu casa.</b> Una emisora solo puede apuntar a una dirección pública normal. Se descartan las direcciones de tu router, tu impresora o el propio dispositivo. La app para Android además consulta cada nombre, por si un nombre público lleva hacia dentro. Queda un hueco: un servidor público aún puede enviar el reproductor a otra dirección, y la app no siempre puede verlo.</li>
+<li><b>Solo corre el código de la app.</b> La página lleva una política que rechaza scripts de cualquier lugar que no sea este sitio y, para enviar a parlantes, Google.</li>
+<li><b>Los nombres son solo texto.</b> Un nombre de emisora con código dentro se muestra, no se ejecuta. El botón del sitio web muestra la dirección antes de que lo abras.</li>
+<li><b>Los datos guardados y las copias se revisan</b> de la misma forma, con un máximo de 2.000 favoritas.</li>
+<li><b>La app para Android solo escucha a su propia página,</b> y todas las versiones llevan la misma clave de firma. Solo el último paso de la construcción ve esa clave.</li></ul>
+<p>Muchas emisoras transmiten sin cifrado. Alguien en la misma red wifi podría oír o cambiar esa emisión. Las apps móviles dicen "sin cifrar" cuando suena una.</p>
+<p>Estos puntos se encontraron en una revisión hecha por la IA que escribió la app, no en una auditoría independiente. ¿Encontraste algo? <a href="https://github.com/kathuman/claude-projects/issues">Dilo en GitHub</a>, sin detalles que ayuden a un atacante.</p></section>
+<section id="privacy"><h2>Tus datos</h2>
+<p>Esta app no tiene cuentas, publicidad ni seguimiento. Las favoritas, las emisoras recientes y el registro de problemas se quedan en tu navegador. Si borras los datos del navegador, se eliminan.</p>
+<p><b>Compartir.</b> El botón Compartir abre tu propia app de correo o de mensajes con un texto que puedes cambiar. Tú eliges quién lo recibe y tú lo envías. La app nunca ve la dirección ni el número.</p>
+<p>Estos otros pueden ver tu dirección de internet, como con cualquier sitio que visitas:</p>
+<ul><li>las emisoras que reproduces o pruebas;</li><li>Radio Browser, que además recibe qué emisora reproduces, porque cuenta las reproducciones;</li><li>Google Fonts, por las letras;</li><li>Google, cuando abres las opciones de parlantes en un navegador y siempre que envías sonido a un parlante;</li><li>GitHub, que aloja la página y responde a la comprobación de actualizaciones de las apps móviles.</li></ul></section>
+</article></div>
+<script src="src/core.js?v=0.10.0"></script>
+<script src="about.js?v=0.10.0"></script>
+</body>
+</html>
