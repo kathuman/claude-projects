@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 WebResourceResponse p = packed(r.getUrl());
-                if (p == null && inside(r.getUrl().getHost())) { Log.w(TAG, "refused: an address inside the home network"); p = nothing(403, "Refused"); }
+                if (p == null && !own(r.getUrl()) && inside(r.getUrl().getHost())) { Log.w(TAG, "refused: an address inside the home network"); p = nothing(403, "Refused"); }
                 return p;
             }
             /** Android may end the web page's own process, for memory or an update. Unhandled, that would close the app: start afresh instead. */
@@ -108,6 +108,11 @@ public class MainActivity extends Activity {
         try { return new WebResourceResponse(type, "utf-8", getAssets().open("web/" + p)); } catch (IOException e) { return nothing(404, "Not found"); }   // never fetched from the site instead
     }
     private static WebResourceResponse nothing(int code, String why) { return new WebResourceResponse("text/plain", "utf-8", code, why, Collections.emptyMap(), new ByteArrayInputStream(new byte[0])); }
+
+    /** The app's own services. Some company networks give these public names an inside address; over https the certificate still proves who answers. */
+    private static boolean own(Uri u) {
+        return "https".equals(u.getScheme()) && u.getHost() != null && u.getHost().matches("api\\.github\\.com|[a-z0-9]+\\.api\\.radio-browser\\.info|fonts\\.(googleapis|gstatic)\\.com");
+    }
 
     /** Does this name lead to the phone itself or into the home network? The page checks addresses; this also catches names that point there. */
     private static boolean inside(String host) {
