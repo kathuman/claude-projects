@@ -1,0 +1,6 @@
+// Characters present in both weights of each bundled font, as code point ranges (made from fonts/*.ttf; the tests compare them).
+// Anything else is left out of the calendar, on screen and in print alike, and reported before export.
+export const RANGES = {"clean":[[32,126],[160,275],[278,299],[301,305],[307,311],[313,318],[320,328],[330,333],[335,382],[8211,8212],[8216,8218],[8220,8222],[8226,8226],[8230,8230],[8364,8364]],"classic":[[32,126],[160,172],[174,328],[330,382],[8211,8212],[8216,8218],[8220,8222],[8226,8226],[8230,8230],[8364,8364]],"hand":[[32,126],[160,263],[268,275],[278,283],[286,287],[290,291],[298,299],[302,305],[310,311],[313,318],[321,328],[332,333],[336,347],[350,357],[362,363],[366,371],[376,382],[8211,8212],[8216,8218],[8220,8222],[8226,8226],[8230,8230],[8364,8364]]};
+export function covered(letters, ch) { const c = ch.codePointAt(0); return RANGES[letters].some(([a, b]) => c >= a && c <= b); }
+export function printable(letters, s) { return [...s.normalize("NFC")].filter((ch) => covered(letters, ch)).join("").replace(/ {2,}/g, " ").trim(); }
+export function dropped(letters, s) { return [...new Set([...s.normalize("NFC")].filter((ch) => !covered(letters, ch) && !/[\ufe0f\u200d]/.test(ch)))]; }

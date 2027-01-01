@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collage Calendar — Design a Photo Calendar and Print It</title>
+  <meta name="description" content="Design a photo calendar in the browser: collages for every month, Danish holidays, week numbers and birthdays, in wall and poster formats, exported as a PDF at print size. Photos never leave your device." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%2214%22 y=%2218%22 width=%2272%22 height=%2270%22 rx=%226%22 fill=%22%230d3a63%22 stroke=%22%237dd3fc%22 stroke-width=%227%22/><path d=%22M32 8v18M68 8v18%22 stroke=%22%237dd3fc%22 stroke-width=%228%22 stroke-linecap=%22round%22/><rect x=%2225%22 y=%2234%22 width=%2230%22 height=%2222%22 fill=%22%23ffcf4a%22/><rect x=%2259%22 y=%2234%22 width=%2216%22 height=%2222%22 fill=%22%237dd3fc%22/><path d=%22M27 68h46M27 78h46%22 stroke=%22%237dd3fc%22 stroke-width=%225%22/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>Collage <span>Calendar</span></h1><span class="ver" id="ver"></span><span class="sub">your photos, every month, ready to print</span></div>
+  <nav class="topnav"><a class="back-link" href="about.html">About</a><a class="back-link" href="../">← All projects</a></nav>
+</header>
+<p class="notice"><b>Early development.</b> No printed sample has been checked yet. Order one copy before you order many.</p>
+<div class="layout">
+  <aside class="rail">
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="t-photos" aria-controls="v-photos">Photos</button><button role="tab" id="t-cal" aria-controls="v-cal">Calendar</button><button role="tab" id="t-dates" aria-controls="v-dates">Dates</button>
+    </div>
+
+    <div id="v-photos" class="view" role="tabpanel" aria-labelledby="t-photos">
+      <label class="drop" id="drop"><input type="file" id="files" accept="image/*" multiple><b>Add photos</b><span>or drop them here. They stay on this device.</span></label>
+      <div class="btns"><button class="btn" id="fill-date">Fill by month taken</button><button class="btn" id="fill-order">Fill in order</button></div>
+      <p class="hint" id="photo-hint"></p>
+      <div class="tray" id="tray"></div>
+      <button class="link" id="sample">Try it with sample pictures</button>
+    </div>
+
+    <div id="v-cal" class="view" role="tabpanel" aria-labelledby="t-cal" hidden>
+      <section><h2>Format</h2>
+        <div class="seg" data-set="type" role="group" aria-label="Kind"><button data-v="wall">Wall calendar</button><button data-v="poster">Year poster</button></div>
+        <label class="f"><span>Size</span><select id="format"></select></label>
+        <div class="seg" data-set="orient" role="group" aria-label="Orientation" id="orient"><button data-v="p">Upright</button><button data-v="l">Landscape</button></div></section>
+      <section><h2>Period and text</h2>
+        <div class="pair"><label class="f"><span>First month</span><select id="startM"></select></label><label class="f"><span>Year</span><input id="startY" type="number" min="1900" max="2200" step="1"></label></div>
+        <label class="f"><span>Title</span><input id="title" type="text" maxlength="80"></label>
+        <label class="f"><span>Subtitle</span><input id="subtitle" type="text" maxlength="120" placeholder="None"></label>
+        <div class="pair"><label class="f"><span>Language</span><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="es">Español</option></select></label><label class="f"><span>Holidays</span><select id="holidays"><option value="dk">Denmark</option><option value="none">None</option></select></label></div>
+        <label class="c" id="weeks-row"><input type="checkbox" id="weekNos"> Week numbers</label>
+        <label class="c" id="overview-row"><input type="checkbox" id="overview"> Extra last page with the whole year</label></section>
+      <section><h2>Page</h2>
+        <div class="seg" data-set="arrange" role="group" aria-label="Photos" id="arrange"><button data-v="top">Photos above</button><button data-v="side">Beside</button><button data-v="split">Own page</button></div>
+        <div class="ctl" id="share-row"><label class="row" for="share"><span>Room for photos</span><output id="share-v"></output></label><input id="share" type="range" min="25" max="75" step="1"></div>
+        <div class="ctl"><label class="row" for="gap"><span>Space between photos</span><output id="gap-v"></output></label><input id="gap" type="range" min="0" max="12" step="0.5"></div>
+        <label class="c"><input type="checkbox" id="edge"> Photos run to the edge of the paper</label>
+        <div class="seg" data-set="grid" role="group" aria-label="Days" id="grid"><button data-v="boxes">Boxes</button><button data-v="open">Open</button><button data-v="list">List</button></div>
+        <div class="seg" data-set="poster" role="group" aria-label="Year" id="poster"><button data-v="planner">Day by day</button><button data-v="mini">Small months</button></div></section>
+      <section><h2>Look</h2>
+        <div class="swatches" id="themes" role="group" aria-label="Colours"></div>
+        <div class="seg" data-set="letters" role="group" aria-label="Lettering"><button data-v="clean">Clean</button><button data-v="classic">Classic</button><button data-v="hand">Hand</button></div></section>
+    </div>
+
+    <div id="v-dates" class="view" role="tabpanel" aria-labelledby="t-dates" hidden>
+      <form id="ev-form">
+        <label class="f"><span>Name</span><input id="ev-name" type="text" maxlength="60" required autocomplete="off"></label>
+        <div class="trio"><label class="f"><span>Day</span><input id="ev-day" type="number" min="1" max="31" required></label><label class="f"><span>Month</span><select id="ev-month"></select></label><label class="f"><span>Year</span><input id="ev-year" type="number" min="1800" max="2200" placeholder="–"></label></div>
+        <div class="seg" id="ev-kind" role="group" aria-label="Kind of date"><button type="button" data-v="birthday" aria-pressed="true">Birthday</button><button type="button" data-v="yearly" aria-pressed="false">Every year</button><button type="button" data-v="once" aria-pressed="false">Once</button></div>
+        <p class="hint" id="ev-hint"></p>
+        <button class="btn primary">Add date</button>
+      </form>
+      <details><summary>Paste a list</summary><p class="hint">One per line, day first: <code>28/3/1987 Anna</code> or <code>5/6 Garden party</code></p><textarea id="ev-list" rows="5" aria-label="List of dates"></textarea><button class="btn" id="ev-paste">Add the list</button></details>
+      <ul class="events" id="events"></ul>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="bar">
+      <div class="pager"><button class="btn sq" id="prev" aria-label="Previous page">‹</button><strong id="where" aria-live="polite"></strong><button class="btn sq" id="next" aria-label="Next page">›</button></div>
+      <div class="btns"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New</button><button class="btn" id="open">Open</button><button class="btn" id="save">Save</button><button class="btn primary" id="export">Make PDF</button></div>
+      <input type="file" id="open-file" hidden>
+    </div>
+    <div class="desk" id="desk"><canvas id="page" tabindex="0" role="img" aria-label="The page being designed"></canvas></div>
+    <div class="tools" id="tools">
+      <div class="choose"><h2>Collage</h2><div class="tpls" id="tpls" role="group" aria-label="Collage"></div></div>
+      <div class="frame" id="frame"></div>
+      <label class="f cap" id="cap-row"><span>Caption</span><input id="caption" type="text" maxlength="120" placeholder="None"></label>
+    </div>
+    <div class="strip" id="strip" role="group" aria-label="Pages"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script type="module" src="app.js?v=0.1.0"></script>
+</body>
+</html>

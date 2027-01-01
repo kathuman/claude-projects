@@ -1,0 +1,77 @@
+"""Collage Calendar: the whole page in a real browser. Run with: python3 collage-calendar/tests/browser_test.py [chromium|firefox|webkit]
+Adds photos, drags them, edits dates, reloads, saves and reopens, and makes PDFs that are measured and compared with the screen.
+Needs playwright and pillow, and poppler's pdftoppm for the comparison."""
+import functools, http.server, io, os, subprocess, sys, tempfile, threading
+from PIL import Image, ImageChops, ImageDraw, ImageStat
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); OUT = os.environ.get("SHOTS"); fails = []; n = 0
+def check(name, ok, got=""):
+    global n; n += 1
+    if not ok: fails.append(name)
+    if not ok or os.environ.get("VERBOSE"): print("ok  " if ok else "FAIL", name, got)
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{srv.server_port}/collage-calendar/"
+def jpg(i, w=3000, h=2000, month=None, turn=None):
+    im = Image.new("RGB", (w, h), (40 + i * 17 % 200, 90 + i * 31 % 150, 160 - i * 13 % 120)); d = ImageDraw.Draw(im); d.rectangle([0, 0, w // 3, h // 3], fill=(250, 220, 60)); d.ellipse([w * .6, h * .5, w * .9, h * .9], fill=(200, 40, 60))
+    ex = Image.Exif()
+    if month: ex[0x0132] = f"2026:{month:02d}:10 12:00:00"
+    if turn: ex[0x0112] = turn
+    b = io.BytesIO(); im.save(b, "JPEG", exif=ex, quality=90); return {"name": f"p{i}.jpg", "mimeType": "image/jpeg", "buffer": b.getvalue()}
+tmp = tempfile.mkdtemp()
+
+def compare(pdf, page_no, shot, name):
+    subprocess.run(["pdftoppm", "-r", "100", "-f", str(page_no), "-l", str(page_no), "-png", pdf, tmp + "/r"], check=True)
+    f = [x for x in os.listdir(tmp) if x.startswith("r-")][0]; a = Image.open(tmp + "/" + f).convert("RGB"); os.remove(tmp + "/" + f); b = 3 / 25.4 * 100; a = a.crop((b, b, a.width - b, a.height - b)).resize((500, 707)); c = Image.open(io.BytesIO(shot)).convert("RGB").resize((500, 707))
+    lower = (0, 400, 500, 707); d = ImageStat.Stat(ImageChops.difference(a.crop(lower), c.crop(lower))).mean; check(name, max(d) < 4, d)
+
+with sync_playwright() as p:
+    kind = sys.argv[1] if len(sys.argv) > 1 else "chromium"; br = getattr(p, kind).launch(); cx = br.new_context(viewport={"width": 1400, "height": 950}, accept_downloads=True); g = cx.new_page(); errs = []; outside = []
+    g.on("pageerror", lambda e: errs.append(str(e))); g.on("request", lambda r: outside.append(r.url) if not r.url.startswith((URL[:-len("collage-calendar/")], "blob:", "data:")) else None)
+    cx.route("**/fonts.g*/**", lambda r: r.abort())
+    ready = lambda: g.wait_for_selector("html[data-ready]", timeout=30000)
+    shot = lambda name: OUT and g.screenshot(path=f"{OUT}/{name}.png", full_page=True)
+    state = lambda: g.evaluate("new Promise((ok,no)=>{const r=indexedDB.open('collage-calendar',1);r.onsuccess=()=>{const q=r.result.transaction('state').objectStore('state').get('project');q.onsuccess=()=>{r.result.close();ok(q.result)}};r.onerror=no})")
+    def project(): g.wait_for_timeout(600); return state()
+    def pdf(profile, name):
+        g.click("#export"); g.check(f"input[value={profile}]")
+        with g.expect_download(timeout=120000) as d: g.click("#dlg .btn.primary")
+        d.value.save_as(f"{tmp}/{name}.pdf"); g.wait_for_selector("text=Your PDF is ready"); g.click("#dlg .btn.primary"); return f"{tmp}/{name}.pdf"
+    boxes = lambda f: subprocess.run(["pdfinfo", "-box", f], capture_output=True, text=True).stdout
+
+    g.goto(URL); ready(); g.wait_for_selector("#strip button"); check("starts with 13 pages", g.locator("#strip button").count() == 13); shot("empty")
+    g.set_input_files("#files", [jpg(1, month=5), jpg(2, month=5), jpg(3, turn=6), jpg(4, 500, 400)] + [jpg(i) for i in range(5, 40)] + [{"name": "x.heic", "mimeType": "image/heic", "buffer": b"no"}])
+    g.wait_for_function("document.querySelectorAll('#tray .ph').length === 39"); check("an unreadable HEIC file is explained", "HEIC" in g.inner_text("#toast"))
+    g.click("#fill-date"); s = project(); ids = g.eval_on_selector_all("#tray .ph", "e=>e.map(x=>x.dataset.id)")
+    check("May photos land in May", [x["photo"] for x in s["collages"]["m4"]["slots"][:2]] == ids[:2])
+    size3 = g.evaluate("id=>new Promise(ok=>{const r=indexedDB.open('collage-calendar',1);r.onsuccess=()=>{const q=r.result.transaction('photos').objectStore('photos').get(id);q.onsuccess=()=>{r.result.close();ok([q.result.w,q.result.h])}}})", ids[2]); check("a phone photo marked as turned is upright", size3 == [2000, 3000], size3)
+    g.click("#strip button:nth-child(2)"); box = g.locator("#page").bounding_box(); at = lambda fx, fy: (box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+    def drag(a, b): g.mouse.move(*a); g.mouse.down(); g.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.mouse.move(*b); g.mouse.up()
+    g.fill("#zoom", "2"); before = project()["collages"]["m0"]; drag(at(.3, .3), at(.2, .2)); after = project()["collages"]["m0"]; check("dragging a photo left and up shows more of its right and bottom", after["slots"][0]["cx"] > before["slots"][0]["cx"] and after["slots"][0]["cy"] > before["slots"][0]["cy"], after["slots"][0])
+    drag(at(.6667, .2), at(.5, .2)); w = project()["collages"]["m0"]["weights"]; check("dragging the line between frames resizes them", "" in w and abs(w[""][0] / sum(w[""]) - .5) < .04, w)
+    g.click("#undo"); check("undo takes back one drag", project()["collages"]["m0"]["weights"] == {} and project()["collages"]["m0"]["slots"][0]["cx"] == after["slots"][0]["cx"])
+    g.locator("#page").focus(); g.keyboard.press("ArrowLeft"); check("arrow keys move the photo", project()["collages"]["m0"]["slots"][0]["cx"] < after["slots"][0]["cx"])
+    g.drag_and_drop("#tray .ph:nth-child(6) img", "#page", target_position={"x": box["width"] * .9, "y": box["height"] * .1}); check("a photo can be dragged onto a frame", project()["collages"]["m0"]["slots"][1]["photo"] == ids[5])
+    g.click("#t-dates"); g.fill("#ev-name", "Søs & <b>Åse</b>"); g.fill("#ev-day", "31"); g.select_option("#ev-month", "3"); g.click("#ev-form .primary"); check("31 April is refused", "does not exist" in g.inner_text("#toast"))
+    g.fill("#ev-day", "28"); g.select_option("#ev-month", "0"); g.fill("#ev-year", "1987"); g.click("#ev-form .primary"); check("a birthday is added, as text", g.inner_text("#events li span:nth-child(2)").startswith("Søs & <b>Åse</b>"))
+    g.click("#t-cal"); g.select_option("#lang", "da"); g.fill("#title", "Familien"); saved = project(); g.reload(); ready(); check("everything is there after a reload", project() == saved and g.locator("#tray .ph").count() == 39)
+    g.click("#strip button:nth-child(2)"); g.evaluate("document.activeElement.blur()"); g.wait_for_timeout(300); shot("month"); png = g.evaluate("document.querySelector('#page').toDataURL('image/png')"); import base64; screen = base64.b64decode(png.split(",")[1])
+    g.click("#export"); check("the small photo is reported before export", "soft" in g.inner_text("#dlg")); shot("export"); g.keyboard.press("Escape")
+    f = pdf("danish", "a4"); i = boxes(f); check("PDF: 13 pages, 216 × 303 mm", "Pages:           13" in i and "612.28 x 858.9" in i.replace("612.283", "612.28").replace("858.898", "858.9"), i)
+    t = subprocess.run(["pdftotext", "-f", "2", "-l", "2", f, "-"], capture_output=True, text=True).stdout; check("PDF: real text, Danish letters included", "Januar" in t and "Søs & <b>Åse</b>" in t.replace("\n", " ") and "Nytårsdag" in t, t[:200])
+    compare(f, 2, screen, "PDF and screen show the same month")
+    with g.expect_download() as d: g.click("#save")
+    d.value.save_as(tmp + "/c.collage"); g.click("#new"); g.click("#dlg .btn.primary"); check("a new calendar is empty", g.locator("#tray .ph").count() == 0)
+    g.set_input_files("#open-file", tmp + "/c.collage"); g.wait_for_function("document.querySelectorAll('#tray .ph').length === 39"); check("the saved file brings everything back", project() == saved)
+    g.set_input_files("#open-file", {"name": "x.collage", "mimeType": "", "buffer": b"something else entirely"}); g.wait_for_selector("text=not a calendar file"); check("a wrong file changes nothing", project() == saved)
+    g.click("#t-cal"); g.click("[data-set=arrange] [data-v=split]"); g.click("#export"); g.check("input[value=prodigi]"); check("Prodigi needs landscape", g.locator("#dlg .btn.primary").is_disabled()); g.keyboard.press("Escape"); g.click("[data-set=orient] [data-v=l]"); g.click("#strip button:nth-child(3)"); g.wait_for_timeout(300); shot("split")
+    i = boxes(pdf("prodigi", "pro")); check("PDF: Prodigi, 26 pages at exact size", "Pages:           26" in i and "841.89 x 595.276" in i, i)
+    g.click("[data-set=arrange] [data-v=side]"); g.click("[data-set=grid] [data-v=list]"); g.click("[data-v=night]"); g.wait_for_timeout(300); shot("side-list")
+    g.select_option("#format", "slim"); g.click("[data-set=orient] [data-v=p]"); g.click("[data-set=arrange] [data-v=top]"); g.click("[data-set=letters] [data-v=hand]"); g.wait_for_timeout(300); shot("slim")
+    g.click("[data-set=type] [data-v=poster]"); g.click("[data-v=linen]"); g.click("[data-set=letters] [data-v=classic]"); g.click("[data-set=orient] [data-v=l]"); g.click("#t-photos"); g.click("#fill-order"); g.click("#t-cal"); g.wait_for_timeout(4500); shot("poster"); i = boxes(pdf("danish", "poster")); check("PDF: one A2 poster page", "Pages:           1\n" in i and "1700.79 x 1207.56" in i, i)
+    g.click("[data-set=poster] [data-v=mini]"); g.click("[data-set=orient] [data-v=p]"); g.wait_for_timeout(300); shot("poster-mini")
+    g.set_viewport_size({"width": 390, "height": 844}); g.wait_for_timeout(400); shot("phone"); check("nothing sticks out on a phone", g.evaluate("document.documentElement.scrollWidth") <= 390, g.evaluate("document.documentElement.scrollWidth"))
+    check("no script errors", not errs, errs); bad = [u for u in outside if "fonts.g" not in u]; check("nothing is sent or fetched outside the site, apart from the page's own lettering", not bad, bad); br.close()
+print(f"browser ({kind}): {n - len(fails)} passed, {len(fails)} failed"); sys.exit(bool(fails))

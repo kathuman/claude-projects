@@ -1,0 +1,111 @@
+// Collage Calendar — core checks. Run with: node collage-calendar/tests/core.test.js
+import { easter, isoWeek, monthGrid, danishHolidays, eventsOn, names, addMonths } from "../src/dates.js";
+import { TEMPLATES, split, moveDivider, crop } from "../src/collage.js";
+import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.1.0";
+import { layoutPage } from "../src/layout.js";
+import { preflight } from "../src/check.js";
+import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.1.0";
+import { takenOn } from "../src/exif.js";
+import { pack, unpack } from "../src/store.js";
+import { buildPdf } from "../src/pdf.js";
+import { createRequire } from "module"; import fs from "fs";
+const need = createRequire(import.meta.url), lib = need("../vendor/pdf-lib.min.js"), fontkit = need("../vendor/fontkit.umd.min.js");
+const font = (f) => fs.readFileSync(new URL(`../fonts/${f}.ttf`, import.meta.url));
+let pass = 0, fail = 0;
+const check = (name, ok, got) => { if (ok) pass++; else fail++; if (!ok || process.env.VERBOSE) console.log((ok ? "ok   " : "FAIL ") + name + (got !== undefined ? "  → " + JSON.stringify(got) : "")); };
+const same = (a, b) => { const f = (x) => (x && typeof x === "object" ? (Array.isArray(x) ? x.map(f) : Object.fromEntries(Object.keys(x).sort().map((k) => [k, f(x[k])]))) : x); return JSON.stringify(f(a)) === JSON.stringify(f(b)); };
+const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+
+// ---- dates ----
+const known = { 2024: "3-31", 2025: "4-20", 2026: "4-5", 2027: "3-28", 2028: "4-16", 2029: "4-1", 2030: "4-21", 2038: "4-25", 2000: "4-23", 1961: "4-2", 1818: "3-22" };
+for (const [y, e] of Object.entries(known)) { const r = easter(+y); check("Easter " + y, `${r.m + 1}-${r.d}` === e, r); }
+check("ISO weeks at the year's ends", isoWeek(2026, 11, 31) === 53 && isoWeek(2027, 0, 3) === 53 && isoWeek(2027, 0, 4) === 1 && isoWeek(2024, 11, 30) === 1 && isoWeek(2020, 11, 31) === 53);
+const feb27 = monthGrid(2027, 1); check("February 2027 starts on a Monday and is exactly four weeks", feb27.length === 4 && feb27[0].days[0].d === 1 && feb27[3].days[6].d === 28);
+let ok = true; for (let y = 2020; y < 2040; y++) for (let m = 0; m < 12; m++) { const g = monthGrid(y, m), d = g.flatMap((w) => w.days).filter((x) => !x.out).map((x) => x.d); if (d.length !== new Date(y, m + 1, 0).getDate() || d.some((x, i) => x !== i + 1) || g[0].days.every((x) => x.out) || g.at(-1).days.every((x) => x.out)) ok = false; }
+check("every month from 2020 to 2039 has all its days once and no empty week", ok);
+const h27 = danishHolidays(2027, "da"), nm = (h, k) => (h.get(k) || []).map((x) => x.name).join();
+check("Danish holidays 2027", nm(h27, "2027-03-25") === "Skærtorsdag" && nm(h27, "2027-03-26") === "Langfredag" && nm(h27, "2027-05-06") === "Kristi himmelfartsdag" && nm(h27, "2027-05-17") === "2. pinsedag" && nm(h27, "2027-12-26") === "2. juledag");
+check("Great Prayer Day ends with 2023", [...danishHolidays(2023).values()].flat().some((x) => x.name === "Store bededag") && ![...danishHolidays(2024).values()].flat().some((x) => x.name === "Store bededag"));
+check("ten public holidays a year since 2024", [...h27.values()].flat().filter((x) => x.off).length === 10, [...h27.values()].flat().filter((x) => x.off).length);
+check("month and day names", names("da").months[0] === "Januar" && names("da").days[0] === "Mandag" && names("es").days[6] === "Domingo" && names("en").months[11] === "December");
+const ev = [{ name: "Ida", kind: "birthday", day: 29, month: 1, year: 2000 }, { name: "Trip", kind: "once", day: 3, month: 6, year: 2027 }, { name: "Bo", kind: "birthday", day: 3, month: 6, year: null }];
+check("a 29 February birthday shows on the 28th in ordinary years, with the age", eventsOn(ev, 2027, 1, 28)[0]?.name === "Ida 27" && eventsOn(ev, 2028, 1, 29)[0]?.name === "Ida 28" && !eventsOn(ev, 2028, 1, 28).length);
+check("one-off dates show once", eventsOn(ev, 2027, 6, 3).length === 2 && eventsOn(ev, 2028, 6, 3).length === 1);
+check("adding months crosses the year", addMonths(2027, 8, 11).y === 2028 && addMonths(2027, 8, 11).m === 7);
+
+// ---- collage ----
+for (const t of TEMPLATES) {
+  const box = { x: -3, y: -3, w: 216, h: 160 }, g = 2, { frames, dividers } = split(t.t, box, g);
+  let clash = false; frames.forEach((a, i) => frames.forEach((b, j) => { if (i < j && a.x < b.x + b.w - 1e-6 && b.x < a.x + a.w - 1e-6 && a.y < b.y + b.h - 1e-6 && b.y < a.y + a.h - 1e-6) clash = true; }));
+  const reach = near(Math.min(...frames.map((f) => f.x)), -3) && near(Math.max(...frames.map((f) => f.x + f.w)), 213) && near(Math.max(...frames.map((f) => f.y + f.h)), 157);
+  check(`template ${t.id}: ${t.n} frames, none overlap, edges reached`, frames.length === t.n && !clash && reach && dividers.length >= Math.min(1, t.n - 1));
+}
+const sp = split(TEMPLATES.find((t) => t.id === "3l").t, { x: 0, y: 0, w: 200, h: 100 }, 2), dv = sp.dividers[0], moved = split(TEMPLATES.find((t) => t.id === "3l").t, { x: 0, y: 0, w: 200, h: 100 }, 2, { "": moveDivider(dv, 10) });
+check("dragging a divider 10 mm moves the edge 10 mm", near(moved.frames[0].w - sp.frames[0].w, 10), moved.frames[0].w - sp.frames[0].w);
+check("a frame cannot be dragged away", split(TEMPLATES[1].t, { x: 0, y: 0, w: 200, h: 100 }, 2, { "": moveDivider(split(TEMPLATES[1].t, { x: 0, y: 0, w: 200, h: 100 }, 2).dividers[0], 999) }).frames[1].w >= 11.99);
+const ph = { w: 4000, h: 3000 }; let c = crop(ph, { zoom: 1, cx: 0, cy: 0 }, 100, 100);
+check("a crop fills the frame and stays inside the photo", near(c.w, 3000) && near(c.x, 0) && near(c.dpi, (3000 / 100) * 25.4));
+c = crop(ph, { zoom: 2, cx: 1, cy: 1, rot: 1 }, 100, 100); check("a turned, zoomed crop stays inside", c.iw === 3000 && near(c.x + c.w, 3000) && near(c.y + c.h, 4000) && near(c.w, 1500));
+
+// ---- project ----
+const P = blank(2027); check("a new project survives cleaning unchanged", same(clean(P), P));
+for (const junk of [null, 7, [], { format: "__proto__", theme: "constructor", collages: { m0: { slots: [1, { photo: 3 }], weights: { "": ["x"], "__proto__": [1] } } }, events: [{}, null, { name: "x", day: 31, month: 1 }], startY: NaN, share: "a" }]) { const q = clean(junk, 2027); check("junk becomes a valid project", FORMATS[q.format] && THEMES[q.theme] && q.startY === 2027 && q.events.length === 0 && pages(q).length === 13); }
+check("impossible dates are refused", !cleanEvent({ name: "a", kind: "yearly", day: 31, month: 3 }) && !cleanEvent({ name: "a", kind: "once", day: 29, month: 1, year: 2027 }) && cleanEvent({ name: "a", kind: "yearly", day: 29, month: 1 }));
+{ const r = parseDates("28/3/1987 Anna\n5.6 Grillfest, haven\n31/2 Nej\nhej\n1-12-2001; Bo"); check("a pasted list of dates is read, and bad lines are returned", r.good.length === 3 && r.good[0].year === 1987 && r.good[0].month === 2 && r.good[0].kind === "birthday" && r.good[1].kind === "yearly" && r.good[2].name === "Bo" && r.bad.length === 2, r); }
+check("page counts: 13, 14 with the year page, 26 separate, 1 poster", pages(P).length === 13 && pages({ ...P, overview: true }).length === 14 && pages({ ...P, arrange: "split" }).length === 26 && pages({ ...P, type: "poster" }).length === 1);
+const F = clean(P), pics = Array.from({ length: 60 }, (_, i) => ({ id: "f" + i, w: 4000, h: 3000, date: i < 24 ? `2026-${String((i % 12) + 1).padStart(2, "0")}-10` : null }));
+const placed = fill(F, pics, true), at = (id) => pics.find((f) => f.id === id);
+check("photos go to the month they were taken", F.collages.m4.slots.filter((s) => at(s.photo).date?.slice(5, 7) === "05").length === 2, placed);
+const ids = Object.values(F.collages).flatMap((x) => x.slots).filter(Boolean).map((s) => s.photo); check("no photo is used twice", new Set(ids).size === ids.length && ids.length === placed);
+
+// ---- glyphs ----
+for (const l of Object.keys(LETTERING)) for (const s of ["r", "b"]) { const have = new Set(fontkit.create(font(`${l}-${s}`)).characterSet); check(`the glyph list matches ${l}-${s}.ttf`, RANGES[l].every(([a, b]) => { for (let x = a; x <= b; x++) if (!have.has(x)) return false; return true; }) && [..."æøåÆØÅñéíóúü¿¡–…“”’·"].every((ch) => have.has(ch.codePointAt(0)))); }
+check("unknown characters are dropped and reported", printable("clean", "Søs 🎂 50") === "Søs 50" && dropped("clean", "Søs 🎂 日").join("") === "🎂日" && printable("clean", "A\u030Ase") === "Åse");
+
+// ---- layout: every option combination stays on the page and is readable ----
+const faces = {}; for (const l of Object.keys(LETTERING)) faces[l] = { false: fontkit.create(font(l + "-r")), true: fontkit.create(font(l + "-b")) };
+const memo = new Map(), measurer = (l) => (s, b, z) => { const k = l + b + s; let w = memo.get(k); if (w === undefined) { const f = faces[l][!!b]; memo.set(k, (w = f.layout(s).advanceWidth / f.unitsPerEm)); } return w * z; };
+const people = [{ name: "Christoffer Alexander", kind: "birthday", day: 28, month: 2, year: 1987 }, { name: "Mormor og morfars guldbryllup", kind: "yearly", day: 28, month: 2, year: null }, { name: "Anna", kind: "birthday", day: 5, month: 5, year: 1990 }];
+let combos = 0, off = [], tiny = Infinity, over = [];
+for (const format of Object.keys(FORMATS)) for (const orient of ["p", "l"]) for (const arrange of ["top", "side", "split"]) for (const grid of ["boxes", "open", "list"]) for (const edge of [true, false]) for (const share of [0.25, 0.55, 0.75]) {
+  const type = FORMATS[format].for; if (type === "poster" && arrange !== "top") continue;
+  const letters = ["clean", "classic", "hand"][combos % 3], p = clean({ ...blank(2027), type, format, orient, arrange, grid, edge, share, letters, lang: ["da", "en", "es"][combos % 3], poster: combos % 2 ? "mini" : "planner", overview: true, title: "Familien Sepúlveda", subtitle: "Et år i billeder", events: people });
+  combos++; const m = measurer(letters), { w, h } = size(p);
+  for (const pg of pages(p).filter((x) => x.m === undefined || [2, 7].includes(x.m))) {
+    const L = layoutPage(p, pg, m), name = [format, orient, arrange, grid, edge, share, pg.id].join(" ");
+    for (const q of L.ops) if (q.t === "text") { const tw = m(q.s, q.b, q.size), x = q.align === "left" ? q.x : q.align === "right" ? q.x - tw : q.x - tw / 2; if (x < 2.9 || x + tw > w - 2.9 || q.y - q.size * 0.75 < 2.9 || q.y > h - 2.9 || !isFinite(x + q.y)) off.push(name + " “" + q.s + "”"); tiny = Math.min(tiny, q.size); }
+    if (L.frames.some((f) => !(f.w > 3 && f.h > 3))) over.push(name);
+  }
+}
+check(`${combos} combinations: all text is at least 3 mm inside the trim edge`, !off.length, off.slice(0, 6)); if (off.length) console.log(off.length);
+check("no frame collapses", !over.length, over.slice(0, 4));
+console.log("smallest text in any combination:", (tiny * 72 / 25.4).toFixed(1), "pt");
+const dflt = Math.min(...pages(P).flatMap((pg) => layoutPage(clean({ ...P, events: people }), pg, measurer("clean")).textSizes)); check("A4 as it opens has no text under 5 pt", dflt * 72 / 25.4 >= 5, dflt * 72 / 25.4);
+const days = layoutPage(P, pages(P)[3], measurer("clean")).ops.filter((q) => q.t === "text" && q.b && /^\d+$/.test(q.s)).map((q) => +q.s); check("a month page prints the days 1 to 31 once each", days.length === 31 && days.every((d, i) => d === i + 1), days.length);
+
+// ---- checks before printing ----
+const lib1 = new Map(pics.map((f) => [f.id, f])), m0 = measurer("clean");
+check("an empty calendar is reported", preflight(P, new Map(), "danish", m0).findings[0].level === "warn");
+const full = clean(P); fill(full, pics, false); let pf = preflight(full, lib1, "danish", m0); check("a full calendar with large photos has nothing to fix", pf.findings[0].level === "ok" && pf.sheet === "216 × 303 mm" && pf.pages === 13, pf);
+pf = preflight(full, new Map(pics.map((f) => [f.id, { ...f, w: 640, h: 480 }])), "danish", m0); check("very small text is reported", preflight(clean({ ...P, format: "a5", share: 0.75, events: people }), new Map(), "danish", m0).findings.some((f) => /points/.test(f.text)));
+check("small photos are reported", pf.findings.some((f) => /soft/.test(f.text)));
+check("Prodigi is refused in the wrong shape, accepted in the right one", preflight(full, lib1, "prodigi", m0).findings[0].level === "stop" && !preflight(clean({ ...full, arrange: "split", orient: "l" }), lib1, "prodigi", m0).findings.some((f) => f.level === "stop"));
+
+// ---- Exif ----
+{ const b = new ArrayBuffer(200), d = new DataView(b), t = 12; d.setUint16(0, 0xffd8); d.setUint16(2, 0xffe1); d.setUint16(4, 150); d.setUint32(6, 0x45786966); d.setUint16(t, 0x4949); d.setUint16(t + 2, 42, true); d.setUint32(t + 4, 8, true); d.setUint16(t + 8, 1, true);
+  const e = t + 10; d.setUint16(e, 0x8769, true); d.setUint32(e + 8, 30, true); d.setUint16(t + 30, 1, true); const s = t + 32; d.setUint16(s, 0x9003, true); d.setUint32(s + 8, 60, true); [..."2026:07:14 10:00:00"].forEach((ch, i) => d.setUint8(t + 60 + i, ch.charCodeAt(0)));
+  check("the date taken is read from a JPEG", takenOn(b) === "2026-07-14", takenOn(b)); check("other files give no date", takenOn(new ArrayBuffer(4)) === null && takenOn(b.slice(0, 40)) === null); }
+
+// ---- saved file ----
+{ const jpg = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }), png = new Blob([new Uint8Array([9, 8])], { type: "image/png" }), file = pack(P, [{ id: "a", name: "æ.jpg", w: 1, h: 1, date: "2026-01-02", blob: jpg }, { id: "b", name: "b", w: 1, h: 1, blob: png }]);
+  const r = await unpack(file); check("a saved file opens with its photos", same(clean(r.project), P) && r.photos[0].name === "æ.jpg" && [...new Uint8Array(await r.photos[1].blob.arrayBuffer())].join() === "9,8");
+  let refused = 0; for (const f of [new Blob(["hello there, not it"]), file.slice(0, file.size - 1), file.slice(0, 40)]) await unpack(f).catch(() => refused++); check("other or damaged files are refused", refused === 3, refused); }
+
+// ---- PDF ----
+{ const jpeg = new Uint8Array(fs.readFileSync(new URL("./pixel.jpg", import.meta.url))), bytes = async (p, profile) => buildPdf({ lib, fontkit, fonts: { r: font("clean-r"), b: font("clean-b") }, pages: pages(p).map((pg) => layoutPage(p, pg, m0, profile.bleed)), jpeg: async () => jpeg, title: "Test", turnLast: profile.turnLast });
+  const d = await lib.PDFDocument.load(await bytes(full, { bleed: 3 })), pg = d.getPage(0), mm = (x) => (x * 25.4) / 72, t = pg.getTrimBox(), b = pg.getBleedBox();
+  check("PDF: 13 pages of 216 × 303 mm with a 210 × 297 mm trim box, 3 mm in", d.getPageCount() === 13 && near(mm(pg.getWidth()), 216, 1e-3) && near(mm(pg.getHeight()), 303, 1e-3) && near(mm(t.width), 210, 1e-3) && near(mm(t.height), 297, 1e-3) && near(mm(t.x), 3, 1e-3) && near(mm(b.width), 216, 1e-3));
+  const q = await lib.PDFDocument.load(await bytes(clean({ ...full, arrange: "split", orient: "l" }), { bleed: 0, turnLast: true })); check("PDF: Prodigi has 26 landscape pages at exact size", q.getPageCount() === 26 && near(mm(q.getPage(0).getWidth()), 297, 1e-3)); }
+
+console.log(`core: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
