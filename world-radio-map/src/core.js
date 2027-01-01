@@ -151,7 +151,7 @@ function misplaced(s, shapes) {                           // true only when we c
 /* ---------- the problem record: { stationId: { s: station, k: { kind: { at, n, by } } } } ---------- */
 const PROBLEMS = {
   silent: { name: 'No answer', help: 'The stream did not start on the last try.' },
-  blocked: { name: 'Blocked here', help: 'The station streams without encryption, which this browser refuses. The Android app can usually play it.' },
+  blocked: { name: 'Blocked here', help: 'The station streams without encryption, which this browser refuses. The phone apps can usually play it.' },
   place: { name: 'Wrong location', help: 'The dot is outside the country the station belongs to, or you reported it.' },
   site: { name: 'Wrong website', help: 'You reported that the website link is wrong or dead.' },
   content: { name: 'Wrong station', help: 'You reported that something else is playing.' },
@@ -221,17 +221,17 @@ function trace(buf, n, gain) {
 }
 const peak = buf => { let p = 0; for (const v of buf) { const a = Math.abs(v); if (a > p) p = a; } return p; };
 
-/* ---------- releases of the Android app ---------- */
+/* ---------- releases of the phone apps ---------- */
 function newer(a, b) {                                    // is version a newer than b?
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 }
 /* have: the version installed. A release says in its notes up to which version it cannot install over the old app. */
-function latest(releases, have) {                               // the repository holds other apps too, so go by the tag
+function latest(releases, have, kind = 'apk') {                               // the repository holds other apps too, so go by the tag
   let best = null;
   for (const r of Array.isArray(releases) ? releases : []) {
-    const m = /^world-radio-map-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || ''), f = (r.assets || []).find(x => /\.apk$/.test(x.name || ''));
+    const m = /^world-radio-map-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || ''), f = (r.assets || []).find(x => String(x.name || '').endsWith('.' + kind));
     if (!m || !f || r.draft || r.prerelease || !/^https:\/\/github\.com\/kathuman\//.test(f.browser_download_url || '')) continue;
     if (!best || newer(m[1], best.version)) best = { version: m[1], url: f.browser_download_url, date: String(r.published_at || '').slice(0, 10), body: String(r.body || '') };
   }

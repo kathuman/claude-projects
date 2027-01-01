@@ -94,4 +94,6 @@ const ver = fs.readFileSync(D('app.js'), 'utf8').match(/VERSION='([\d.]+)'/)[1];
 for (const f of ['index.html', 'about.html']) for (const m of fs.readFileSync(D(f), 'utf8').matchAll(/\?v=([\d.]+)/g)) ok(m[1] === ver, `${f} asks for version ${m[1]}, not ${ver}`);
 ok(fs.readFileSync(D('index.html'), 'utf8').includes('v' + ver), 'the version label');
 if (fs.existsSync(D('android/app/build.gradle'))) ok(fs.readFileSync(D('android/app/build.gradle'), 'utf8').includes(`versionName "${ver}"`), 'the Android version');
+if (fs.existsSync(D('ios/WorldRadioMap.xcodeproj/project.pbxproj'))) ok(fs.readFileSync(D('ios/WorldRadioMap.xcodeproj/project.pbxproj'), 'utf8').includes(`MARKETING_VERSION = ${ver};`), 'the iPhone version');
+{ const r = [{ tag_name: 'world-radio-map-v9.0.0', assets: ['a.apk', 'b.ipa'].map(name => ({ name, browser_download_url: 'https://github.com/kathuman/x/' + name })) }]; ok(C.latest(r, '0.8.0', 'ipa').url.endsWith('b.ipa') && C.latest(r, '0.8.0').url.endsWith('a.apk'), 'each phone app finds its own file'); }
 console.log(`${n - bad} of ${n} checks pass`); process.exit(bad ? 1 : 0);

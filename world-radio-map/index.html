@@ -6,16 +6,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Find online radio stations on a world map, tune in, and keep a list of favourites.">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="World Radio">
+<meta name="theme-color" content="#0a2f52">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><g fill=%22none%22 stroke=%22%237dd3fc%22 stroke-width=%227%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22/><path d=%22M12 50h76M50 12c-24 24-24 52 0 76M50 12c24 24 24 52 0 76%22/></g><circle cx=%2268%22 cy=%2234%22 r=%2211%22 fill=%22%23ffcf4a%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.7.0">
+<link rel="stylesheet" href="style.css?v=0.8.0">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.7.0</span><span class="sub">tune in to stations around the world</span></div>
-  <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#android" target="_blank" rel="noopener">Android</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
+  <div class="brand"><h1>World Radio <span>Map</span></h1><span class="ver">v0.8.0</span><span class="sub">tune in to stations around the world</span></div>
+  <nav class="topnav"><button class="back-link" id="sharebtn">Share</button><button class="back-link" id="update" hidden>Updates</button><a class="back-link" id="getapp" href="about.html#phones" target="_blank" rel="noopener">Phone apps</a><a class="back-link" id="about" href="about.html" target="_blank" rel="noopener">About</a><a class="back-link" id="all" href="../" aria-label="All projects">←<span> All projects</span></a></nav>
 </header>
 <p class="notice"><b>Early development.</b> Stations come live from <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer">Radio Browser</a>, a volunteer-run directory. <span>Some locations are wrong and some streams are offline.</span> <a class="phone" href="about.html" target="_blank" rel="noopener">About</a></p>
 <main id="mapbox">
@@ -103,10 +109,10 @@
 <dialog id="out" aria-labelledby="oh">
   <h2 id="oh">Speakers</h2>
   <p id="outnow" role="status"></p>
-  <h3>Google speakers and groups</h3>
-  <p id="casthelp"></p>
-  <div class="acts"><button class="solid" id="castgo">Choose a Google speaker</button><button id="castend" hidden>Stop casting</button></div>
-  <h3>Bluetooth speakers</h3>
+  <h3 class="gcast">Google speakers and groups</h3>
+  <p id="casthelp" class="gcast"></p>
+  <div class="acts gcast"><button class="solid" id="castgo">Choose a Google speaker</button><button id="castend" hidden>Stop casting</button></div>
+  <h3 id="bth">Bluetooth speakers</h3>
   <p id="btweb">Connect the speaker in this device's own Bluetooth settings. The radio follows by itself.</p>
   <div class="acts" id="btacts"><button id="btout">Switch output</button><button id="btpair">Connect a new speaker</button></div>
   <div class="acts end"><button data-close>Close</button></div>
@@ -120,9 +126,9 @@
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="vendor/topojson-client.min.js?v=0.7.0"></script>
-<script src="vendor/hls.light.min.js?v=0.7.0"></script>
-<script src="src/core.js?v=0.7.0"></script>
-<script src="app.js?v=0.7.0"></script>
+<script src="vendor/topojson-client.min.js?v=0.8.0"></script>
+<script src="vendor/hls.light.min.js?v=0.8.0"></script>
+<script src="src/core.js?v=0.8.0"></script>
+<script src="app.js?v=0.8.0"></script>
 </body>
 </html>
