@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Collage Calendar</title>
+  <meta name="description" content="How to design a photo calendar with Collage Calendar, what the PDF contains, and what to check before printing." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>Collage <span>Calendar</span></h1><span class="sub">how it works, and what to check before printing</span></div>
+  <nav class="topnav"><a class="back-link" href="./">Open the app</a><a class="back-link" href="../">← All projects</a></nav>
+</header>
+<div class="doc">
+<nav class="toc" aria-label="Sections">
+  <a href="#start">Start</a><a href="#photos">Photos</a><a href="#collage">Collage and frames</a><a href="#dates">Dates</a><a href="#formats">Formats</a><a href="#pdf">The PDF</a><a href="#printing">Having it printed</a><a href="#keep">Keeping your work</a><a href="#limits">Limits</a><a href="#credits">Credits</a>
+</nav>
+<article>
+<h2>From your photos to a printed calendar</h2>
+<p>Everything runs in your browser. The page you see and the PDF are drawn from the same list of shapes and text, so what you see is what prints.</p>
+<section id="start"><h2>Start</h2>
+<p>Add your photos, press <b>Fill by month taken</b>, then go through the pages and adjust. <b>Make PDF</b> gives the file to print. If you have no photos at hand, the sample pictures show how it works.</p>
+<p>A new calendar opens as A4, upright, 13 pages: a cover and twelve months, photos above the days.</p></section>
+<section id="photos"><h2>Photos</h2>
+<p>JPEG, PNG, WebP and AVIF work in every current browser. HEIC photos from an iPhone open in Safari only; elsewhere, export them as JPEG first.</p>
+<p><b>Fill by month taken</b> reads the date stored in each JPEG and puts the photo in that month. Photos without a date, or beyond what the month holds, fill the frames that are left. <b>Fill in order</b> ignores dates. Neither replaces a photo you have already placed.</p>
+<p>Your photos are never uploaded. They are kept in this browser, on this device.</p></section>
+<section id="collage"><h2>Collage and frames</h2>
+<ul><li><b>Choose a collage</b> under the page. There are 21, for one to twelve photos.</li><li><b>Drag a photo</b> to move it inside its frame. Zoom with the slider, or with Ctrl and the mouse wheel.</li><li><b>Drag the white handles</b> to change the size of the frames.</li><li><b>Drag from the tray</b> to a frame, or click a frame and then a photo.</li><li><b>Keys:</b> arrows move, + and − zoom, Delete takes the photo out, Ctrl+Z undoes.</li></ul>
+<p>On a touch screen, tap a frame once to select it, then drag.</p></section>
+<section id="dates"><h2>Dates</h2>
+<p>A birthday with a year of birth prints the age reached: “Anna 40”. Someone born on 29 February is shown on the 28th in ordinary years. You can paste a whole list at once.</p>
+<p>Danish holidays are worked out from the date of Easter, so any year works. Public holidays are in colour; days such as Fastelavn, Grundlovsdag and Juleaften are named in grey. Great Prayer Day (Store bededag) stops after 2023, when it was abolished. Weeks start on Monday and are numbered as in Denmark (ISO 8601).</p></section>
+<section id="formats"><h2>Formats</h2>
+<table><tr><th>Wall calendar</th><td>A3, A4, A5, square 21 and 30 cm, slim 14.8 × 40 cm</td></tr><tr><th>Year poster</th><td>A3, A2, B2 (50 × 70 cm), B1 (70 × 100 cm)</td></tr></table>
+<p>The dots along the top of a wall calendar show where the spiral goes. They are not printed. Dates and titles stay clear of it; keep faces clear of it too.</p></section>
+<section id="pdf"><h2>The PDF</h2>
+<table><tr><th>Print shop</th><td>3 mm bleed on every side, one page per side of paper, no crop marks. A4 becomes 216 × 303 mm, A3 303 × 426 mm.</td></tr><tr><th>Exact size</th><td>No bleed. For your own printer, at 100% scale.</td></tr><tr><th>Prodigi</th><td>26 pages for its undated A4 or A5 calendar. Made from its published guide, not yet tried in an order.</td></tr></table>
+<p>Text is real text with the lettering embedded. Each photo is cropped to its frame and stored at up to 300 dots per inch, never enlarged. Before export, the app lists empty frames, photos that will look soft, dates that do not fit and text that is too small.</p></section>
+<section id="printing"><h2>Having it printed</h2>
+<p>In Denmark, LumaPrint and Monsterbilligt advertise spiral calendars from a single copy. LaserTryk lists prices from 10 copies. Prices and terms change, so check them before you order. Ask whether they accept a finished PDF and where the hanging hook goes.</p></section>
+<section id="keep"><h2>Keeping your work</h2>
+<p>The calendar is saved in this browser as you work. Clearing the browser's data deletes it, and some browsers clear sites you have not visited for a while. <b>Save</b> puts the calendar and its photos in one file, which <b>Open</b> reads on any computer.</p></section>
+<section id="limits"><h2>Limits</h2>
+<ul><li><b>No sample has been printed and checked yet.</b> Order one copy first.</li><li><b>Colours are RGB.</b> Print shops print in CMYK and convert; bright blues and greens turn duller. Black text in the Paper colours is stored as black ink only, so it stays sharp.</li><li><b>It is not a certified PDF/X file,</b> which a few services ask for.</li><li>Emoji and non-Latin letters are not in the lettering. The app leaves them out and tells you.</li><li>Only Danish holidays are built in.</li></ul></section>
+<section id="credits"><h2>Credits</h2>
+<p>Lettering: Barlow, Crimson Text and Kalam, under the SIL Open Font License. PDF writing: pdf-lib and its fontkit, under the MIT License.</p></section>
+</article>
+</div>
+</body>
+</html>

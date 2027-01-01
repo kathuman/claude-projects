@@ -18,6 +18,7 @@
 [![Four-Legged Robot tests](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/four-legged-robot-ci.yml)
 [![Neural Flight Lab tests](https://github.com/kathuman/claude-projects/actions/workflows/neural-flight-lab-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/neural-flight-lab-ci.yml)
 [![World Radio Map tests](https://github.com/kathuman/claude-projects/actions/workflows/world-radio-map-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/world-radio-map-ci.yml)
+[![Collage Calendar tests](https://github.com/kathuman/claude-projects/actions/workflows/collage-calendar-ci.yml/badge.svg)](https://github.com/kathuman/claude-projects/actions/workflows/collage-calendar-ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 Simulation and decision tools for engineering and supply chains, built with [Claude](https://claude.com) by
@@ -84,6 +85,7 @@ simulator, a live view of every phone sensor (streamable to a computer), live fa
 | Four-Legged Robot | About 400 checks: leg kinematics against poses computed by the CAD tool, the ESP32 program run against simulated hardware and its faults, its walk against the page's, joint limits, the torque formulas against the CAD tool, and print files, drawings, build guide and versions that agree; the program also compiles for the ESP32 | CI |
 | Neural Flight Lab | 72 checks: the periods of one and two poles against the exact ones, the double pendulum's teacher proved optimal, free fall, backpropagation against finite differences on every weight, saved networks that swing up, survive a shove and hold altitude, and both networks trained from zero to the same standard, PID gains that recover known controllers and match the network near its operating point, the steady error in wind against the balance of forces, repeatable tests under delay and noise, and an info text with a working link for every section | CI |
 | World Radio Map | 60+ checks: the location test on real places and the date line, categories, the problem record, city names that never overlap, matching versions; a browser run against a made-up directory; the Android app on an emulator, playing live stations | CI |
+| Collage Calendar | 75+ checks: Easter and Danish holidays, ISO weeks, collages that never overlap, text inside the trim edge in every format, PDF page boxes; a browser run that compares the PDF with the screen | CI |
 
 If you use any of this, [CITATION.cff](CITATION.cff) has the citation.
 
