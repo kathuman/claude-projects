@@ -1,9 +1,9 @@
 // The calendar being designed: formats, defaults, its list of pages, and cleaning of anything loaded from a file. No DOM.
-import { template } from "./collage.js?v=0.4.0";
-import { addMonths } from "./dates.js?v=0.4.0";
-import { studioSize, studioPages, cleanStudio } from "./studio.js?v=0.4.0";
-import { collageOf, cleanStyle, cleanPlace, isFree } from "./place.js?v=0.4.0";
-import { COUNTRIES, NAMES } from "./holidays.js?v=0.4.0";
+import { template } from "./collage.js?v=0.5.0";
+import { addMonths } from "./dates.js?v=0.5.0";
+import { studioSize, studioPages, cleanStudio } from "./studio.js?v=0.5.0";
+import { collageOf, cleanStyle, cleanPlace, isFree } from "./place.js?v=0.5.0";
+import { COUNTRIES, NAMES } from "./holidays.js?v=0.5.0";
 
 // Trim sizes in mm, upright.
 export const FORMATS = {

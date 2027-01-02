@@ -1,11 +1,11 @@
 // Lays out one page as a list of drawing operations in millimetres from the top-left trim corner. The screen and the PDF
 // draw the same list, so what is shown is what prints. `measure(text, weight, size)` gives a width in mm. No DOM.
-import { THEMES, BINDING, size } from "./project.js?v=0.4.0";
-import { layoutStudio } from "./studio.js?v=0.4.0";
-import { placePhotos, fit, wrap } from "./place.js?v=0.4.0";
-import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.4.0";
-import { holidayMap } from "./holidays.js?v=0.4.0";
-import { printable } from "./glyphs.js?v=0.4.0";
+import { THEMES, BINDING, size } from "./project.js?v=0.5.0";
+import { layoutStudio } from "./studio.js?v=0.5.0";
+import { placePhotos, fit, wrap } from "./place.js?v=0.5.0";
+import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.5.0";
+import { holidayMap } from "./holidays.js?v=0.5.0";
+import { printable } from "./glyphs.js?v=0.5.0";
 
 export function layoutPage(p, page, measure, bleed = 3) {
   if (p.type === "collage") return layoutStudio(p, page, bleed, measure);
@@ -28,7 +28,7 @@ export function layoutPage(p, page, measure, bleed = 3) {
 
   function photos(box) {
     const r = placePhotos(p.collages[page.photo], box, p.gap, { measure, letters: p.letters, ink: T.ink, paper: T.bg, trim: { w, h }, clip: true });
-    ops.push(...r.ops); out.textSizes.push(...r.textSizes); for (const k of ["frames", "dividers", "area", "room", "shortText", "offText", "coverText"]) out[k] = r[k];
+    ops.push(...r.ops); out.textSizes.push(...r.textSizes); for (const k of ["frames", "dividers", "area", "room", "shortText", "offText", "coverText", "faintText"]) out[k] = r[k];
   }
 
   // ---- month as boxes or open numbers ----

@@ -4,13 +4,14 @@ const PT = 72 / 25.4;
 export async function buildPdf({ lib, fontkit, fonts, pages, jpeg, title, turnLast = false, progress = () => {} }) {
   const { PDFDocument, rgb, cmyk } = lib, doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  const face = fonts && { false: await doc.embedFont(fonts.r, { subset: false }), true: await doc.embedFont(fonts.b, { subset: false }) };
+  // fonts: { r, b }, or one such pair for each lettering when pages differ
+  const faces = {}; for (const [k, f] of Object.entries(!fonts ? {} : fonts.r ? { "": fonts } : fonts)) faces[k] = { false: await doc.embedFont(f.r, { subset: false }), true: await doc.embedFont(f.b, { subset: false }) };
   doc.setTitle(title); doc.setCreator("Collage Calendar"); doc.setProducer("Collage Calendar (pdf-lib)");
   // near-black and plain greys go out as black ink only: in four colours, small text prints with coloured edges
   const colour = (s) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); return r === g && g === b && r < 255 ? cmyk(0, 0, 0, r < 40 ? 1 : 1 - r / 255) : rgb(r / 255, g / 255, b / 255); };
   for (let n = 0; n < pages.length; n++) {
     progress(n, pages.length);
-    const L = pages[n], B = L.bleed, W = (L.w + 2 * B) * PT, H = (L.h + 2 * B) * PT, pg = doc.addPage([W, H]);
+    const L = pages[n], face = faces[L.letters] || faces[""], B = L.bleed, W = (L.w + 2 * B) * PT, H = (L.h + 2 * B) * PT, pg = doc.addPage([W, H]);
     pg.setBleedBox(0, 0, W, H); pg.setTrimBox(B * PT, B * PT, L.w * PT, L.h * PT);
     if (turnLast && n === pages.length - 1) pg.pushOperators(lib.concatTransformationMatrix(-1, 0, 0, -1, W, H));
     const X = (x) => (x + B) * PT, Y = (y) => H - (y + B) * PT;
@@ -24,7 +25,7 @@ export async function buildPdf({ lib, fontkit, fonts, pages, jpeg, title, turnLa
         const f = face[q.b], s = q.size * PT, w = q.align === "left" ? 0 : f.widthOfTextAtSize(q.s, s);
         pg.drawText(q.s, { x: X(q.x) - (q.align === "right" ? w : q.align === "center" ? w / 2 : 0), y: Y(q.y), size: s, font: f, color: colour(q.color) });
       } else if (q.t === "photo" && q.slot) {
-        const bytes = await jpeg(q.slot, q.w, q.h);
+        const bytes = await jpeg(q.slot, q.w, q.h, L);
         if (bytes) pg.drawImage(await doc.embedJpg(bytes), { x: X(q.x), y: Y(q.y + q.h), width: q.w * PT, height: q.h * PT });
       }
     }

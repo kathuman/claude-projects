@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.4.0">
+  <link rel="stylesheet" href="style.css?v=0.5.0">
 </head>
 <body>
 <header class="topbar">
@@ -92,10 +92,12 @@
   </aside>
 
   <main class="main">
+    <div class="docs-row" id="docs-row" hidden><div class="docs" id="docs" role="tablist" aria-label="Open collages"></div><button class="btn" id="col-add">+ New collage</button></div>
     <div class="bar">
-      <div class="pager"><button class="btn sq" id="prev" aria-label="Previous page">‹</button><strong id="where" aria-live="polite"></strong><button class="btn sq" id="next" aria-label="Next page">›</button></div>
+      <div class="btns" id="col-row" hidden><button class="btn" id="col-name">Rename</button><button class="btn" id="col-copy">Copy</button><button class="btn" id="col-drop">Delete</button></div>
+      <div class="pager" id="pager"><button class="btn sq" id="prev" aria-label="Previous page">‹</button><strong id="where" aria-live="polite"></strong><button class="btn sq" id="next" aria-label="Next page">›</button></div>
       <div class="btns"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New</button><button class="btn" id="open">Open file</button><button class="btn" id="save">Save</button><button class="btn primary" id="export">Make PDF</button></div>
-      <input type="file" id="open-file" hidden>
+      <input type="file" id="open-file" multiple hidden>
     </div>
     <div class="desk" id="desk"><canvas id="page" tabindex="0" role="img" aria-label="The page being designed"></canvas></div>
     <div class="tools" id="tools">
@@ -108,13 +110,21 @@
         </div>
         <div class="tpls" id="tpls" role="group" aria-label="Collage"></div>
         <div class="text-set" id="text-set"><div class="seg" id="text-at" role="group" aria-label="Place of the texts"><button data-v="below">Text below</button><button data-v="on">Text on the photo</button></div>
-          <div class="ctl"><label class="row" for="text-size"><span>Size of the texts</span><output id="text-size-v"></output></label><input id="text-size" type="range" min="0.5" max="3" step="0.05"></div></div>
+          <div class="ctl"><label class="row" for="text-size"><span>Size of the texts</span><output id="text-size-v"></output></label><input id="text-size" type="range" min="0.5" max="3" step="0.05"></div>
+          <label class="c"><input type="checkbox" id="text-box"> Plain background behind texts on photos</label></div>
       </div>
       <div class="frame" id="frame">
         <div class="seg" id="which" role="group" aria-label="Photo"></div>
         <p class="hint" id="frame-hint"></p>
         <div class="photo-set" id="photo-set">
           <label class="f"><span>Text for this photo</span><input id="photo-text" type="text" maxlength="160" placeholder="None" autocomplete="off"></label>
+          <div class="text-one" id="text-one">
+            <p class="hint">Drag the text on the page to put it anywhere.</p>
+            <div class="f"><span>Text colour</span><div class="dots" id="ink-dots" role="group" aria-label="Text colour"></div></div>
+            <label class="f"><span>Another colour</span><input id="ink" type="color"></label>
+            <div class="ctl"><label class="row" for="text-angle"><span>Angle of the text</span><output id="text-angle-v"></output></label><input id="text-angle" type="range" min="-180" max="180" step="1"></div>
+            <div class="btns"><button class="btn" id="text-same">Same colour for all texts</button><button class="btn" id="text-back">Back to its usual place</button></div>
+          </div>
           <p class="hint soft" id="text-warn" hidden></p>
           <div class="ctl free-only"><label class="row" for="angle"><span>Angle</span><output id="angle-v"></output></label><input id="angle" type="range" min="-180" max="180" step="1"></div>
           <div class="ctl free-only"><label class="row" for="big"><span>Photo size</span><output id="big-v"></output></label><input id="big" type="range" min="8" max="160" step="1"></div>
@@ -124,7 +134,6 @@
           <p class="hint" id="dpi"></p>
         </div>
       </div>
-      <div class="btns" id="col-row"><button class="btn" id="col-add">Add a collage</button><button class="btn" id="col-copy">Copy this one</button><button class="btn" id="col-drop">Delete this one</button></div>
       <label class="f cap" id="cap-row"><span>Caption</span><input id="caption" type="text" maxlength="120" placeholder="None"></label>
     </div>
     <div class="strip" id="strip" role="group" aria-label="Pages"></div>
@@ -132,6 +141,6 @@
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="app.js?v=0.4.0"></script>
+<script type="module" src="app.js?v=0.5.0"></script>
 </body>
 </html>
