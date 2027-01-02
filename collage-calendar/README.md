@@ -21,7 +21,7 @@ numbers and your own dates, and writes a PDF at print size. Everything runs in t
 
 Any collage, in the calendar or on its own, can be **free** instead of in frames: photos are dragged, turned to any angle,
 resized and stacked, with no edge, a white edge or an instant-photo edge. Every photo can carry a text, below it or on it,
-which turns with it, or dragged anywhere on the page with its own colour and angle. Free photos are placed by the trimmed page, so a picture and a PDF with bleed look the same.
+which turns with it, or dragged anywhere on the page with its own colour and angle. Frames and free photos are placed by the trimmed page, so a picture and a PDF with bleed look the same.
 
 ## Collages on their own
 

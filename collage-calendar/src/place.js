@@ -59,11 +59,13 @@ export function placePhotos(c, box, gap, env) {
 
   if (env.clip) ops.push({ t: "clip", ...box });
   if (!isFree(c)) {
-    const r = split(template(c.tpl).t, box, gap, c.weights); out.dividers = r.dividers;
-    r.frames.forEach((f, i) => {
+    // Divided by the trimmed page, so that the screen, a picture and a PDF with bleed agree; only the outer frames then reach into the bleed.
+    const r = split(template(c.tpl).t, room, gap, c.weights), e = 1e-6; out.dividers = r.dividers;
+    r.frames.forEach((b, i) => {
+      const fx = b.x - room.x < e ? box.x : b.x, fy = b.y - room.y < e ? box.y : b.y, f = { x: fx, y: fy, w: (room.x + room.w - b.x - b.w < e ? box.x + box.w : b.x + b.w) - fx, h: (room.y + room.h - b.y - b.h < e ? box.y + box.h : b.y + b.h) - fy };
       const slot = c.slots[i] || null, x0 = Math.max(f.x, safe.x0), x1 = Math.min(f.x + f.w, safe.x1), y1 = Math.min(f.y + f.h, safe.y1), pad = want * 0.5, tall = y1 - Math.max(f.y, 0), t = lay(slot, x1 - x0 - 2 * pad, tall * 0.13), q = { ...f }, away = isMoved(slot), under = t && !away && c.textAt === "below";
       if (under) q.h = y1 - t.h - t.size * 0.5 - f.y;
-      ops.push({ t: "photo", ...q, i, slot }); const g = { ...q, hit: f, base: { cx: f.x + f.w / 2, cy: f.y + f.h / 2, w: f.w, h: f.h, a: 0 } }; out.frames.push(g);
+      ops.push({ t: "photo", ...q, i, slot }); const g = { ...q, hit: f, base: { cx: b.x + b.w / 2, cy: b.y + b.h / 2, w: b.w, h: b.h, a: 0 } }; out.frames.push(g);
       if (t && away) place(slot, t, g.base, g);
       else if (under) { const y = q.y + q.h + t.size * 0.25; write(t, (x0 + x1) / 2, y, "center", colour(slot, env.paper)); g.faint = faint(slot, env.paper); g.text = { cx: (x0 + x1) / 2, cy: y + t.h / 2, w: t.w, h: t.h, a: 0 }; }
       else if (t) g.text = { ...label(t, slot, x0 + pad * 0.6, y1 - pad * 0.6, x1 - x0), a: 0 };
