@@ -1,6 +1,6 @@
 // The Collages section: collages on their own, without a calendar, exported as pictures or PDF. This file holds its
 // formats, its project and its layout; frames, crops and the PDF writer are the calendar's. No DOM.
-import { TEMPLATES, template, split } from "./collage.js?v=0.3.0";
+import { placePhotos, collageOf } from "./place.js?v=0.4.0";
 
 // Upright sizes in mm. Screen formats have `px`, the picture's exact size; they are laid out at 10 pixels to the mm.
 const print = (w, h) => ({ name: "{0}", cm: `${w / 10} × ${h / 10} cm`, w, h, group: "Prints and frames" }), paper = (name, w, h) => ({ name, w, h, group: "Paper" }), screen = (name, w, h) => ({ name, cm: `${w} × ${h} px`, w: w / 10, h: h / 10, px: [w, h], group: "Screens" });
@@ -14,29 +14,30 @@ const has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.c
 export function studioSize(p) { const f = p.format === "own" ? { w: p.own[0], h: p.own[1] } : SIZES[p.format]; return p.orient === "l" && p.format !== "own" ? { w: f.h, h: f.w } : { w: f.w, h: f.h }; }
 export const MAX = 30;
 
-const one = (tpl) => ({ tpl, slots: [], weights: {}, caption: "" });
 export function blankStudio() {
-  return { v: 1, type: "collage", format: "a4", orient: "l", own: [200, 200], gap: 3, margin: 0, bg: "#ffffff", next: 2, order: ["c1"], collages: { c1: one("5m") }, title: "", subtitle: "", events: [], letters: "clean" };
+  return { v: 1, type: "collage", format: "a4", orient: "l", own: [200, 200], gap: 3, margin: 0, bg: "#ffffff", next: 2, order: ["c1"], collages: { c1: collageOf("5m") }, title: "", subtitle: "", events: [], letters: "clean" };
 }
 export const studioPages = (p) => p.order.map((id, n) => ({ id, kind: "collage", photo: id, n: n + 1 }));
 // Add an empty collage, or a copy of one, after `after`. Returns its place in the order.
-export function addCollage(p, after, copy) { const id = "c" + p.next++, src = p.collages[p.order[after]]; p.collages[id] = copy ? JSON.parse(JSON.stringify(src)) : one(src.tpl); p.order.splice(after + 1, 0, id); return after + 1; }
+export function addCollage(p, after, copy) { const id = "c" + p.next++, src = p.collages[p.order[after]]; p.collages[id] = copy ? JSON.parse(JSON.stringify(src)) : { ...collageOf(src.tpl), mode: src.mode, style: src.style, textAt: src.textAt, textSize: src.textSize }; p.order.splice(after + 1, 0, id); return after + 1; }
 export function dropCollage(p, n) { const [id] = p.order.splice(n, 1); delete p.collages[id]; }
 
 const num = (x, lo, hi, d) => (typeof x === "number" && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
 export function cleanStudio(r, cleanCollage) {
   const d = blankStudio(), p = { ...d, collages: {}, order: [] };
-  p.format = has(SIZES, r.format) ? r.format : d.format; p.orient = r.orient === "p" ? "p" : "l"; p.gap = num(r.gap, 0, 20, d.gap); p.margin = num(r.margin, 0, 40, 0);
+  p.format = has(SIZES, r.format) ? r.format : d.format; p.orient = r.orient === "p" ? "p" : "l"; p.letters = ["clean", "classic", "hand"].includes(r.letters) ? r.letters : "clean"; p.gap = num(r.gap, 0, 20, d.gap); p.margin = num(r.margin, 0, 40, 0);
   p.own = [0, 1].map((i) => num(Array.isArray(r.own) ? r.own[i] : 0, 30, 1000, 200)); p.bg = typeof r.bg === "string" && /^#[0-9a-f]{6}$/i.test(r.bg) ? r.bg.toLowerCase() : d.bg;
   const src = r.collages && typeof r.collages === "object" ? r.collages : {};
   for (const id of Array.isArray(r.order) ? r.order : []) if (typeof id === "string" && /^c\d{1,9}$/.test(id) && has(src, id) && !p.order.includes(id) && p.order.length < MAX) { p.order.push(id); p.collages[id] = cleanCollage(src[id], d.collages.c1); }
   if (!p.order.length) { p.order = d.order; p.collages = d.collages; }
   p.next = 1 + Math.max(...p.order.map((id) => +id.slice(1))); return p;
 }
-export function layoutStudio(p, page, bleed) {
+export const inkOn = (bg) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#1a1a1a" : "#ffffff"; };
+export function layoutStudio(p, page, bleed, measure) {
   const { w, h } = studioSize(p), B = bleed, m = Math.min(p.margin, w / 5, h / 5), c = p.collages[page.photo];
-  const box = m ? { x: m, y: m, w: w - 2 * m, h: h - 2 * m } : { x: -B, y: -B, w: w + 2 * B, h: h + 2 * B }, r = split(template(c.tpl).t, box, Math.min(p.gap, Math.min(box.w, box.h) / 12), c.weights);
-  return { w, h, bleed: B, ops: [{ t: "rect", x: -B, y: -B, w: w + 2 * B, h: h + 2 * B, fill: p.bg }, ...r.frames.map((f, i) => ({ t: "photo", ...f, i, slot: c.slots[i] || null }))], frames: r.frames, dividers: r.dividers, area: box, textSizes: [] };
+  const box = m ? { x: m, y: m, w: w - 2 * m, h: h - 2 * m } : { x: -B, y: -B, w: w + 2 * B, h: h + 2 * B };
+  const r = placePhotos(c, box, Math.min(p.gap, Math.min(box.w, box.h) / 12), { measure, letters: p.letters, ink: inkOn(p.bg), paper: p.bg, trim: { w, h } });
+  return { ...r, w, h, bleed: B, ops: [{ t: "rect", x: -B, y: -B, w: w + 2 * B, h: h + 2 * B, fill: p.bg }, ...r.ops] };
 }
 
 // ---- export ----
@@ -54,4 +55,3 @@ export function resolutions(p) {
   return list;
 }
 export const usual = (list) => Math.max(0, list.findIndex((r) => r.mp <= 36));
-export { TEMPLATES };

@@ -15,7 +15,10 @@ export async function buildPdf({ lib, fontkit, fonts, pages, jpeg, title, turnLa
     if (turnLast && n === pages.length - 1) pg.pushOperators(lib.concatTransformationMatrix(-1, 0, 0, -1, W, H));
     const X = (x) => (x + B) * PT, Y = (y) => H - (y + B) * PT;
     for (const q of L.ops) {
-      if (q.t === "rect") pg.drawRectangle({ x: X(q.x), y: Y(q.y + q.h), width: q.w * PT, height: q.h * PT, color: colour(q.fill) });
+      if (q.t === "push") { const a = (-q.a * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), x = X(q.x), y = Y(q.y); pg.pushOperators(lib.pushGraphicsState(), lib.concatTransformationMatrix(c, s, -s, c, x - c * x + s * y, y - s * x - c * y)); }
+      else if (q.t === "clip") pg.pushOperators(lib.pushGraphicsState(), lib.rectangle(X(q.x), Y(q.y + q.h), q.w * PT, q.h * PT), lib.clip(), lib.endPath());
+      else if (q.t === "pop") pg.pushOperators(lib.popGraphicsState());
+      else if (q.t === "rect") pg.drawRectangle({ x: X(q.x), y: Y(q.y + q.h), width: q.w * PT, height: q.h * PT, color: colour(q.fill) });
       else if (q.t === "line") pg.drawLine({ start: { x: X(q.x1), y: Y(q.y1) }, end: { x: X(q.x2), y: Y(q.y2) }, thickness: q.w * PT, color: colour(q.color) });
       else if (q.t === "text") {
         const f = face[q.b], s = q.size * PT, w = q.align === "left" ? 0 : f.widthOfTextAtSize(q.s, s);

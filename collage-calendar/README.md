@@ -17,6 +17,12 @@ numbers and your own dates, and writes a PDF at print size. Everything runs in t
   Prodigi's undated calendar (26 pages).
 - A check before export: empty frames, soft photos, dates that do not fit, text that is too small.
 
+## Free collages and texts
+
+Any collage, in the calendar or on its own, can be **free** instead of in frames: photos are dragged, turned to any angle,
+resized and stacked, with no edge, a white edge or an instant-photo edge. Every photo can carry a text, below it or on it,
+which turns with it. Free photos are placed by the trimmed page, so a picture and a PDF with bleed look the same.
+
 ## Collages on their own
 
 **[Collages](https://kathuman.github.io/claude-projects/collage-calendar/#collages)** is a second section with its own
@@ -40,6 +46,7 @@ screen formats, or any size. Picture files carry their dots per inch.
 - `src/project.js` — formats, themes, page list, and cleaning of loaded files.
 - `src/layout.js` — lays out a page as drawing operations in millimetres. `src/draw.js` (screen) and `src/pdf.js` (print)
   draw the same list.
+- `src/place.js` — places photos and their texts, in frames or freely; hit testing and scattering.
 - `src/studio.js` — the Collages section: sizes, project, layout, outputs. `src/picture.js` — dots per inch in JPEG and PNG, and the zip.
 - `src/check.js` — the check before export, and the output profiles. `src/store.js` — browser storage and the saved file.
 - `src/glyphs.js` — the characters in the bundled fonts. `src/exif.js` — date taken. `src/sample.js` — sample pictures.

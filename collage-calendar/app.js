@@ -1,18 +1,19 @@
 // Collage Calendar — the page.
-import { FORMATS, THEMES, size, pages, blank, clean, cleanEvent, parseDates, fill } from "./src/project.js?v=0.3.0";
-import { TEMPLATES, template, split, moveDivider, crop } from "./src/collage.js?v=0.3.0";
-import { names } from "./src/dates.js?v=0.3.0";
-import { layoutPage } from "./src/layout.js?v=0.3.0";
-import { loadFonts, measurer, drawPage, drawCrop } from "./src/draw.js?v=0.3.0";
-import { SIZES, OUTPUTS, MAX, blankStudio, addCollage, dropCollage, resolutions, usual } from "./src/studio.js?v=0.3.0";
-import { jpegDpi, pngDpi, zip } from "./src/picture.js?v=0.3.0";
-import { PROFILES, preflight, minDpi, onScreen } from "./src/check.js?v=0.3.0";
-import { COUNTRIES, proposal, shown, holidayName, guessCountry } from "./src/holidays.js?v=0.3.0";
-import { LANGS, t, tn, setLang, getLang, chooseLang, known } from "./src/i18n.js?v=0.3.0";
-import { takenOn } from "./src/exif.js?v=0.3.0";
-import { store, pack, unpack } from "./src/store.js?v=0.3.0";
-import { buildPdf } from "./src/pdf.js?v=0.3.0";
-var VERSION = "0.3.0";
+import { FORMATS, THEMES, size, pages, blank, clean, cleanEvent, parseDates, fill } from "./src/project.js?v=0.4.0";
+import { TEMPLATES, template, split, moveDivider, crop } from "./src/collage.js?v=0.4.0";
+import { isFree, live, MAXFREE, toFree, scatter, freeSlot, hitFree, turn as turned, angle } from "./src/place.js?v=0.4.0";
+import { names } from "./src/dates.js?v=0.4.0";
+import { layoutPage } from "./src/layout.js?v=0.4.0";
+import { loadFonts, measurer, drawPage, drawCrop, paint } from "./src/draw.js?v=0.4.0";
+import { SIZES, OUTPUTS, MAX, blankStudio, addCollage, dropCollage, resolutions, usual } from "./src/studio.js?v=0.4.0";
+import { jpegDpi, pngDpi, zip } from "./src/picture.js?v=0.4.0";
+import { PROFILES, preflight, minDpi, onScreen } from "./src/check.js?v=0.4.0";
+import { COUNTRIES, proposal, shown, holidayName, guessCountry } from "./src/holidays.js?v=0.4.0";
+import { LANGS, t, tn, setLang, getLang, chooseLang, known } from "./src/i18n.js?v=0.4.0";
+import { takenOn } from "./src/exif.js?v=0.4.0";
+import { store, pack, unpack } from "./src/store.js?v=0.4.0";
+import { buildPdf } from "./src/pdf.js?v=0.4.0";
+var VERSION = "0.4.0";
 
 const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const today = new Date(), nextYear = today.getMonth() > 2 ? today.getFullYear() + 1 : today.getFullYear();
@@ -62,9 +63,22 @@ function drawStage() {
   const x = c.getContext("2d"); lay = layoutPage(P, page(), measurer(P.letters), 3); drawPage(x, lay, P.letters, scale * dpr, picture, cropOf);
   x.save(); x.scale(scale * dpr, scale * dpr); const px = 1 / scale;
   if (P.type === "wall") { x.fillStyle = "rgba(8,36,68,.55)"; const n = Math.floor((s.w - 16) / 8.5), x0 = (s.w - (n - 1) * 8.5) / 2; for (let i = 0; i < n; i++) { x.beginPath(); x.arc(x0 + i * 8.5, 5.5, 1.5, 0, 7); x.fill(); } }
-  const f = lay.frames[sel]; if (f) { x.lineWidth = 3 * px; x.strokeStyle = "#04202b"; const q = inside(f, s, 1.5 * px); x.strokeRect(q.x, q.y, q.w, q.h); x.strokeStyle = "#ffcf4a"; x.lineWidth = 2 * px; x.strokeRect(q.x, q.y, q.w, q.h); }
+  const f = lay.frames[sel], free = page().photo && isFree(coll());
+  if (free) { if (f) drawHandles(x, f, px); else { x.setLineDash([6 * px, 6 * px]); x.strokeStyle = "#8aa3b8"; x.lineWidth = 1.5 * px; const q = inside(lay.room, s, 10 * px); x.strokeRect(q.x, q.y, q.w, q.h); x.setLineDash([]); } }
+  else if (f) { x.lineWidth = 3 * px; x.strokeStyle = "#04202b"; const q = inside(f, s, 1.5 * px); x.strokeRect(q.x, q.y, q.w, q.h); x.strokeStyle = "#ffcf4a"; x.lineWidth = 2 * px; x.strokeRect(q.x, q.y, q.w, q.h); }
   for (const d of lay.dividers) { const on = hover && hover.path === d.path && hover.i === d.i, a = d.d === "h" ? [d.x + d.gap / 2, d.y + d.len / 2] : [d.x + d.len / 2, d.y + d.gap / 2]; x.fillStyle = on ? "#ffcf4a" : "rgba(255,255,255,.9)"; x.strokeStyle = "rgba(4,32,43,.7)"; x.lineWidth = px; x.beginPath(); const [w, h] = d.d === "h" ? [5 * px, 26 * px] : [26 * px, 5 * px]; x.roundRect(a[0] - w / 2, a[1] - h / 2, w, h, 2.5 * px); x.fill(); x.stroke(); }
-  x.restore(); c.classList.toggle("hold", !!(f && coll().slots[sel])); c.setAttribute("aria-label", lay.frames.length ? t("{0}, {1} photo frames, frame {2} selected. Arrow keys move the photo, plus and minus zoom.", pageName(page()), lay.frames.length, sel + 1) : pageName(page()));
+  x.restore(); c.classList.toggle("hold", !!(f && coll().slots[sel])); c.setAttribute("aria-label", free ? t("{0}, free collage of {1} photos, photo {2} selected. Arrow keys move it, plus and minus resize it, comma and full stop turn it.", pageName(page()), lay.frames.length, Math.min(sel + 1, lay.frames.length)) : lay.frames.length ? t("{0}, {1} photo frames, frame {2} selected. Arrow keys move the photo, plus and minus zoom.", pageName(page()), lay.frames.length, sel + 1) : pageName(page()));
+}
+// Where the handles of a free photo are, in mm: four corners and a knob to turn it, moved to the other side if off the page.
+function handles(f) {
+  const o = f.outer, at = (x, y) => turned(x, y, f.cx, f.cy, f.a), mid = o.x + o.w / 2, far = 26 / scale, s = size(P), ok = (p) => p.x > 6 / scale && p.y > 6 / scale && p.x < s.w - 6 / scale && p.y < s.h - 6 / scale;
+  const top = at(mid, o.y - far), low = at(mid, o.y + o.h + far), up = ok(top) || !ok(low);
+  return { corners: [at(o.x, o.y), at(o.x + o.w, o.y), at(o.x + o.w, o.y + o.h), at(o.x, o.y + o.h)], knob: up ? top : low, root: up ? at(mid, o.y) : at(mid, o.y + o.h) };
+}
+function drawHandles(x, f, px) {
+  const h = handles(f), path = () => { x.beginPath(); h.corners.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); x.closePath(); x.moveTo(h.root.x, h.root.y); x.lineTo(h.knob.x, h.knob.y); x.stroke(); };
+  x.strokeStyle = "#04202b"; x.lineWidth = 3.5 * px; path(); x.strokeStyle = "#ffcf4a"; x.lineWidth = 2 * px; path(); x.fillStyle = "#ffcf4a"; x.strokeStyle = "#04202b"; x.lineWidth = 1.2 * px;
+  for (const p of h.corners) { x.beginPath(); x.rect(p.x - 5 * px, p.y - 5 * px, 10 * px, 10 * px); x.fill(); x.stroke(); } x.beginPath(); x.arc(h.knob.x, h.knob.y, 7 * px, 0, 7); x.fill(); x.stroke();
 }
 const inside = (f, s, p) => { const x = Math.max(f.x, 0) + p, y = Math.max(f.y, 0) + p; return { x, y, w: Math.min(f.x + f.w, s.w) - p - x, h: Math.min(f.y + f.h, s.h) - p - y }; };
 let stripTimer; function stripSoon() { clearTimeout(stripTimer); stripTimer = setTimeout(drawStrip, 120); }
@@ -77,13 +91,13 @@ function drawStrip() {
     drawPage(c.getContext("2d"), layoutPage(P, pg, measurer(P.letters), 3), P.letters, k * dpr, picture, cropOf); b.lastChild.textContent = pageName(pg, true); b.setAttribute("aria-current", i === cur); b.title = pageName(pg);
   });
 }
-function go(i) { const n = list().length; cur = (i + n) % n; sel = 0; lastTag = ""; refresh(); const b = $("strip").children[cur]; if (b) { const s = $("strip"); s.scrollTo({ left: b.offsetLeft - s.offsetLeft - s.clientWidth / 2, behavior: "smooth" }); } }
+function go(i) { const n = list().length; cur = (i + n) % n; sel = 0; cropping = false; lastTag = ""; refresh(); const b = $("strip").children[cur]; if (b) { const s = $("strip"); s.scrollTo({ left: b.offsetLeft - s.offsetLeft - s.clientWidth / 2, behavior: "smooth" }); } }
 
 // ---- controls follow the project ----
 const set = (id, v) => { const e = $(id); if (document.activeElement !== e || e.type !== "text") e.value = v; };
 function refresh() {
   cur = Math.min(cur, list().length - 1); const pg = page(), poster = P.type === "poster";
-  sel = pg.photo ? Math.min(sel, template(coll().tpl).n - 1) : 0;
+  sel = pg.photo ? Math.max(0, Math.min(sel, (isFree(coll()) ? coll().slots.length : template(coll().tpl).n) - 1)) : 0;
   drawStage(); stripSoon(); saveSoon();
   $("where").textContent = pageName(pg); $("undo").disabled = !past.length; $("prev").disabled = $("next").disabled = list().length < 2;
   sections(); const act = t(studio() ? "Export" : "Make PDF"); if ($("export").textContent !== act) $("export").textContent = act; $("col-row").hidden = !studio(); $("fill-date").hidden = studio();
@@ -106,24 +120,30 @@ function tools() {
     const W = 44, H = 34, w = Math.min(W, H * k), h = w / k, r = split(T.t, { x: (W - w) / 2, y: (H - h) / 2, w, h }, 2).frames;
     const b = el("button", { title: tn(T.n, "{0} photo", "{0} photos") }); b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${r.map((f) => `<rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.w.toFixed(1)}" height="${f.h.toFixed(1)}" rx="1"/>`).join("")}</svg>`;
     b.setAttribute("aria-label", t("{0}, layout {1}", b.title, T.id)); b.setAttribute("aria-pressed", T.id === c.tpl); b.dataset.tpl = T.id;
-    b.onclick = () => { change("tpl", () => { c.tpl = T.id; c.weights = {}; const kept = c.slots.filter(Boolean); c.slots = kept.slice(0, T.n); }); }; return b;
+    b.onclick = () => { change("tpl", () => { c.tpl = T.id; c.weights = {}; const kept = c.slots.filter(Boolean); c.slots = kept; }); }; return b;
   }));
-  const F = $("frame"), n = lay.frames.length, slot = c.slots[sel], ph = slot && photos.get(slot.photo); F.replaceChildren();
-  if (n > 1) { const g = el("div", { className: "seg" }); g.setAttribute("role", "group"); g.setAttribute("aria-label", t("Frame")); for (let i = 0; i < n; i++) { const b = el("button", { textContent: i + 1, onclick: () => { sel = i; refresh(); } }); b.setAttribute("aria-pressed", i === sel); b.setAttribute("aria-label", t("Frame {0}", i + 1)); g.append(b); } F.append(g); }
-  if (!ph) { F.append(el("p", { className: "hint", textContent: t(photos.size ? "This frame is empty. Pick a photo from the tray, or drag one here." : "Add photos first, then click a frame and pick a photo for it.") })); return; }
-  const f = lay.frames[sel], dpi = Math.round(crop(ph, slot, f.w, f.h).dpi), soft = dpi < minDpi(P);
-  const z = el("input", { type: "range", min: 1, max: 4, step: 0.01, value: slot.zoom, id: "zoom" }); z.oninput = () => { change("zoom" + sel, () => (slotNow().zoom = +z.value)); };
-  const old = document.activeElement?.id === "zoom";
-  F.append(el("div", { className: "ctl" }, el("label", { className: "row", htmlFor: "zoom" }, el("span", { textContent: t("Zoom") }), el("output", { textContent: slot.zoom.toFixed(2) + "×" })), z),
-    el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Turn"), onclick: () => change("turn", () => { const s = slotNow(); s.rot = (s.rot + 1) % 4; s.cx = s.cy = 0.5; }) }), el("button", { className: "btn", textContent: t("Centre"), onclick: () => change("centre", () => Object.assign(slotNow(), { cx: 0.5, cy: 0.5, zoom: 1 })) }), el("button", { className: "btn", textContent: t("Take out"), onclick: takeOut })),
-    el("p", { className: "hint" + (soft ? " soft" : ""), textContent: onScreen(P) ? t(soft ? "This photo is enlarged and will look soft. Zoom out, make the frame smaller or use a larger photo." : "Sharp enough for the screen.") : t(soft ? "{0} dots per inch: this will look soft in print. Zoom out, make the frame smaller or use a larger photo." : "{0} dots per inch: sharp enough to print.", Math.min(dpi, 999)) }));
-  if (old) z.focus({ preventScroll: true });
+  const free = isFree(c), n = lay.frames.length, slot = c.slots[sel], ph = slot && photos.get(slot.photo), press = (id, v) => { for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset.v === String(v)); };
+  press("mode", c.mode); press("style", c.style); press("text-at", c.textAt); box.hidden = free; $("free-set").hidden = !free; $("scatter").disabled = $("straight").disabled = !n; $("text-set").hidden = !live(c).some((s) => s && s.text); $("text-size").value = c.textSize; $("text-size-v").textContent = Math.round(c.textSize * 100) + "%";
+  const W = $("which"); W.hidden = n < 2; while (W.children.length > n) W.lastChild.remove(); while (W.children.length < n) { const i = W.children.length, b = el("button", { textContent: i + 1, onclick: () => { select(i); refresh(); } }); W.append(b); }
+  [...W.children].forEach((b, i) => { b.setAttribute("aria-pressed", i === sel); b.setAttribute("aria-label", t(free ? "Photo {0}" : "Frame {0}", i + 1)); });
+  $("photo-set").hidden = !ph; $("frame-hint").hidden = !!ph; $("frame-hint").textContent = ""; for (const e of document.querySelectorAll(".free-only")) e.hidden = !free;
+  if (!ph) { $("frame-hint").textContent = t(free ? (photos.size ? "Click photos in the tray to add them, or drag them here." : "Add photos first, then click them to place them.") : photos.size ? "This frame is empty. Pick a photo from the tray, or drag one here." : "Add photos first, then click a frame and pick a photo for it."); return; }
+  const f = lay.frames[sel], dpi = Math.round(crop(ph, slot, f.w, f.h).dpi), soft = dpi < minDpi(P), own = ownShape(ph, slot);
+  set("photo-text", slot.text || ""); $("zoom").value = slot.zoom; $("zoom-v").textContent = slot.zoom.toFixed(2) + "×"; $("crop").setAttribute("aria-pressed", cropping); $("crop").classList.toggle("on", cropping);
+  if (free) { $("angle").value = slot.a; $("angle-v").textContent = Math.round(slot.a * 10) / 10 + "°"; $("big").value = slot.s * 100; $("big-v").textContent = Math.round(slot.s * 100) + "%"; for (const b of $("shape").children) b.setAttribute("aria-pressed", Math.abs(slot.r - (b.dataset.v === "own" ? own : +b.dataset.v)) < 0.005); $("behind").disabled = sel === 0; $("front").disabled = sel === n - 1; }
+  $("text-warn").hidden = !(f.covered || f.off); $("text-warn").textContent = f.covered ? t("This text is partly under another photo. Move one of them, or bring this photo to the front.") : f.off ? t("This text reaches the edge and may be cut off. Move the photo inwards.") : "";
+  $("dpi").className = "hint" + (soft ? " soft" : ""); $("dpi").textContent = onScreen(P) ? t(soft ? "This photo is enlarged and will look soft. Zoom out, make the frame smaller or use a larger photo." : "Sharp enough for the screen.") : t(soft ? "{0} dots per inch: this will look soft in print. Zoom out, make the frame smaller or use a larger photo." : "{0} dots per inch: sharp enough to print.", Math.min(dpi, 999));
 }
+let cropping = false; const select = (i) => { if (i !== sel) cropping = false; sel = i; };
+const ownShape = (ph, s) => { const q = ph.w / ph.h; return Math.min(5, Math.max(0.2, s.rot % 2 ? 1 / q : q)); };
 const slotNow = () => coll().slots[sel];
-const takeOut = () => change("out", () => { coll().slots[sel] = null; });
+const takeOut = () => change("out", () => { const c = coll(); if (isFree(c)) c.slots.splice(sel, 1); else c.slots[sel] = null; });
+// Add a photo to a free collage, on top, around a place given as parts of the area.
+function addFree(f, x = 0.35 + Math.random() * 0.3, y = 0.35 + Math.random() * 0.3) { const s = coll().slots; if (s.length >= MAXFREE) { toast(t("A free collage holds at most {0} photos.", MAXFREE)); return; } change("place", () => s.push(freeSlot(f, x, y))); select(coll().slots.length - 1); lastTag = ""; refresh(); }
 function place(id, i = sel) { change("place", () => { const s = coll().slots; while (s.length <= i) s.push(null); s[i] = { photo: id, zoom: 1, cx: 0.5, cy: 0.5, rot: 0 }; }); }
 function pick(id) {
   if (!page().photo) { toast(t("This page has no photos. Choose another page first.")); return; }
+  if (isFree(coll())) { addFree(photos.get(id)); return; }
   const s = coll().slots, n = template(coll().tpl).n; let i = sel;
   if (s[i]) { const e = Array.from({ length: n }, (_, k) => k).find((k) => !s[k]); if (e !== undefined) i = e; }
   place(id, i); const e = Array.from({ length: n }, (_, k) => k).find((k) => !coll().slots[k]); if (e !== undefined) { sel = e; refresh(); } else { sel = i; refresh(); }
@@ -150,7 +170,7 @@ async function readFiles(files, into) {
     } catch { bad.push(f); }
     if (n % 6 === 0) tray();
   }
-  tray(); if (into !== undefined && added[0]) place(added[0].id, into); else refresh();
+  tray(); if (typeof into === "function") into(added); else if (into !== undefined && added[0]) place(added[0].id, into); else refresh();
   if (bad.length) { const heic = bad.some((f) => /\.hei[cf]$/i.test(f.name)); toast(tn(bad.length, "{0} file could not be read.", "{0} files could not be read.") + (heic ? " " + t("iPhone HEIC photos open in Safari only; in other browsers, export them as JPEG first.") : "")); }
   return added;
 }
@@ -161,15 +181,21 @@ function tray() {
   })); usage();
 }
 function usage() {
-  const n = {}; for (const pg of list()) if (pg.photo) P.collages[pg.photo].slots.slice(0, template(P.collages[pg.photo].tpl).n).forEach((s) => s && (n[s.photo] = (n[s.photo] || 0) + 1));
+  const n = {}; for (const pg of list()) if (pg.photo) live(P.collages[pg.photo]).forEach((s) => s && (n[s.photo] = (n[s.photo] || 0) + 1));
   for (const d of $("tray").children) { const u = d.querySelector(".used"), k = n[d.dataset.id] || 0; u.hidden = !k; u.textContent = k > 1 ? k + "×" : "✓"; }
-  let holes = 0; for (const pg of list()) if (pg.photo && pg.kind !== "back") { const c = P.collages[pg.photo]; for (let i = 0; i < template(c.tpl).n; i++) if (!c.slots[i] || !photos.has(c.slots[i].photo)) holes++; }
+  let holes = 0; for (const pg of list()) if (pg.photo && pg.kind !== "back") { const c = P.collages[pg.photo]; if (isFree(c)) continue; for (let i = 0; i < template(c.tpl).n; i++) if (!c.slots[i] || !photos.has(c.slots[i].photo)) holes++; }
   $("photo-hint").textContent = photos.size ? tn(photos.size, "{0} photo, {1} in use.", "{0} photos, {1} in use.", Object.keys(n).length) + " " + (holes ? tn(holes, "{0} empty frame.", "{0} empty frames.") : t("Every frame is filled.")) : "";
-  $("fill-date").disabled = $("fill-order").disabled = !photos.size || !holes; $("sample").hidden = photos.size > 0; const n2 = rest[other()].photos.size; $("bring").hidden = photos.size > 0 || !n2; $("bring").textContent = studio() ? tn(n2, "Use the calendar's photo", "Use the calendar's {0} photos") : tn(n2, "Use the photo from Collages", "Use the {0} photos from Collages");
+  $("fill-date").disabled = $("fill-order").disabled = !photos.size || !(holes || (page().photo && isFree(coll()) && Object.keys(n).length < photos.size)); $("sample").hidden = photos.size > 0; const n2 = rest[other()].photos.size; $("bring").hidden = photos.size > 0 || !n2; $("bring").textContent = studio() ? tn(n2, "Use the calendar's photo", "Use the calendar's {0} photos") : tn(n2, "Use the photo from Collages", "Use the {0} photos from Collages");
 }
-function drop(f) { const used = Object.values(P.collages).some((c) => c.slots.some((s) => s && s.photo === f.id)); change("drop", () => { for (const c of Object.values(P.collages)) c.slots = c.slots.map((s) => (s && s.photo === f.id ? null : s)); });
+function drop(f) { const used = Object.values(P.collages).some((c) => c.slots.some((s) => s && s.photo === f.id)); change("drop", () => { for (const c of Object.values(P.collages)) c.slots = isFree(c) ? c.slots.filter((s) => s.photo !== f.id) : c.slots.map((s) => (s && s.photo === f.id ? null : s)); });
   photos.delete(f.id); store.dropPhoto(f.id).catch(lost); tray(); toast(t(used ? "Photo removed here and from its pages." : "Photo removed."), t("Put it back"), () => { photos.set(f.id, f); store.addPhoto(bare(f)).catch(lost); if (used) undo(); tray(); refresh(); }); }
-const fillAll = (byDate) => { let n = 0; change("fill", () => (n = fill(P, [...photos.values()], byDate))); toast(n ? tn(n, "{0} photo placed.", "{0} photos placed.") : t("Every photo is already in use. Add more, or click one to use it again."), n ? t("Undo") : "", undo); };
+const fillAll = (byDate) => { let n = 0; change("fill", () => {
+  n = fill(P, [...photos.values()], byDate); if (!page().photo || !isFree(coll())) return;
+  // the free collage on screen takes up to twelve of the photos nobody uses, those of its own month first
+  const c = coll(), used = new Set(Object.values(P.collages).flatMap(live).filter(Boolean).map((s) => s.photo)), m = page().m, mine = (f) => (byDate && m !== undefined && f.date && +f.date.slice(5, 7) - 1 === m ? 0 : 1);
+  const more = [...photos.values()].filter((f) => !used.has(f.id)).sort((a, b) => mine(a) - mine(b)).slice(0, Math.max(0, 12 - c.slots.length)); if (!more.length) return;
+  for (const f of more) c.slots.push(freeSlot(f, 0.5, 0.5)); scatter(c, lay.room); n += more.length;
+}); toast(n ? tn(n, "{0} photo placed.", "{0} photos placed.") : t("Every photo is already in use. Add more, or click one to use it again."), n ? t("Undo") : "", undo); };
 
 // ---- dates ----
 const KIND = { birthday: "Add the year of birth and the age is printed too.", yearly: "Comes back every year, such as an anniversary.", once: "Happens once. Give the year." };
@@ -215,11 +241,28 @@ for (const id of ["ui-lang", "lang"]) $(id).append(...Object.entries(LANGS).map(
 
 // ---- pointer and keys on the page ----
 const mm = (e) => { const r = $("page").getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
-const frameAt = (q) => lay.frames.findIndex((f) => q.x >= f.x && q.x <= f.x + f.w && q.y >= f.y && q.y <= f.y + f.h);
+const frameAt = (q) => (isFree(coll()) ? hitFree(lay.frames, q) : lay.frames.findIndex((g) => { const f = g.hit || g; return q.x >= f.x && q.x <= f.x + f.w && q.y >= f.y && q.y <= f.y + f.h; }));
 const dividerAt = (q) => lay.dividers.slice().reverse().find((d) => { const r = Math.max(d.gap / 2, 7 / scale); return d.d === "h" ? Math.abs(q.x - d.x - d.gap / 2) < r && q.y > d.y && q.y < d.y + d.len : Math.abs(q.y - d.y - d.gap / 2) < r && q.x > d.x && q.x < d.x + d.len; });
 let drag = null; const cv = $("page");
+// Free photos: what a press at q would take hold of.
+function grip(q, touch) { const f = lay.frames[sel]; if (!f) return null; const h = handles(f), near = (p, r) => Math.hypot(p.x - q.x, p.y - q.y) < (touch ? r * 1.7 : r) / scale; return near(h.knob, 13) ? "turn" : h.corners.some((p) => near(p, 10)) ? "size" : null; }
+function downFree(e) {
+  const q = mm(e), touch = e.pointerType !== "mouse", g = grip(q, touch), i = g ? sel : frameAt(q); if (i < 0) return;
+  const was = sel; select(i); const s = { ...coll().slots[i] }, f = lay.frames[i], far = Math.hypot(q.x - f.cx, q.y - f.cy), ph = photos.get(s.photo);
+  if (g || !touch || was === i) { const kind2 = g || (cropping && ph ? "crop" : "move"); drag = { free: kind2, q, s, f, far, dir: Math.atan2(q.y - f.cy, q.x - f.cx), c: kind2 === "crop" && crop(ph, s, f.w, f.h) }; cv.setPointerCapture(e.pointerId); }
+  refresh(); cv.focus({ preventScroll: true });
+}
+const snap = (a) => { const k = Math.round(a / 45) * 45; return angle(Math.abs(a - k) < 2.5 ? k : Math.round(a * 2) / 2); };
+function moveFree(q, shift) {
+  const d = drag, a = lay.room; change(d.free + sel, () => { const s = slotNow();
+    if (d.free === "move") { s.x = Math.min(1, Math.max(0, d.s.x + (q.x - d.q.x) / a.w)); s.y = Math.min(1, Math.max(0, d.s.y + (q.y - d.q.y) / a.h)); }
+    else if (d.free === "size") s.s = Math.min(1.6, Math.max(0.08, (d.s.s * Math.hypot(q.x - d.f.cx, q.y - d.f.cy)) / Math.max(1, d.far)));
+    else if (d.free === "turn") { const v = d.s.a + ((Math.atan2(q.y - d.f.cy, q.x - d.f.cx) - d.dir) * 180) / Math.PI; s.a = shift ? angle(Math.round(v / 15) * 15) : snap(v); }
+    else { const c = d.c, k = c.w / d.f.w, p = turned(q.x - d.q.x, q.y - d.q.y, 0, 0, -d.s.a), hold = (v, w, n) => Math.min(1 - w / n / 2, Math.max(w / n / 2, v)); s.cx = hold((c.x + c.w / 2 - p.x * k) / c.iw, c.w, c.iw); s.cy = hold((c.y + c.h / 2 - p.y * k) / c.ih, c.h, c.ih); }
+  });
+}
 cv.onpointerdown = (e) => {
-  if (e.button || !page().photo) return; const q = mm(e), d = dividerAt(q), i = frameAt(q);
+  if (e.button || !page().photo) return; if (isFree(coll())) { downFree(e); return; } const q = mm(e), d = dividerAt(q), i = frameAt(q);
   if (d) { drag = { d, q }; cv.setPointerCapture(e.pointerId); return; }
   if (i < 0) return; const was = sel; sel = i; const s = coll().slots[i];
   if (s && photos.has(s.photo) && (e.pointerType === "mouse" || was === i)) { const f = lay.frames[i], c = crop(photos.get(s.photo), s, f.w, f.h); drag = { i, q, c, k: c.w / f.w }; cv.setPointerCapture(e.pointerId); }
@@ -227,23 +270,32 @@ cv.onpointerdown = (e) => {
 };
 cv.onpointermove = (e) => {
   const q = mm(e);
+  if (drag && drag.free) { moveFree(q, e.shiftKey); return; }
+  if (!drag && lay && page().photo && isFree(coll())) { const g = grip(q); cv.style.cursor = g === "turn" ? "crosshair" : g ? "nwse-resize" : frameAt(q) >= 0 ? "move" : "default"; return; }
   if (!drag) { if (!lay) return; const d = page().photo && dividerAt(q), i = page().photo ? frameAt(q) : -1; cv.style.cursor = d ? (d.d === "h" ? "col-resize" : "row-resize") : i >= 0 ? (coll().slots[i] ? "grab" : "pointer") : "default"; if ((d && d.path + d.i) !== (hover && hover.path + hover.i)) { hover = d || null; drawStage(); } return; }
   if (drag.d) { const by = drag.d.d === "h" ? q.x - drag.q.x : q.y - drag.q.y; change("divider" + drag.d.path + drag.d.i, () => (coll().weights[drag.d.path] = moveDivider(drag.d, by))); return; }
   const c = drag.c, hold = (v, a, n) => Math.min(1 - a / n / 2, Math.max(a / n / 2, v)); change("pan" + cur + "." + drag.i, () => { const s = coll().slots[drag.i]; s.cx = hold((c.x + c.w / 2 - (q.x - drag.q.x) * drag.k) / c.iw, c.w, c.iw); s.cy = hold((c.y + c.h / 2 - (q.y - drag.q.y) * drag.k) / c.ih, c.h, c.ih); });
 };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; lastTag = ""; };
 cv.onpointerleave = () => { if (!drag && hover) { hover = null; drawStage(); } };
-cv.addEventListener("wheel", (e) => { if (!page().photo || !(e.ctrlKey || e.metaKey)) return; const i = frameAt(mm(e)); if (i < 0 || !coll().slots[i]) return; e.preventDefault(); sel = i; change("zoom" + i, () => { const s = slotNow(); s.zoom = Math.min(4, Math.max(1, s.zoom * Math.exp(-e.deltaY * 0.004))); }); }, { passive: false });
+cv.addEventListener("wheel", (e) => { if (!page().photo || !(e.ctrlKey || e.metaKey)) return; const i = frameAt(mm(e)); if (i < 0 || !coll().slots[i]) return; e.preventDefault(); select(i); if (isFree(coll())) { change("size" + i, () => { const s = slotNow(); s.s = Math.min(1.6, Math.max(0.08, s.s * Math.exp(-e.deltaY * 0.003))); }); return; } change("zoom" + i, () => { const s = slotNow(); s.zoom = Math.min(4, Math.max(1, s.zoom * Math.exp(-e.deltaY * 0.004))); }); }, { passive: false });
 cv.onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const s = page().photo && slotNow(), step = 0.02, move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
   if (!s) return;
+  if (isFree(coll())) {
+    const a = lay.room, far = e.shiftKey ? 10 : 1;
+    if (move) change("nudge" + sel, () => { s.x = Math.min(1, Math.max(0, s.x + (Math.sign(move[0]) * far) / a.w)); s.y = Math.min(1, Math.max(0, s.y + (Math.sign(move[1]) * far) / a.h)); }); else if ("+=-".includes(e.key)) change("size" + sel, () => (s.s = Math.min(1.6, Math.max(0.08, s.s * (e.key === "-" ? 1 / 1.05 : 1.05))))); else if (",.".includes(e.key)) change("turn" + sel, () => (s.a = angle(s.a + (e.key === "," ? -1 : 1)))); else if (e.key === "Delete" || e.key === "Backspace") takeOut(); else return;
+    e.preventDefault(); return;
+  }
   if (move) change("nudge" + sel, () => { s.cx = Math.min(1, Math.max(0, s.cx + move[0])); s.cy = Math.min(1, Math.max(0, s.cy + move[1])); }); else if (e.key === "+" || e.key === "=") change("zoom" + sel, () => (s.zoom = Math.min(4, s.zoom * 1.05))); else if (e.key === "-") change("zoom" + sel, () => (s.zoom = Math.max(1, s.zoom / 1.05))); else if (e.key === "Delete" || e.key === "Backspace") takeOut(); else return;
   e.preventDefault();
 };
 document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { e.preventDefault(); undo(); } });
 for (const z of [$("desk"), $("drop")]) {
   z.ondragover = (e) => { e.preventDefault(); z.classList.add("over"); }; z.ondragleave = () => z.classList.remove("over");
-  z.ondrop = (e) => { e.preventDefault(); z.classList.remove("over"); const id = e.dataTransfer.getData("text/x-photo"), i = z.id === "desk" && page().photo ? frameAt(mm(e)) : -1; if (id) { if (i >= 0) { sel = i; place(id, i); } } else if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files], i >= 0 ? i : undefined); };
+  z.ondrop = (e) => { e.preventDefault(); z.classList.remove("over"); const id = e.dataTransfer.getData("text/x-photo");
+    if (z.id === "desk" && page().photo && isFree(coll())) { const q = mm(e), a = lay.room, x = (q.x - a.x) / a.w, y = (q.y - a.y) / a.h; if (id) addFree(photos.get(id), x, y); else if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files], (added) => { if (page().photo && isFree(coll())) added.forEach((f, i) => addFree(f, x + i * 0.07, y + i * 0.05)); else refresh(); }); return; }
+    const i = z.id === "desk" && page().photo ? frameAt(mm(e)) : -1; if (id) { if (i >= 0) { sel = i; place(id, i); } } else if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files], i >= 0 ? i : undefined); };
 }
 document.addEventListener("dragover", (e) => e.preventDefault()); document.addEventListener("drop", (e) => e.preventDefault());
 
@@ -286,8 +338,8 @@ async function makePdf(all = list(), bleed = PROFILES[profile].bleed, turnLast =
   dlg.replaceChildren(el("h2", { textContent: t("Making the PDF") }), say, bar, el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Cancel"), onclick: () => { stop = true; close(); } })));
   try {
     if (!window.PDFLib) await Promise.all([script("vendor/pdf-lib.min.js?v=" + VERSION), script("vendor/fontkit.umd.min.js?v=" + VERSION)]);
-    const face = async (s) => { const r = await fetch(`fonts/${P.letters}-${s}.ttf`); if (!r.ok) throw new Error(t("The lettering did not load. Check the connection and try again.")); return r.arrayBuffer(); }, [r, b] = studio() ? [] : await Promise.all([face("r"), face("b")]), m = measurer(P.letters);
-    const bytes = await buildPdf({ lib: window.PDFLib, fontkit: window.fontkit, fonts: r && { r, b }, pages: all.map((pg) => layoutPage(P, pg, m, bleed)), jpeg: (...a) => { if (stop) throw new Error("stopped"); return slotJpeg(...a); }, title: name, turnLast, progress: (i, n) => { bar.value = i / n; say.textContent = i < n ? t("Page {0} of {1}", i + 1, n) : t("Writing the file…"); } });
+    const face = async (s) => { const r = await fetch(`fonts/${P.letters}-${s}.ttf`); if (!r.ok) throw new Error(t("The lettering did not load. Check the connection and try again.")); return r.arrayBuffer(); }, [r, b] = await Promise.all([face("r"), face("b")]), m = measurer(P.letters);
+    const bytes = await buildPdf({ lib: window.PDFLib, fontkit: window.fontkit, fonts: { r, b }, pages: all.map((pg) => layoutPage(P, pg, m, bleed)), jpeg: (...a) => { if (stop) throw new Error("stopped"); return slotJpeg(...a); }, title: name, turnLast, progress: (i, n) => { bar.value = i / n; say.textContent = i < n ? t("Page {0} of {1}", i + 1, n) : t("Writing the file…"); } });
     if (stop) return; const blob = new Blob([bytes], { type: "application/pdf" }); download(blob, name + ".pdf");
     dlg.replaceChildren(el("h2", { textContent: t("Your PDF is ready") }), el("p", { textContent: t(studio() ? "{0}, {1} MB, is in your downloads." : "{0}, {1} MB, is in your downloads. Look through every page before you order, and order one copy first.", name + ".pdf", (blob.size / 1e6).toLocaleString(getLang(), { maximumFractionDigits: 1 })) }), el("div", { className: "btns" }, el("button", { className: "btn", textContent: t("Download again"), onclick: () => download(blob, name + ".pdf") }), el("button", { className: "btn primary", textContent: t("Done"), onclick: close })));
   } catch (e) { if (!stop) dlg.replaceChildren(el("h2", { textContent: t("The PDF could not be made") }), el("p", { textContent: e.message }), el("div", { className: "btns" }, el("button", { className: "btn primary", textContent: t("Close"), onclick: close }))); }
@@ -306,7 +358,7 @@ let output = "jpg", every = false, quality = null, qualityFor = "";
 function pictureDialog() {
   const many = P.order.length > 1, px = !!SIZES[P.format].px, list2 = resolutions(P), sizeKey = P.format + P.own, pic = output === "jpg" || output === "png"; if (!many) every = false; if (px && output === "bleed") output = "pdf";
   if (qualityFor !== sizeKey) { quality = usual(list2); qualityFor = sizeKey; }
-  const r = preflight(P, photos, null, null, { only: every ? null : page().id, bleed: OUTPUTS[output].bleed || 0 }), opts = el("div", { className: "opts" });
+  const r = preflight(P, photos, null, measurer(P.letters), { only: every ? null : page().id, bleed: OUTPUTS[output].bleed || 0 }), opts = el("div", { className: "opts" });
   for (const [id, o] of Object.entries(OUTPUTS)) { if (px && id === "bleed") continue; opts.append(el("label", { className: "opt" }, el("input", { type: "radio", name: "output", value: id, checked: id === output, onchange: () => { output = id; pictureDialog(); } }), el("span", {}, el("b", { textContent: t(o.name) }), t(o.note)))); }
   const which = el("div", { className: "seg" }); which.setAttribute("role", "group"); which.setAttribute("aria-label", t("What to export")); for (const v of [false, true]) { const b = el("button", { textContent: v ? t("All {0} collages", P.order.length) : pageName(page()), onclick: () => { every = v; pictureDialog(); } }); b.setAttribute("aria-pressed", v === every); b.dataset.all = v; which.append(b); }
   const sel2 = el("select", { id: "quality", onchange: (e) => { quality = +e.target.value; } }, ...list2.map((q, i) => el("option", { value: i, selected: i === quality, textContent: px ? t("{0} × {1} pixels", q.w, q.h) : t("{0} dots per inch, {1} × {2} pixels", q.dpi, q.w, q.h) })));
@@ -317,11 +369,13 @@ function pictureDialog() {
 }
 // One collage as a picture, from the full-size photos.
 async function picturePage(pg, kind2, q) {
-  const L = layoutPage(P, pg, null, 0), c = el("canvas", { width: q.w, height: q.h }), x = c.getContext("2d"), big = () => new Error(t("The picture is too large for this browser. Choose a smaller picture size.")); if (!x) throw big();
+  const L = layoutPage(P, pg, measurer(P.letters), 0), c = el("canvas", { width: q.w, height: q.h }), x = c.getContext("2d"), big = () => new Error(t("The picture is too large for this browser. Choose a smaller picture size.")); if (!x) throw big();
   x.fillStyle = P.bg; x.fillRect(0, 0, q.w, q.h); let ok = 0; try { ok = x.getImageData(q.w - 1, q.h - 1, 1, 1).data[3]; } catch { /* no canvas of this size */ } if (ok !== 255) throw big();
-  for (const o of L.ops) { if (o.t !== "photo" || !o.slot) continue; if (stop) throw new Error("stopped"); const f = photos.get(o.slot.photo); if (!f) continue;
-    const img = await createImageBitmap(f.blob, { imageOrientation: "from-image" }), a = Math.round(o.x * q.scale), b = Math.round(o.y * q.scale); // whole pixels, so that edges are sharp
-    drawCrop(x, { img }, o.slot, crop(f, o.slot, o.w, o.h), { x: a, y: b, w: Math.round((o.x + o.w) * q.scale) - a, h: Math.round((o.y + o.h) * q.scale) - b }); img.close(); }
+  let turnedNow = 0; x.save(); x.scale(q.scale, q.scale);
+  for (const o of L.ops) { if (o.t === "push") turnedNow++; else if (o.t === "pop") turnedNow--; if (o.t !== "photo") { paint(x, o, P.letters); continue; } if (!o.slot) continue; if (stop) throw new Error("stopped"); const f = photos.get(o.slot.photo); if (!f) continue;
+    const img = await createImageBitmap(f.blob, { imageOrientation: "from-image" }), px = (v) => (turnedNow ? v : Math.round(v * q.scale) / q.scale), a = px(o.x), b = px(o.y); // upright photos on whole pixels, so that edges are sharp
+    drawCrop(x, { img }, o.slot, crop(f, o.slot, o.w, o.h), { x: a, y: b, w: px(o.x + o.w) - a, h: px(o.y + o.h) - b }); img.close(); }
+  x.restore();
   const blob = await new Promise((done) => c.toBlob(done, kind2 === "png" ? "image/png" : "image/jpeg", 0.93)); c.width = c.height = 0; if (!blob) throw big();
   const bytes = new Uint8Array(await blob.arrayBuffer()); return kind2 === "png" ? pngDpi(bytes, q.dpi) : jpegDpi(bytes, q.dpi);
 }
@@ -350,7 +404,7 @@ for (const b of $("ev-kind").children) b.onclick = () => setKind(b.dataset.v); t
 $("ev-form").onsubmit = (e) => { e.preventDefault(); const v = cleanEvent({ name: $("ev-name").value, day: +$("ev-day").value, month: +$("ev-month").value, year: $("ev-year").value ? +$("ev-year").value : null, kind }); if (!v) { toast(t("That date does not exist. Check the day, month and year.")); return; } change("ev", () => P.events.push(v)); lastTag = ""; $("ev-name").value = $("ev-day").value = $("ev-year").value = ""; $("ev-name").focus(); };
 $("ev-paste").onclick = () => { const r = parseDates($("ev-list").value); change("ev", () => P.events.push(...r.good)); lastTag = ""; $("ev-list").value = r.bad.join("\n"); toast(tn(r.good.length, "{0} date added.", "{0} dates added.") + (r.bad.length ? " " + tn(r.bad.length, "Could not read {0} line, left in the box.", "Could not read {0} lines, left in the box.") : "")); };
 $("files").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f); }; $("fill-date").onclick = () => fillAll(true); $("fill-order").onclick = () => fillAll(false);
-$("sample").onclick = async (e) => { e.target.disabled = true; busy++; const { samplePicture } = await import("./src/sample.js?v=0.3.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(!studio()); e.target.disabled = false; free(); };
+$("sample").onclick = async (e) => { e.target.disabled = true; busy++; const { samplePicture } = await import("./src/sample.js?v=0.4.0"), n = list().filter((p) => p.photo && p.kind !== "back").reduce((s, p) => s + template(P.collages[p.photo].tpl).n, 0), made = []; for (let i = 0; i < n; i++) { $("photo-hint").textContent = t("Drawing picture {0} of {1}…", i + 1, n); const s = await samplePicture(i); made.push({ name: s.name, size: s.blob.size, blob: s.blob, date: s.date }); } await addFiles(made); fillAll(!studio()); e.target.disabled = false; free(); };
 $("prev").onclick = () => go(cur - 1); $("next").onclick = () => go(cur + 1); $("undo").onclick = undo; $("save").onclick = saveFile; $("export").onclick = exportDialog;
 $("open").onclick = () => (dirty() ? ask(t(studio() ? "Open other collages?" : "Open another calendar?"), t(studio() ? "They replace the ones you are working on." : "It replaces the one you are working on."), t("Choose file"), () => $("open-file").click(), el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : $("open-file").click()); $("open-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openFile(f); };
 $("new").onclick = () => studio() ? ask(t("Start over?"), t("Your collages and their photos are removed from this browser. The calendar is not touched."), t("Start new"), () => { P = blankStudio(); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } })) : ask(t("Start a new calendar?"), t("Your pages and photos are removed from this browser. Your dates are kept."), t("Start new"), () => { const { events, country, marks } = P; P = Object.assign(fresh(), { events, country, marks }); store.dropPhotos([...photos.keys()]).catch(lost); photos.clear(); past.length = 0; cur = sel = 0; tray(); refresh(); }, el("button", { className: "btn", textContent: t("Save this one first"), onclick: () => { close(); saveFile(); } }));
@@ -360,6 +414,14 @@ for (const c of DOTS) { const b = el("button", { type: "button", title: c, oncli
 $("col-add").onclick = () => { let n; change("add", () => (n = addCollage(P, cur, false))); go(n); }; $("col-copy").onclick = () => { let n; change("add", () => (n = addCollage(P, cur, true))); go(n); }; $("col-drop").onclick = () => { change("drop", () => dropCollage(P, cur)); go(Math.min(cur, P.order.length - 1)); toast(t("Collage deleted."), t("Undo"), undo); };
 $("bring").onclick = () => { const from = [...rest[other()].photos.values()]; for (const f of from) { const c = { ...f, id: crypto.randomUUID(), at: Date.now() + photos.size }; photos.set(c.id, c); store.addPhoto(bare(c)).catch(lost); } tray(); refresh(); };
 addEventListener("hashchange", follow);
+for (const b of $("mode").children) b.onclick = () => { const c = coll(); if (c.mode === b.dataset.v) return; cropping = false; if (b.dataset.v === "free") change("mode", () => toFree(c, lay.frames, lay.room)); else { const n = c.slots.length; change("mode", () => { c.mode = "grid"; if (template(c.tpl).n < n) { c.tpl = (TEMPLATES.find((T) => T.n >= n) || TEMPLATES.at(-1)).id; c.weights = {}; } }); const left = n - template(c.tpl).n; if (left > 0) toast(tn(left, "{0} photo has no frame. It comes back when you choose Free.", "{0} photos have no frame. They come back when you choose Free.")); } };
+for (const b of $("style").children) b.onclick = () => change("style", () => (coll().style = b.dataset.v)); for (const b of $("text-at").children) b.onclick = () => change("textAt", () => (coll().textAt = b.dataset.v)); $("text-size").oninput = (e) => change("textSize", () => (coll().textSize = +e.target.value));
+$("scatter").onclick = () => { lastTag = ""; change("scatter", () => scatter(coll(), lay.room)); }; $("straight").onclick = () => change("straight", () => { for (const s of coll().slots) s.a = 0; });
+$("photo-text").oninput = (e) => change("text" + cur + "." + sel, () => { const s = slotNow(); if (e.target.value) s.text = e.target.value; else delete s.text; });
+$("zoom").oninput = (e) => change("zoom" + sel, () => (slotNow().zoom = +e.target.value)); $("angle").oninput = (e) => change("turn" + sel, () => (slotNow().a = angle(+e.target.value))); $("big").oninput = (e) => change("size" + sel, () => (slotNow().s = e.target.value / 100));
+for (const b of $("shape").children) b.onclick = () => change("shape", () => { const s = slotNow(); s.r = b.dataset.v === "own" ? ownShape(photos.get(s.photo), s) : +b.dataset.v; s.cx = s.cy = 0.5; if (b.dataset.v === "own") s.zoom = 1; });
+$("crop").onclick = () => { cropping = !cropping; tools(); }; const order = (to) => { change("order", () => { const a = coll().slots, [x] = a.splice(sel, 1); if (to) a.push(x); else a.unshift(x); }); sel = to ? coll().slots.length - 1 : 0; refresh(); }; $("front").onclick = () => order(1); $("behind").onclick = () => order(0);
+$("turn").onclick = () => change("rot", () => { const s = slotNow(); s.rot = (s.rot + 1) % 4; s.cx = s.cy = 0.5; if (isFree(coll())) s.r = 1 / s.r; }); $("centre").onclick = () => change("centre", () => Object.assign(slotNow(), { cx: 0.5, cy: 0.5, zoom: 1 })); $("take-out").onclick = takeOut;
 new ResizeObserver(() => lay && drawStage()).observe($("desk")); addEventListener("resize", () => lay && drawStage());
 
 show("photos");
