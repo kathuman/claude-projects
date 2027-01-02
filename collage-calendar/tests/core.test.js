@@ -1,14 +1,15 @@
 // Collage Calendar — core checks. Run with: node collage-calendar/tests/core.test.js
 import { easter, isoWeek, monthGrid, eventsOn, names, addMonths } from "../src/dates.js";
 import { TEMPLATES, split, moveDivider, crop } from "../src/collage.js";
-import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.3.0";
+import { blank, clean, cleanEvent, parseDates, pages, fill, size, FORMATS, THEMES, LETTERING } from "../src/project.js?v=0.4.0";
 import { layoutPage } from "../src/layout.js";
-import { COUNTRIES, NAMES, daysOf, holidayMap, proposal, guessCountry, solstice } from "../src/holidays.js?v=0.3.0";
+import { COUNTRIES, NAMES, daysOf, holidayMap, proposal, guessCountry, solstice } from "../src/holidays.js?v=0.4.0";
 import { preflight, PROFILES } from "../src/check.js";
-import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.3.0";
-import { TEXTS, LANGS, t, tn, setLang, chooseLang, known } from "../src/i18n.js?v=0.3.0";
+import { RANGES, printable, dropped } from "../src/glyphs.js?v=0.4.0";
+import { TEXTS, LANGS, t, tn, setLang, chooseLang, known } from "../src/i18n.js?v=0.4.0";
 import { takenOn } from "../src/exif.js";
-import { SIZES, OUTPUTS, MAX, blankStudio, studioSize, addCollage, dropCollage, resolutions, usual } from "../src/studio.js?v=0.3.0";
+import { SIZES, OUTPUTS, MAX, blankStudio, studioSize, addCollage, dropCollage, resolutions, usual } from "../src/studio.js?v=0.4.0";
+import { placePhotos, collageOf, toFree, scatter, freeSlot, hitFree, turn, angle, live, MAXFREE } from "../src/place.js?v=0.4.0";
 import { jpegDpi, pngDpi, zip, crc32 } from "../src/picture.js";
 import { pack, unpack } from "../src/store.js";
 import { buildPdf } from "../src/pdf.js";
@@ -148,6 +149,30 @@ check("Prodigi is refused in the wrong shape, accepted in the right one", prefli
   check("checksums are right", crc32(new TextEncoder().encode("123456789")) === 0xcbf43926); check("at most " + MAX + " collages", clean({ ...S, order: Array.from({ length: 99 }, (_, i) => "c" + i), collages: Object.fromEntries(Array.from({ length: 99 }, (_, i) => ["c" + i, {}])) }).order.length === MAX);
   check("a zip has an entry and a listing for each file", zip([{ name: "æ.jpg", bytes: J }, { name: "b", bytes: J }]).length === 2 * 3 + 2 * 2 + 1); void pngDpi;
   const d = await lib.PDFDocument.load(await buildPdf({ lib, fontkit, fonts: null, pages: pages(q).map((x) => layoutPage(q, x, null, 3)), jpeg: async () => J, title: "x" })); check("PDF: one page for each collage, with bleed", d.getPageCount() === 2 && near((d.getPage(0).getWidth() * 25.4) / 72, 303, 1e-3)); }
+
+// ---- free collages and texts ----
+{ let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647, box = { x: 0, y: 0, w: 297, h: 210 }, env = { measure: m0, letters: "clean", ink: "#1a1a1a", paper: "#ffffff", trim: { w: 297, h: 210 } };
+  const old = { tpl: "3l", slots: [{ photo: "a", zoom: 1, cx: 0.5, cy: 0.5, rot: 0 }], weights: {}, caption: "" }, up = clean({ ...blankStudio(), collages: { c1: old } }).collages.c1; check("a collage from before 0.4.0 stays in its frames, untouched", up.mode === "grid" && same(up.slots, old.slots) && up.tpl === "3l");
+  const c = collageOf("4g"); c.slots = [1, 2, 3, 4].map((i) => ({ photo: "f" + i, zoom: 1, cx: 0.5, cy: 0.5, rot: 0, text: "Foto " + i })); const g = placePhotos({ ...c, slots: c.slots.map(({ text, ...x }) => x) }, box, 3, env);
+  const fr = JSON.parse(JSON.stringify(c)); toFree(fr, g.frames, box, rng); const L = placePhotos(fr, box, 3, env);
+  check("going free keeps each photo where its frame was, turned a little, with its text", fr.slots.every((s, i) => near(L.frames[i].cx, g.frames[i].x + g.frames[i].w / 2, 1e-6) && near(s.r, g.frames[i].w / g.frames[i].h, 1e-6) && Math.abs(s.a) <= 7 && s.text === "Foto " + (i + 1)));
+  check("every turn and clip is closed again", L.ops.filter((o) => o.t === "push" || o.t === "clip").length === L.ops.filter((o) => o.t === "pop").length && placePhotos(fr, box, 3, { ...env, clip: true }).ops.filter((o) => o.t === "pop").length === 5);
+  const two = { ...collageOf("1"), mode: "free", slots: [{ ...freeSlot({ id: "u", w: 3, h: 2 }, 0.5, 0.5, rng), a: 0 }, { ...freeSlot({ id: "v", w: 3, h: 2 }, 0.7, 0.5, rng), a: 30 }] }, T = placePhotos(two, box, 0, env).frames;
+  const only = turn(T[1].x + T[1].w - 2, T[1].cy, T[1].cx, T[1].cy, 30); check("where photos overlap the top one is taken, turned or not", hitFree(T, { x: T[1].cx, y: T[1].cy }) === 1 && hitFree(T, only) === 1 && hitFree(T, { x: T[0].x + 2, y: T[0].cy }) === 0 && hitFree(T, { x: 1, y: 1 }) === -1);
+  const txt = (a) => placePhotos({ ...two, slots: a }, box, 0, env); two.slots[0].text = two.slots[1].text = "Hej med dig, Anna"; check("a text under another photo is noticed, one on top is not", txt(two.slots).coverText === 1 && txt(two.slots).frames[0].covered && !txt(two.slots).frames[1].covered && txt([two.slots[0]]).coverText === 0);
+  check("angles stay between -180 and 180", angle(190) === -170 && angle(-180) === 180 && angle(720) === 0 && angle(-190) === 170);
+  let loose = []; for (const n of [1, 2, 3, 5, 8, 12, 20, 40]) for (const [w, h] of [[297, 210], [210, 297], [108, 192], [1000, 300]]) { const b = { x: 0, y: 0, w, h }, q = { ...collageOf("1"), mode: "free", slots: Array.from({ length: n }, (_, i) => freeSlot({ id: "p" + i, w: i % 2 ? 3 : 2, h: i % 2 ? 2 : 3 }, 0.5, 0.5, rng)) }; scatter(q, b, rng);
+    const A = placePhotos(q, b, 0, { ...env, trim: b }), ids = new Set(q.slots.map((s) => s.photo)), cover = A.frames.reduce((s, f) => s + f.w * f.h, 0) / (w * h); if (ids.size !== n || q.slots.some((s) => s.x < 0.05 || s.x > 0.95 || s.y < 0.05 || s.y > 0.95) || cover < 0.2 || cover > 1.7) loose.push([n, w, h, cover.toFixed(2)].join(" ")); }
+  check("scattering spreads any number of photos over any shape and loses none", !loose.length, loose);
+  let bad = [], words = ["Kort", "Sommer i haven med mormor og morfar, juli", "Et meget langt navn ".repeat(8).trim()]; for (const T2 of TEMPLATES) for (const textAt of ["below", "on"]) for (const textSize of [0.5, 1, 3]) for (const B of [0, 3]) for (const f of ["a4", "p10", "s916"]) {
+    const p = clean({ ...blankStudio(), format: f, collages: { c1: { ...collageOf(T2.id), textAt, textSize, slots: Array.from({ length: T2.n }, (_, i) => ({ photo: "a", zoom: 1, cx: 0.5, cy: 0.5, rot: 0, text: words[i % 3] })) } } }), { w, h } = studioSize(p), A = layoutPage(p, pages(p)[0], m0, B);
+    for (const q of A.ops) if (q.t === "text") { const tw = m0(q.s, false, q.size), x = q.align === "center" ? q.x - tw / 2 : q.x; if (x < 3 || x + tw > w - 3 || q.y > h - 3 || q.y - q.size < 2) bad.push([T2.id, textAt, textSize, B, f, x.toFixed(1), (x + tw).toFixed(1), q.y.toFixed(1), q.size.toFixed(1), w, h].join(" ")); } if (A.frames.some((z) => z.h < 2)) bad.push("flat " + T2.id + f); }
+  check("texts in frames stay at least 3 mm inside the paper, whatever the size", !bad.length, bad.slice(0, 5));
+  const S = clean({ ...blankStudio(), collages: { c1: { mode: "free", slots: [null, { photo: "a", x: 9, y: NaN, s: -1, a: 725, r: "q", text: "Hej 🎂" }, { photo: "a", x: 0.02, y: 0.5, s: 0.4, a: 0, r: 1, text: "Ude over kanten her" }] } } }), C = S.collages.c1; check("a damaged free collage is repaired", C.slots.length === 2 && C.slots[0].x === 1 && C.slots[0].y === 0.5 && C.slots[0].s === 0.08 && C.slots[0].a === 5 && C.slots[0].r === 1.5 && same(clean(S), S));
+  const F = preflight(S, new Map([["a", { w: 4000, h: 3000 }]]), null, m0, { bleed: 0 }).findings.map((x) => x.id); check("text off the edge, missing characters and empty collages are reported", F.includes("off") && F.includes("odd") && preflight(clean({ ...S, collages: { c1: { mode: "free", slots: [] } } }), new Map(), null, m0, { bleed: 0 }).findings[0].id === "none");
+  const cal = clean({ ...P, collages: { ...P.collages, m0: { ...fr, slots: fr.slots } } }), A = layoutPage(cal, pages(cal)[1], m0, 3), cp = A.ops.findIndex((o) => o.t === "clip"); check("in the calendar free photos cannot cover the days", cp > 0 && A.ops[cp].y + A.ops[cp].h <= 297 * 0.55 + 1e-6 && A.ops.slice(A.ops.findLastIndex((o) => o.t === "pop")).some((o) => o.t === "text" && o.s === "January"));
+  check("filling leaves free collages alone", (() => { const q = clean(cal); fill(q, pics, false); return same(q.collages.m0, cal.collages.m0); })()); check("live counts what shows", live({ ...c, tpl: "1" }).length === 1 && live(fr).length === 4 && MAXFREE === 40);
+  const d = await lib.PDFDocument.load(await buildPdf({ lib, fontkit, fonts: { r: font("clean-r"), b: font("clean-b") }, pages: [A], jpeg: async () => new Uint8Array(fs.readFileSync(new URL("./pixel.jpg", import.meta.url))), title: "x" })); check("PDF: a free collage can be written", d.getPageCount() === 1); }
 
 // ---- saved file ----
 { const jpg = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }), png = new Blob([new Uint8Array([9, 8])], { type: "image/png" }), file = pack(P, [{ id: "a", name: "æ.jpg", w: 1, h: 1, date: "2026-01-02", blob: jpg }, { id: "b", name: "b", w: 1, h: 1, blob: png }]);

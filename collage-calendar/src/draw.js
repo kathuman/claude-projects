@@ -12,19 +12,26 @@ export function drawPage(ctx, lay, letters, scale, picture, cropOf, o = {}) {
   ctx.save(); ctx.scale(scale, scale); ctx.translate(B, B);
   ctx.beginPath(); ctx.rect(-B, -B, lay.w + 2 * B, lay.h + 2 * B); ctx.clip();
   for (const q of lay.ops) {
-    if (q.t === "rect") { ctx.fillStyle = q.fill; ctx.fillRect(q.x, q.y, q.w, q.h); }
+    if (q.t === "photo") {
+      const pic = q.slot && picture(q.slot);
+      if (pic) { const c = cropOf(q.slot, q.w, q.h); if (c) { drawCrop(ctx, pic, q.slot, c, q); continue; } }
+      if (o.holes !== false) hole(ctx, q, q.slot && !pic ? "…" : "+");
+    } else paint(ctx, q, letters);
+  }
+  ctx.restore();
+}
+// Everything but photos. "push" turns what follows around a point and "clip" keeps it inside a box, until "pop".
+export function paint(ctx, q, letters) {
+    if (q.t === "push") { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate((q.a * Math.PI) / 180); ctx.translate(-q.x, -q.y); }
+    else if (q.t === "clip") { ctx.save(); ctx.beginPath(); ctx.rect(q.x, q.y, q.w, q.h); ctx.clip(); }
+    else if (q.t === "pop") ctx.restore();
+    else if (q.t === "rect") { ctx.fillStyle = q.fill; ctx.fillRect(q.x, q.y, q.w, q.h); }
     else if (q.t === "line") { ctx.strokeStyle = q.color; ctx.lineWidth = q.w; ctx.beginPath(); ctx.moveTo(q.x1, q.y1); ctx.lineTo(q.x2, q.y2); ctx.stroke(); }
     else if (q.t === "text") {
       // set at a large size and scaled down: browsers round very small font sizes
       ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.size / 100, q.size / 100); ctx.fillStyle = q.color; ctx.textAlign = q.align; ctx.textBaseline = "alphabetic";
       ctx.font = `${q.b ? 700 : 400} 100px "${FAMILY[letters]}"`; ctx.fillText(q.s, 0, 0); ctx.restore();
-    } else if (q.t === "photo") {
-      const pic = q.slot && picture(q.slot);
-      if (pic) { const c = cropOf(q.slot, q.w, q.h); if (c) { drawCrop(ctx, pic, q.slot, c, q); continue; } }
-      if (o.holes !== false) hole(ctx, q, q.slot && !pic ? "…" : "+");
     }
-  }
-  ctx.restore();
 }
 export function drawCrop(ctx, pic, slot, c, r) {
   const k = r.w / c.w, t = (slot.rot || 0) % 4;

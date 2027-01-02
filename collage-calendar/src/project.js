@@ -1,8 +1,9 @@
 // The calendar being designed: formats, defaults, its list of pages, and cleaning of anything loaded from a file. No DOM.
-import { template } from "./collage.js?v=0.3.0";
-import { addMonths } from "./dates.js?v=0.3.0";
-import { studioSize, studioPages, cleanStudio } from "./studio.js?v=0.3.0";
-import { COUNTRIES, NAMES } from "./holidays.js?v=0.3.0";
+import { template } from "./collage.js?v=0.4.0";
+import { addMonths } from "./dates.js?v=0.4.0";
+import { studioSize, studioPages, cleanStudio } from "./studio.js?v=0.4.0";
+import { collageOf, cleanStyle, cleanPlace, isFree } from "./place.js?v=0.4.0";
+import { COUNTRIES, NAMES } from "./holidays.js?v=0.4.0";
 
 // Trim sizes in mm, upright.
 export const FORMATS = {
@@ -46,7 +47,7 @@ export function pages(p) {
 }
 
 export const COLLAGES = ["cover", ...Array.from({ length: 12 }, (_, i) => "m" + i), "back", "poster"];
-const collage = (tpl) => ({ tpl, slots: [], weights: {}, caption: "" });
+const collage = collageOf;
 
 export function blank(year, month = 0, lang = "en", country = "dk") {
   const c = {};
@@ -93,13 +94,13 @@ export function clean(raw, year = new Date().getFullYear()) {
 }
 
 function cleanCollage(raw, fallback) {
-  const c = raw && typeof raw === "object" ? raw : fallback, tpl = template(c.tpl), weights = {};
+  const c = raw && typeof raw === "object" ? raw : fallback, tpl = template(c.tpl), weights = {}, look = cleanStyle(c), free = look.mode === "free";
   for (const [k, w] of Object.entries(c.weights && typeof c.weights === "object" ? c.weights : {}))
     if (/^(\d+(\.\d+)*)?$/.test(k) && Array.isArray(w) && w.length < 9 && w.every((x) => typeof x === "number" && isFinite(x) && x > 0)) weights[k] = w.slice();
   return {
-    tpl: tpl.id, weights, caption: text(c.caption, 120),
-    slots: (Array.isArray(c.slots) ? c.slots : []).slice(0, 12).map((s) => (s && typeof s === "object" && typeof s.photo === "string"
-      ? { photo: s.photo.slice(0, 60), zoom: num(s.zoom, 1, 6, 1), cx: num(s.cx, 0, 1, 0.5), cy: num(s.cy, 0, 1, 0.5), rot: int(s.rot, 0, 3, 0) } : null)),
+    tpl: tpl.id, weights, caption: text(c.caption, 120), ...look,
+    slots: (Array.isArray(c.slots) ? c.slots : []).slice(0, 40).map((s) => (s && typeof s === "object" && typeof s.photo === "string"
+      ? cleanPlace(s, { photo: s.photo.slice(0, 60), zoom: num(s.zoom, 1, 6, 1), cx: num(s.cx, 0, 1, 0.5), cy: num(s.cy, 0, 1, 0.5), rot: int(s.rot, 0, 3, 0) }, free) : null)).filter((s) => s || !free),
   };
 }
 
@@ -120,6 +121,7 @@ export function fill(p, photos, byDate) {
   for (const pg of pages(p)) {
     if (!pg.photo) continue;
     const c = p.collages[pg.photo], n = template(c.tpl).n;
+    if (isFree(c)) { for (const s of c.slots) used.add(s.photo); continue; } // free collages have no frames to fill
     for (let i = 0; i < n; i++) if (c.slots[i]) used.add(c.slots[i].photo); else empty.push({ c, i, m: pg.m, back: pg.kind === "back" });
   }
   const rest = photos.filter((f) => !used.has(f.id)), put = (e, f) => { while (e.c.slots.length < e.i) e.c.slots.push(null); e.c.slots[e.i] = { photo: f.id, zoom: 1, cx: 0.5, cy: 0.5, rot: 0 }; };

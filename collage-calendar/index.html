@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=0.3.0">
+  <link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <header class="topbar">
@@ -42,7 +42,8 @@
         <div class="ctl"><label class="row" for="col-gap"><span>Space between photos</span><output id="col-gap-v"></output></label><input id="col-gap" type="range" min="0" max="20" step="0.5"></div>
         <div class="ctl"><label class="row" for="col-margin"><span>Border around</span><output id="col-margin-v"></output></label><input id="col-margin" type="range" min="0" max="40" step="1"></div>
         <label class="f"><span>Colour between and around</span><input id="col-bg" type="color"></label>
-        <div class="dots" id="col-dots" role="group" aria-label="Colours"></div></section>
+        <div class="dots" id="col-dots" role="group" aria-label="Colours"></div>
+        <div class="seg" data-set="letters" role="group" aria-label="Lettering"><button data-v="clean">Clean</button><button data-v="classic">Classic</button><button data-v="hand">Hand</button></div></section>
     </div>
 
     <div id="v-cal" class="view" role="tabpanel" aria-labelledby="t-cal" hidden>
@@ -98,8 +99,31 @@
     </div>
     <div class="desk" id="desk"><canvas id="page" tabindex="0" role="img" aria-label="The page being designed"></canvas></div>
     <div class="tools" id="tools">
-      <div class="choose"><h2>Collage</h2><div class="tpls" id="tpls" role="group" aria-label="Collage"></div></div>
-      <div class="frame" id="frame"></div>
+      <div class="choose"><h2>Collage</h2>
+        <div class="seg" id="mode" role="group" aria-label="Arrangement"><button data-v="grid">In frames</button><button data-v="free">Free</button></div>
+        <div class="free-set" id="free-set">
+          <p class="hint" id="free-hint">Drag a photo to move it. Pull a corner to resize it, and the round handle to turn it. They may overlap.</p>
+          <div class="btns"><button class="btn" id="scatter">Scatter them again</button><button class="btn" id="straight">Straighten all</button></div>
+          <div class="seg" id="style" role="group" aria-label="Edge of the photos"><button data-v="none">No edge</button><button data-v="white">White edge</button><button data-v="polaroid">Instant photo</button></div>
+        </div>
+        <div class="tpls" id="tpls" role="group" aria-label="Collage"></div>
+        <div class="text-set" id="text-set"><div class="seg" id="text-at" role="group" aria-label="Place of the texts"><button data-v="below">Text below</button><button data-v="on">Text on the photo</button></div>
+          <div class="ctl"><label class="row" for="text-size"><span>Size of the texts</span><output id="text-size-v"></output></label><input id="text-size" type="range" min="0.5" max="3" step="0.05"></div></div>
+      </div>
+      <div class="frame" id="frame">
+        <div class="seg" id="which" role="group" aria-label="Photo"></div>
+        <p class="hint" id="frame-hint"></p>
+        <div class="photo-set" id="photo-set">
+          <label class="f"><span>Text for this photo</span><input id="photo-text" type="text" maxlength="160" placeholder="None" autocomplete="off"></label>
+          <p class="hint soft" id="text-warn" hidden></p>
+          <div class="ctl free-only"><label class="row" for="angle"><span>Angle</span><output id="angle-v"></output></label><input id="angle" type="range" min="-180" max="180" step="1"></div>
+          <div class="ctl free-only"><label class="row" for="big"><span>Photo size</span><output id="big-v"></output></label><input id="big" type="range" min="8" max="160" step="1"></div>
+          <div class="ctl"><label class="row" for="zoom"><span>Zoom</span><output id="zoom-v"></output></label><input id="zoom" type="range" min="1" max="4" step="0.01"></div>
+          <div class="seg free-only" id="shape" role="group" aria-label="Shape"><button data-v="own">Whole photo</button><button data-v="1">Square</button><button data-v="0.75">Upright</button><button data-v="1.5">Wide</button></div>
+          <div class="btns"><button class="btn free-only" id="crop" aria-pressed="false">Move inside the edge</button><button class="btn free-only" id="front">To the front</button><button class="btn free-only" id="behind">To the back</button><button class="btn" id="turn">Turn</button><button class="btn" id="centre">Centre</button><button class="btn" id="take-out">Take out</button></div>
+          <p class="hint" id="dpi"></p>
+        </div>
+      </div>
       <div class="btns" id="col-row"><button class="btn" id="col-add">Add a collage</button><button class="btn" id="col-copy">Copy this one</button><button class="btn" id="col-drop">Delete this one</button></div>
       <label class="f cap" id="cap-row"><span>Caption</span><input id="caption" type="text" maxlength="120" placeholder="None"></label>
     </div>
@@ -108,6 +132,6 @@
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="app.js?v=0.3.0"></script>
+<script type="module" src="app.js?v=0.4.0"></script>
 </body>
 </html>

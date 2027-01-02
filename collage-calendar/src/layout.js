@@ -1,33 +1,14 @@
 // Lays out one page as a list of drawing operations in millimetres from the top-left trim corner. The screen and the PDF
 // draw the same list, so what is shown is what prints. `measure(text, weight, size)` gives a width in mm. No DOM.
-import { THEMES, BINDING, size } from "./project.js?v=0.3.0";
-import { layoutStudio } from "./studio.js?v=0.3.0";
-import { template, split } from "./collage.js?v=0.3.0";
-import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.3.0";
-import { holidayMap } from "./holidays.js?v=0.3.0";
-import { printable } from "./glyphs.js?v=0.3.0";
-
-export function fit(s, w, weight, sz, measure) {
-  if (measure(s, weight, sz) <= w) return s;
-  let t = s;
-  while (t && measure(t.trimEnd() + "…", weight, sz) > w) t = t.slice(0, -1);
-  return t ? t.trimEnd() + "…" : "";
-}
-export function wrap(s, w, weight, sz, measure, max) {
-  const lines = []; let cur = "";
-  const words = s.split(" ");
-  for (let i = 0; i < words.length; i++) {
-    const next = cur ? cur + " " + words[i] : words[i];
-    if (!cur || measure(next, weight, sz) <= w) { cur = next; continue; }
-    if (lines.length === max - 1) { cur = cur + " " + words.slice(i).join(" "); break; }
-    lines.push(cur); cur = words[i];
-  }
-  if (cur && lines.length < max) lines.push(cur);
-  return lines.map((l) => fit(l, w, weight, sz, measure)).filter(Boolean);
-}
+import { THEMES, BINDING, size } from "./project.js?v=0.4.0";
+import { layoutStudio } from "./studio.js?v=0.4.0";
+import { placePhotos, fit, wrap } from "./place.js?v=0.4.0";
+import { monthGrid, isoWeek, daysIn, weekday, key, names, eventsOn, addMonths } from "./dates.js?v=0.4.0";
+import { holidayMap } from "./holidays.js?v=0.4.0";
+import { printable } from "./glyphs.js?v=0.4.0";
 
 export function layoutPage(p, page, measure, bleed = 3) {
-  if (p.type === "collage") return layoutStudio(p, page, bleed);
+  if (p.type === "collage") return layoutStudio(p, page, bleed, measure);
   const { w, h } = size(p), T = THEMES[p.theme], B = bleed, ops = [], out = { w, h, bleed: B, ops, frames: [], dividers: [], textSizes: [] };
   const clean = (s) => printable(p.letters, s);
   const short = Math.min(w, h), M = Math.min(20, Math.max(7, short * 0.045)), top = p.type === "wall" ? Math.max(M, BINDING + 2) : M;
@@ -46,9 +27,8 @@ export function layoutPage(p, page, measure, bleed = 3) {
   const red = (y, m, d) => weekday(y, m, d) === 6 || (holidays(y).get(key(y, m, d)) || []).some((x) => x.off);
 
   function photos(box) {
-    const c = p.collages[page.photo], r = split(template(c.tpl).t, box, p.gap, c.weights);
-    out.frames = r.frames; out.dividers = r.dividers; out.area = box;
-    r.frames.forEach((f, i) => ops.push({ t: "photo", ...f, i, slot: c.slots[i] || null }));
+    const r = placePhotos(p.collages[page.photo], box, p.gap, { measure, letters: p.letters, ink: T.ink, paper: T.bg, trim: { w, h }, clip: true });
+    ops.push(...r.ops); out.textSizes.push(...r.textSizes); for (const k of ["frames", "dividers", "area", "room", "shortText", "offText", "coverText"]) out[k] = r[k];
   }
 
   // ---- month as boxes or open numbers ----
