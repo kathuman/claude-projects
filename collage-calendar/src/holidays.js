@@ -1,7 +1,7 @@
 // Holidays and other days worth marking, by country, worked out for any year. No DOM.
 // Each entry is [id, rule, level, first year, last year]: level 2 is a national public holiday, 1 is named on the calendar
 // unless the user unticks it, 0 is only proposed. A rule gives the dates of a year as [month 0-11, day] or offsets from Easter.
-import { easter, key } from "./dates.js?v=0.4.0";
+import { easter, key } from "./dates.js?v=0.5.0";
 
 // Danish, English, Spanish
 export const NAMES = {

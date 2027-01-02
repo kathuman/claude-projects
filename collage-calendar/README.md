@@ -21,14 +21,15 @@ numbers and your own dates, and writes a PDF at print size. Everything runs in t
 
 Any collage, in the calendar or on its own, can be **free** instead of in frames: photos are dragged, turned to any angle,
 resized and stacked, with no edge, a white edge or an instant-photo edge. Every photo can carry a text, below it or on it,
-which turns with it. Free photos are placed by the trimmed page, so a picture and a PDF with bleed look the same.
+which turns with it, or dragged anywhere on the page with its own colour and angle. Free photos are placed by the trimmed page, so a picture and a PDF with bleed look the same.
 
 ## Collages on their own
 
 **[Collages](https://kathuman.github.io/claude-projects/collage-calendar/#collages)** is a second section with its own
 photos, pages and undo. It makes collages without a calendar and exports them as JPEG, PNG or PDF (exact size or 3 mm
 bleed), one or all at once (pictures in a zip). Sizes: prints and frames from 10 × 15 to 70 × 100 cm, A5 to A2, three
-screen formats, or any size. Picture files carry their dots per inch.
+screen formats, or any size. Up to 30 collages are open at once as named tabs, each with its own size and look; opening a file
+adds its collages to them. Picture files carry their dots per inch.
 
 ## What it is not
 
